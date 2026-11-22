@@ -1,0 +1,426 @@
+// VYBE — Social Experiences Marketplace
+// SQLite: enums are represented as String fields validated at the app layer.
+// Money is stored as integer cents everywhere; the API wire format remains USD dollars.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  passwordHash  String
+  name          String
+  role          String   @default("GUEST") // GUEST | HOST | BUSINESS | ADMIN
+  avatarColor   String   @default("#FF5A30")
+  bio           String?
+  city          String?
+  country       String?
+  interests     String   @default("[]") // JSON string[]
+  languages     String   @default("[]") // JSON string[]
+  isHost        Boolean  @default(false)
+  accountType   String   @default("INDIVIDUAL") // INDIVIDUAL | BUSINESS
+  status        String   @default("ACTIVE") // ACTIVE | SUSPENDED | DELETED (R62-E anonymized tombstone set by DELETE /api/profile)
+  hostRevokedByAdmin Boolean @default(false) // [R5-D-3] set by admin demote_host; blocks self-service becomeHost re-promotion
+  rating        Float    @default(0)
+  reviewCount   Int      @default(0)
+  responseRate  Int      @default(96)
+  tokenVersion  Int      @default(0) // incremented on logout to revoke all sessions
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  experiences      Experience[]
+  bookings         Booking[]       @relation("GuestBookings")
+  hostedBookings   Booking[]       @relation("HostBookings")
+  reviews          Review[]
+  favorites        Favorite[]
+  conversationsA   Conversation[]  @relation("ConvUserA")
+  conversationsB   Conversation[]  @relation("ConvUserB")
+  messages         Message[]
+  memberships      CommunityMembership[]
+  communityPosts   CommunityPost[]
+  postLikes        PostLike[]
+  notifications    Notification[]
+  payouts          Payout[]
+  reportsFiled     Report[]        @relation("Reporter")
+  payments         Payment[]
+  // [A4-M3/R64] directional blocks issued/received — named back-relations
+  // for the BlockedUser junction (blocker side "UserBlocks", blocked side
+  // "UserBlockedBy", both Cascade so either account delete cleans the rows).
+  blocksIssued     BlockedUser[]  @relation("UserBlocks")
+  blocksReceived  BlockedUser[]  @relation("UserBlockedBy")
+
+  resetTokens    PasswordResetToken[]
+
+  // [A2-M4/R63] payout destination defaults captured at the host's last
+  // payout request — payoutMethod echoes the POST /api/host/payouts enum;
+  // payoutDestination stores ONLY the display-safe masked label ("•••• 1234"
+  // / "a••••@paypal.com") produced by lib maskDestination. The full account
+  // number is never persisted anywhere (privacy-by-design; see DECISIONS).
+  payoutMethod       String?
+  payoutDestination String?
+
+  @@index([createdAt]) // [D1-5] admin overview signup trend
+}
+
+// [W1-5] password-reset tokens. The raw token (256-bit hex, shown to the user
+// / emailed as the link) is NEVER stored — only its SHA-256 digest, so a DB
+// leak cannot be replayed. Single-use (usedAt), 30-minute expiry, and one
+// live token per account: each new request deletes the previous.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique // sha256 hex of the 64-hex-char raw token
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Experience {
+  id           String   @id @default(cuid())
+  hostId       String
+  title        String
+  tagline      String
+  description  String
+  category     String
+  tags         String   @default("[]") // JSON string[]
+  city         String
+  country      String
+  lat          Float
+  lng          Float
+  meetingPoint String?
+  priceCents   Int    // integer cents
+  durationMins Int
+  maxGuests    Int
+  minGuests    Int      @default(1)
+  images       String   @default("[]") // JSON string[]
+  highlights   String   @default("[]") // JSON string[]
+  included     String   @default("[]") // JSON string[]
+  toBring      String   @default("[]") // JSON string[]
+  status       String   @default("PENDING") // PENDING | APPROVED | REJECTED | PAUSED
+  suspendedByAdmin Boolean @default(false) // true = admin-locked (reject/pause/suspend/demote); blocks host self-resume [A1-3]
+  pausedBySuspension Boolean @default(false) // [R5-A-1] restore marker: set ONLY by admin user-suspend on rows it pauses; activate restores exactly these rows — reject/pause/demote never set it
+  // [B-6/R51] reject note persisted on the row — the bell notification used to
+  // be the only carrier, so the host dashboard's REJECTED card had nothing to
+  // show. Cleared on approve/pause/feature so stale reasons never leak.
+  rejectionNote String?
+  featured     Boolean  @default(false)
+  rating       Float    @default(0)
+  reviewCount  Int      @default(0)
+  popularity   Int      @default(0)
+  viewCount    Int      @default(0)
+  bookingCount Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  host        User          @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  availability Availability[]
+  bookings    Booking[]
+  reviews     Review[]
+  favorites   Favorite[]
+  conversations Conversation[]
+  communityPosts CommunityPost[]
+
+  @@index([status, city])
+  @@index([status, category])
+  @@index([hostId])
+  @@index([status, featured, popularity])
+  @@index([status, rating])
+  @@index([status, priceCents]) // [D1-5] price_asc/price_desc sorts
+  @@index([status, createdAt]) // [D1-5] newest sort + admin/host dashboards
+}
+
+model Availability {
+  id           String   @id @default(cuid())
+  experienceId String
+  startAt      DateTime
+  spotsTotal   Int
+  spotsLeft    Int
+  status       String   @default("OPEN") // OPEN | FULL | CANCELLED
+
+  experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  bookings   Booking[]
+
+  @@unique([experienceId, startAt]) // also serves experienceId lookups — plain duplicate index removed [D1-6]
+  @@index([status, startAt]) // [D1-5] cross-listing date-window search + jobs slot scan
+  @@index([status, spotsLeft]) // [A2-9]
+}
+
+model Booking {
+  id             String    @id @default(cuid())
+  code           String    @unique // VYB-XXXXXX
+  guestId        String
+  hostId         String
+  experienceId   String
+  availabilityId String
+  guests         Int
+  unitPriceCents Int       // integer cents
+  subtotalCents  Int       // integer cents
+  serviceFeeCents Int      // integer cents
+  totalCents     Int       // integer cents
+  status         String    @default("CONFIRMED") // CONFIRMED | CANCELLED | COMPLETED
+  refundCents    Int       @default(0) // integer cents
+  idempotencyKey String    @unique
+  createdAt      DateTime  @default(now())
+  cancelledAt    DateTime?
+  cancelReason   String?
+
+  guest       User        @relation("GuestBookings", fields: [guestId], references: [id], onDelete: Cascade)
+  host        User        @relation("HostBookings", fields: [hostId], references: [id], onDelete: Cascade)
+  experience  Experience  @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  slot        Availability @relation(fields: [availabilityId], references: [id])
+  payment     Payment?
+  review      Review?
+
+  @@index([guestId, status])
+  @@index([hostId, status])
+  @@index([experienceId])
+  @@index([availabilityId])
+  @@index([status]) // [A2-9]
+  @@index([createdAt]) // [B-F6] admin/overview month-bucket aggregates + recent-list queries scan this column
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  bookingId     String   @unique
+  userId        String
+  amountCents   Int      // integer cents
+  currency      String   @default("USD")
+  method        String   @default("CARD")
+  cardBrand     String
+  cardLast4     String
+  transactionId String   @unique
+  status        String   @default("PAID") // PAID | REFUNDED | PARTIALLY_REFUNDED | FAILED
+  refundCents   Int      @default(0) // integer cents
+  createdAt     DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  bookingId    String   @unique
+  experienceId String
+  authorId     String
+  rating       Int
+  comment      String
+  createdAt    DateTime @default(now())
+
+  booking    Booking    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  author     User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([experienceId, createdAt]) // [D1-5] per-experience review listing avoids in-request sort
+}
+
+model Favorite {
+  userId       String
+  experienceId String
+  createdAt    DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  @@id([userId, experienceId])
+}
+
+model Conversation {
+  id           String   @id @default(cuid())
+  userAId      String // sorted lower id
+  userBId      String
+  experienceId String?
+  lastMessageAt DateTime @default(now())
+  lastReadAAt  DateTime? // userA read-up-to timestamp (null = nothing read)
+  lastReadBAt  DateTime? // userB read-up-to timestamp
+  // [A4-M3/R64] per-side archive markers (same naming pattern as lastReadAAt/
+  // lastReadBAt): a timestamp = that side archived the thread out of their
+  // default list; null = live. A NEW incoming message clears the RECIPIENT's
+  // marker (chat-service + HTTP fallback both unarchive on send), so archive
+  // is per-side and self-healing, never a hard delete.
+  archivedAAt  DateTime? // userA archived the thread
+  archivedBAt  DateTime? // userB archived the thread
+  createdAt    DateTime @default(now())
+
+  userA      User        @relation("ConvUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB      User        @relation("ConvUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  // [A2-5] deleting the source experience must not delete conversations —
+  // the listing reference is nullable and gets nulled out instead
+  experience Experience? @relation(fields: [experienceId], references: [id], onDelete: SetNull)
+  messages   Message[]
+
+  @@unique([userAId, userBId, experienceId])
+  @@index([userAId, lastMessageAt])
+  @@index([userBId, lastMessageAt])
+  @@index([experienceId]) // [A2-9]
+}
+
+model Message {
+  id            String   @id @default(cuid())
+  conversationId String
+  senderId      String
+  body          String
+  clientId      String?  @unique // client-generated dedupe key (socket + HTTP fallback race)
+  createdAt     DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+// [A4-M3/R64] directional user blocks: blocker → blocked. One-way by design
+// (blocking is a wall the blocker raises, not a mutual state), unique per
+// ordered pair, cascade-cleaned with either user row. Enforced effects: no
+// NEW conversation between the pair (POST /api/conversations 403), no
+// message in either direction (socket message:send + HTTP fallback 403) —
+// both surfaces use ONE shared message so the blocked party cannot learn
+// WHICH side raised the wall (privacy, house R62-D2 no-leak pattern).
+model BlockedUser {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("UserBlocks", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("UserBlockedBy", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockerId])
+  @@index([blockedId]) // "did X block me" lookups without a table scan
+}
+
+model Community {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String
+  icon        String   @default("✨")
+  tags        String   @default("[]") // JSON string[]
+  memberCount Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  memberships CommunityMembership[]
+  posts       CommunityPost[]
+
+  @@index([memberCount])
+}
+
+model CommunityMembership {
+  userId      String
+  communityId String
+  joinedAt    DateTime @default(now())
+  // [B-4/R41] community RETURN loop: post-notification mute, per-(user,
+  // community) — exactly this row's grain. null = notified (default); a
+  // timestamp silences the new-post fanout until cleared (unmute).
+  mutedAt     DateTime?
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@id([userId, communityId])
+  @@index([communityId])
+}
+
+model CommunityPost {
+  id          String   @id @default(cuid())
+  communityId String
+  authorId    String
+  body        String
+  likes       Int      @default(0)
+  createdAt    DateTime @default(now())
+  // [B-1/R31] optional shared-experience card; SetNull keeps the post alive
+  // if the experience is ever hard-deleted (listing delete cascades)
+  experienceId String?
+
+  community Community  @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  experience Experience? @relation(fields: [experienceId], references: [id], onDelete: SetNull)
+  postLikes PostLike[]
+
+  @@index([communityId, createdAt])
+  @@index([experienceId])
+}
+
+model PostLike {
+  postId     String
+  userId     String
+  createdAt  DateTime @default(now())
+
+  post    CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String // BOOKING_CONFIRMED | BOOKING_CANCELED | BOOKING_AMENDED | NEW_BOOKING | REVIEW_RECEIVED | ADMIN | COMMUNITY | PAYOUT | MESSAGE | COMPLETION | REMINDER
+  title     String
+  body      String?
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
+}
+
+model Payout {
+  id        String   @id @default(cuid())
+  hostId    String
+  amountCents Int    // integer cents
+  method    String   @default("BANK_TRANSFER")
+  status    String   @default("PENDING") // PENDING | PAID | REJECTED
+  note      String?
+  // [A2-M4/R63] masked destination label snapshotted at request time
+  // (maskDestination output). Admin rows display it; the host history shows
+  // it. Nullable = the host skipped the optional field (legacy rows).
+  destinationLabel String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  host User @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  @@index([hostId, status])
+}
+
+model Report {
+  id         String   @id @default(cuid())
+  reporterId String
+  targetType String // EXPERIENCE | USER | POST | REVIEW | COMMUNITY [A3-M4/R63]
+  targetId   String
+  reason     String
+  details    String?
+  status     String   @default("OPEN") // OPEN | RESOLVED | DISMISSED
+  createdAt  DateTime @default(now())
+  // [A3-M5/R63] resolution audit trail — stamped by the OPEN→terminal
+  // PATCH (/api/admin/reports/:id) in the SAME conditional updateMany, so a
+  // 409 race can never leave a half-stamped row. resolvedByName is a
+  // snapshot (immutable record): renames/deletions never rewrite history.
+  // resolvedById carries NO relation on purpose — cascade-free, so an admin
+  // account deletion cannot vanish the trail.
+  resolvedById   String?
+  resolvedByName String?
+  resolvedAt     DateTime?
+
+  reporter User @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt]) // [D1-5] admin overview open-reports list
+  @@index([targetType, targetId, status]) // [A3-17] report dedupe lookup + moderation target scans (findOpenReport / notifyReportersOfOutcome)
+  @@index([reporterId, status]) // [A3-17] "my reports" + reporter-scoped dedupe lookups
+}
