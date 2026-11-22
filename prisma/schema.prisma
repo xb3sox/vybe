@@ -266,7 +266,7 @@ model Conversation {
 }
 
 model Message {
-  id            String   @id @default(cui d()
+  id            String   @id @default(cuid())
   conversationId String
   senderId      String
   body          String
