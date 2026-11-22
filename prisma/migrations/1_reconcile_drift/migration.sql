@@ -57,3 +57,4 @@ CREATE INDEX "Report_targetType_targetId_status_idx" ON "Report"("targetType", "
 
 -- CreateIndex
 CREATE INDEX "Report_reporterId_status_idx" ON "Report"("reporterId", "status");
+

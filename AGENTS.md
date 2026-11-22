@@ -56,7 +56,8 @@ are the local gates.
   run `scripts/mc.ts reconcile` at round boundaries (ADR-003)
 - Priorities, milestones, open items, blocked register, deferred → `docs/ROADMAP.md`
   (absorbed the former backlog at R27 — ADR-004)
-- Rule traceability, measured baselines, environmental hazards (OOM re-run protocol) → `docs/EVIDENCE.md`
+- Rule traceability, measured baselines, environmental hazards (OOM re-run protocol) →
+  `docs/EVIDENCE.md`
 - Decision index → `docs/DECISIONS.md` · full ADRs → `docs/adr/`
 - Shipped history → `CHANGELOG.md` · audit/ledger history → `docs/archive/`
 - Adding a feature → skill `.agents/skills/create-feature/SKILL.md`

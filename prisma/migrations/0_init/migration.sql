@@ -371,3 +371,4 @@ CREATE INDEX "Payout_hostId_status_idx" ON "Payout"("hostId", "status");
 
 -- CreateIndex
 CREATE INDEX "Report_status_createdAt_idx" ON "Report"("status", "createdAt");
+

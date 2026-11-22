@@ -53,7 +53,7 @@ model User {
   // for the BlockedUser junction (blocker side "UserBlocks", blocked side
   // "UserBlockedBy", both Cascade so either account delete cleans the rows).
   blocksIssued     BlockedUser[]  @relation("UserBlocks")
-  blocksReceived  BlockedUser[]  @relation("UserBlockedBy")
+  blocksReceived   BlockedUser[]  @relation("UserBlockedBy")
 
   resetTokens    PasswordResetToken[]
 
@@ -266,7 +266,7 @@ model Conversation {
 }
 
 model Message {
-  id            String   @id @default(cuid())
+  id            String   @id @default(cui d()
   conversationId String
   senderId      String
   body          String
@@ -338,7 +338,7 @@ model CommunityPost {
   authorId    String
   body        String
   likes       Int      @default(0)
-  createdAt    DateTime @default(now())
+  createdAt   DateTime @default(now())
   // [B-1/R31] optional shared-experience card; SetNull keeps the post alive
   // if the experience is ever hard-deleted (listing delete cascades)
   experienceId String?
