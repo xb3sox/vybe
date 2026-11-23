@@ -275,14 +275,14 @@ export function computeState(state: State, head: string, now: number): Computed 
 let headCache: string | null = null;
 
 /** one git probe, runtime- and resolution-agnostic. Runtime: prefer the Bun
- * shell when present (plain-Bun contexts: mc.ts, tests); Next route workers
- * run under node (boot contract: scripts/dev-supervisor.sh + package.json
- * start), where the Bun global does not exist — fall back to
- * node:child_process. Binary resolution: bare "git" can resolve to a broken
- * shim inside sandboxed daemons even when an interactive shell resolves it
- * fine (observed: exit 1 "'git' is not a git command"), so the probe walks a
- * small candidate chain — MC_GIT_BIN escape hatch, PATH lookup, then the
- * standard absolute locations — and reports "unknown" only if all fail. */
+ *  shell when present (plain-Bun contexts: mc.ts, tests); Next route workers
+ *  run under node (boot contract: scripts/dev-supervisor.sh + package.json
+ *  start), where the Bun global does not exist — fall back to
+ *  node:child_process. Binary resolution: bare "git" can resolve to a broken
+ *  shim inside sandboxed daemons even when an interactive shell resolves it
+ *  fine (observed: exit 1 "'git' is not a git command"), so the probe walks a
+ *  small candidate chain — MC_GIT_BIN escape hatch, PATH lookup, then the
+ *  standard absolute locations — and reports "unknown" only if all fail. */
 function gitShortHead(): string | null {
   const args = ["rev-parse", "--short", "HEAD"];
   const candidates = process.env.MC_GIT_BIN
