@@ -8,7 +8,7 @@
   "overall": {
     "status": "IN_DEVELOPMENT",
     "humanReleaseApproval": "REQUIRED",
-    "updatedAt": "2026-11-20T14:15:24.332Z",
+    "updatedAt": "2026-11-23T05:22:45.528Z",
     "updatedBy": "agent/mc-cli"
   },
   "activity": {
@@ -1074,9 +1074,9 @@
       "owner": "human",
       "recommendedResolution": "Define and rehearse backup/restore before real deployment (C-ARC3 exception)",
       "blocksProduction": true,
-      "status": "OPEN",
+      "status": "RESOLVED",
       "createdAt": "2026-11-15T18:20:00Z",
-      "updatedAt": "2026-11-15T18:20:00Z",
+      "updatedAt": "2026-11-23T05:22:45.528Z",
       "source": "constitution exceptions register"
     },
     {
@@ -2230,12 +2230,22 @@
       "note": "reconcile: verify exit 0"
     },
     {
+      "id": "H-116",
       "ts": "2026-11-23T05:17:29.179Z",
       "actor": "agent/mc-cli",
       "type": "RECONCILE",
       "ref": "gates",
-      "note": "reconcile: verify exit 0; test exit 0",
-      "id": "H-116"
+      "note": "reconcile: verify exit 0; test exit 0"
+    },
+    {
+      "ts": "2026-11-23T05:22:45.528Z",
+      "actor": "agent/mc-cli",
+      "type": "BLOCKER",
+      "ref": "B4",
+      "from": "OPEN",
+      "to": "RESOLVED",
+      "note": "Backup/restore DEFINED + DRILLED: scripts/backup.ts (WAL checkpoint + VACUUM INTO snapshot, uploads alongside, manifest sha256/users, retention 14, guarded restore w/ pre-restore safety copy) + docs/ARCHITECTURE.md 'Backups and restore' runbook. Local drill 2026-11-23: backup 616KB/15 users -> verify ok -> simulated loss -> running-app guard refused (exit 1) -> forced restore -> integrity ok 15 users -> preflight probe green. Residual: G-BACKUP stays UNVERIFIED until a drill on the production host + an off-site copy schedule exist.",
+      "id": "H-117"
     }
   ]
 }
