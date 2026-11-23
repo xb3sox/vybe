@@ -2222,12 +2222,20 @@
       "note": "reconcile: verify exit 0"
     },
     {
+      "id": "H-115",
       "ts": "2026-11-23T05:07:19.817Z",
       "actor": "agent/mc-cli",
       "type": "RECONCILE",
       "ref": "gates",
-      "note": "reconcile: verify exit 0",
-      "id": "H-115"
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "ts": "2026-11-23T05:17:29.179Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0; test exit 0",
+      "id": "H-116"
     }
   ]
 }
