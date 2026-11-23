@@ -128,8 +128,10 @@ reproduction command; N/A entries are honest, not gaps hidden.
   closed on the missing local file (observed 2026-11-23; the stray push was a schema no-op).
   Rule: in this sandbox, launch any non-platform checkout with an explicit `DATABASE_URL`
   (the E2E orchestrator already sets it for every child; `scripts/backup.ts` reads `.env`
-  first for the same reason). Proposed fix — Ask-First, boot contract: pass
-  `DATABASE_URL: dbUrl` explicitly to the preflight's `db:push` spawn, mirroring its seed spawn.
+  first for the same reason). Fixed R66 (2026-11-23, user-approved boot-contract change): the
+  preflight's `db:push` spawn now receives `DATABASE_URL: dbUrl` explicitly, mirroring its seed
+  spawn; reproduced green against the polluted shell — the push landed in the local file, the
+  other checkout's database untouched.
 - **Private-repo Actions are billing-gated on the owner account**: workflow runs fail before any
   step starts ("The job was not started because recent account payments have failed or your
   spending limit needs to be increased"). User-directed workaround used 2026-11-23 (R66):

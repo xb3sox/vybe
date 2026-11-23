@@ -79,8 +79,8 @@ Two status vocabularies, never mixed (constitution §1):
 | Dev-DB reseed (stale demo data predates communities) | DONE | R28: user-approved destructive refresh; seed counts verbatim in the R28 ledger; browser + API probes clean |
 | Published-domain re-registration | BLOCKED | platform-side action, not app work (MC B3) |
 | qa-artifacts eslint noise (3 warnings) | DONE | R28: `qa-artifacts/**` added to `eslint.config.mjs` ignores under the user's explicit approval; `bun run lint` fully clean (0 warnings) |
-| Production backup/restore definition | BLOCKED | no production DB exists; define before real deployment (MC B4) |
-| Fresh-clone production build validation | BLOCKED | sandbox-forbidden in-session; the R28 CI workflow carries the build step for CI runners — validated the first time a remote is pushed (MC B5) |
+| Production backup/restore definition | DONE | R66: `scripts/backup.ts` + `docs/ARCHITECTURE.md` "Backups and restore"; drilled locally (backup → verify → guard refusal → restore → 15 users back); MC B4 RESOLVED (H-117); G-BACKUP stays UNVERIFIED until a production-host drill |
+| Fresh-clone production build validation | DONE | R66: first live CI run on `xb3sox/vybe` (2026-11-23) — install (frozen lockfile) + verify + 146/146 E2E + production build all green on a fresh clone; MC B5 RESOLVED (H-119); workflow hardened (bun pinned, least-privilege permissions, SHA-pinned actions) and re-validated green |
 | Content-based evidence staleness (Mission Control) | BACKLOG | `docs/ROADMAP.md` open items — R18 note (per-record file scoping beyond commit+14d freshness) |
 | Secret-scan widening (non-hex literals) | BACKLOG | `docs/ROADMAP.md` open items — R16 note (false-positive analysis first) |
 | Numeric-drift pattern adoption (reproduction commands in docs) | DONE | `docs/EVIDENCE.md` embeds measuring commands (R16; refreshed at R27 — the 39-route drift was caught and fixed by it) |
@@ -101,6 +101,62 @@ Two status vocabularies, never mixed (constitution §1):
 | R44 landing/detail UX simplification (user mandate; Airbnb-pattern, visual only) | DONE | this round; audit agents 936f3ace/1ac0c857; reviewer agent-e8706693 cycle-1 PASS WITH WARNINGS, 0 blockers (W1 CLS + W2 wording + N1/N3/N4/N5 fixed in-cycle; N2 dispositioned per house pattern); verify EXIT=0 (re-run by the reviewer) + suite 146/146 (re-run clean ×2 after one transient cold-boot fail); browser-verified desktop+mobile; fold measured: hero ~580→286px, first card row ~780→493px @1440×800; post-commit reconcile pending |
 | R45 application-wide UX simplification (user mandate; Airbnb-pattern, visual only) | DONE | committed `0c3ea51` + close-out `9954f8f`; ledger archived `docs/archive/rounds/R45.md` (R46 close); reviewer agent-83c600d3 PASS WITH WARNINGS, 0 blockers; gates EXIT=0 ×2 + 146/146; post-commit reconcile H-94 |
 | R46 booking journey polish + wishlist reachability (approved improvement plan; Airbnb-checkout patterns) | DONE | this round; implementers agent-e2d9246a/agent-d9785244; reviewer agent-042d92ea PASS WITH WARNINGS, 0 blockers (W1 fixed in-cycle, W2 discharged by the post-edit suite run); verify EXIT=0 ×2 + 146/146 post-last-edit; browser E2E golden path VYB-ZMCMFM + wishlist replay; REA MCP verification executed (decision 1b, evidence in ledger); post-commit reconcile pending |
+
+---
+
+## Round 66 — repo re-foundation (standalone repo + first live CI + B4 backup tooling) — ledger
+
+- Trigger: user "focus on cleaning and organizing the repo" → "ensure to update the repo and
+  work on it" → "switch repo to public then flip it back to fix limit issue for the ci".
+  Mid-round the sandbox reset `/home/z` and destroyed the standalone repo directory (the
+  EVIDENCE.md rollback hazard, hit for real); rebuilt from the source workspace + the remote.
+
+### What shipped
+
+- **Standalone repo** (`xb3sox/vybe`, private): the R65 source tree minus sandbox-only
+  scaffolding (`.zscripts/`, `examples/`, `tests/*-runtime-*.sh`) and import-verification
+  artifacts (`tsconfig.verify-b.json`, `.next-verify-b`/`.next-buildcheck` tsconfig includes);
+  operational layer imported byte-exact (docs, scripts, E2E suite, chat mini-service,
+  Mission Control state, CI workflow, lockfile); `.gitignore` deduped + organized; package
+  renamed `vybe`; dead `examples/`/`skills/` ignores dropped. Pushed over the 9-commit import
+  history (`1137364..8d96fe0`).
+- **B4 — backup/restore**: `scripts/backup.ts` + `docs/ARCHITECTURE.md` "Backups and restore".
+- **CI live + hardened**: first green run on a fresh clone; bun pinned 1.3.14,
+  `permissions: contents: read`, actions SHA-pinned (the R28 nits).
+- **Convention gate C-CI1**: tracked workflow files must parse (Bun.YAML) — added after an
+  inline nested mapping (`permissions: contents: read` on one line) got a run rejected at
+  creation; negative-tested against the broken form.
+- **Mission Control**: `mc set-activity` command (narrative refresh through the sanctioned
+  mutator); the activity narrative is current for the first time since R33.
+- **Preflight boot fix** (user-approved): the `db:push` child now receives the resolved
+  `DATABASE_URL` explicitly — an inherited platform-injected value can no longer redirect the
+  push to another checkout.
+- **AGENTS.md**: communication-style directive (user directive 2026-11-23).
+
+### Gates & evidence
+
+- `bun run verify` EXIT=0 at every land (255 tracked files; tsc + eslint + conventions incl.
+  C-CI1).
+- Full suite 146/146 (126 api + 12 mc + 8 chat) on the rebuilt tree — `mc reconcile
+  --with-tests` (H-116); the first attempt hit the documented OOM class (api 126/126, zero
+  assertion failures) and went green twice after the protocol's dev-server recycle.
+- CI run #2 (rerun) success: all 7 steps incl. the fresh-clone production build → MC B5
+  RESOLVED (H-119); run #4 success on the hardened workflow (`8d96fe0`).
+- B4 drill (2026-11-23): backup 616 KB / 15 users → integrity ok + sha256 match → simulated
+  loss → running-app guard refused (exit 1) → forced restore → integrity ok, 15 users →
+  preflight probe green → MC B4 RESOLVED (H-117).
+- Preflight fix reproduction: polluted shell (`DATABASE_URL` pointing at the other checkout),
+  no override → the push landed in the local file, the other database untouched.
+
+### Dispositions (register items NOT executed, with reasons)
+
+- **Register 409 enumeration (MC B1)** — stays BLOCKED: the record's own recommended
+  resolution is the email-verification product decision; a generic response needs an
+  out-of-band channel (no email provider yet — A5-H1). Recommended bundle: B1 + A5-H1.
+- **Published-domain re-registration (MC B3)** — owner action; unchanged.
+- **Private-repo Actions billing** — owner action (Settings → Billing); until cleared every
+  CI validation needs the temporary-public-flip window (EVIDENCE.md hazards).
+- **G-BACKUP** — stays UNVERIFIED until a restore drill on the production host.
 
 ---
 

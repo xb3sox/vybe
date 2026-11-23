@@ -193,8 +193,14 @@ async function main(): Promise<number> {
       console.log(
         "[preflight] database file missing — creating schema (prisma db push)..."
       );
+      // [R66] The child MUST receive the resolved URL explicitly. An inherited
+      // environment can carry a platform-injected DATABASE_URL pointing at ANOTHER
+      // checkout; the Prisma CLI resolves process.env ahead of .env, so without this
+      // the push lands in the wrong database and the probe below then fails closed on
+      // the still-missing local file (observed 2026-11-23). Mirrors the seed spawn.
       Bun.spawnSync(["bun", "run", "db:push"], {
         cwd: ROOT,
+        env: { ...process.env, DATABASE_URL: dbUrl },
         stdout: "inherit",
         stderr: "inherit",
       });
