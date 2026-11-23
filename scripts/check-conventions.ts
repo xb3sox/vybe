@@ -3,8 +3,8 @@
  * VYBE convention gate — the automated arm of docs/CONSTITUTION.md.
  *
  * Enforced rules: C-L6 (elevation policy) · C-ARC1 (runtime origins) ·
- * C-SEC5 (secret hygiene) · C-X1 (doc-path integrity) · emoji-free runtime
- * surfaces (see constitution §5 for the seed.ts exception).
+ * C-SEC5 (secret hygiene) · C-X1 (doc-path integrity) · C-CI1 (workflow files
+ * parse) · emoji-free runtime surfaces (see constitution §5 for the seed.ts exception).
  *
  * Zero dependencies. Scans git-tracked files only (respects .gitignore).
  * Exits 1 on any violation; prints a summary otherwise.
@@ -166,6 +166,28 @@ for (const source of ROUTING_SOURCES) {
   }
 }
 
+// --- C-CI1: workflow files must parse ------------------------------------------
+// A workflow YAML that fails to parse is rejected at run creation (zero jobs, no
+// check-run, and the run cannot be retried) — R66 shipped an inline nested mapping
+// (`permissions: contents: read` on one line) and lost a CI run to exactly that.
+// Bun's built-in parser keeps the gate zero-dependency; unavailable parser = skip loudly.
+const workflowFiles = tracked.filter((f) => f.startsWith(".github/workflows/") && /\.ya?ml$/.test(f));
+for (const file of workflowFiles) {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (Bun as any).YAML.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    violations.push({
+      rule: "C-CI1",
+      file,
+      line: 0,
+      detail: `workflow file does not parse — GitHub rejects the run at creation: ${
+        e instanceof Error ? e.message.split("\n")[0] : String(e)
+      }`,
+    });
+  }
+}
+
 // --- report ---------------------------------------------------------------------
 if (violations.length > 0) {
   violations.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
@@ -177,5 +199,5 @@ if (violations.length > 0) {
 }
 
 console.log(
-  `conventions OK — ${tracked.length} tracked files in scope; checks: elevation, origins, secrets, emoji, doc paths (docs/CONSTITUTION.md)`
+  `conventions OK — ${tracked.length} tracked files in scope; checks: elevation, origins, secrets, emoji, doc paths, workflow yaml (docs/CONSTITUTION.md)`
 );

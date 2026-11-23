@@ -18,7 +18,8 @@ on:
   push:
   pull_request:
 
-permissions: contents: read
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
