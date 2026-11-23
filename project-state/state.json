@@ -1,0 +1,2225 @@
+{
+  "version": 1,
+  "product": {
+    "name": "VYBE",
+    "tagline": "Social experiences marketplace",
+    "currentPhase": "Feature-complete demo hardening toward production readiness"
+  },
+  "overall": {
+    "status": "IN_DEVELOPMENT",
+    "humanReleaseApproval": "REQUIRED",
+    "updatedAt": "2026-11-20T14:15:24.332Z",
+    "updatedBy": "agent/mc-cli"
+  },
+  "activity": {
+    "text": "Round 33 — B-3 pre-event reminders (P4 backlog head: jobs-tick reminder pass 24h/2h, REMINDER type + whitelist + AlarmClock bell icon, /trips routing) + the R32 session-review follow-ups (suspended-user ACTIVE gate on the public member grid, member-grid token guard + skeleton-only-when-empty) landed at 25eadce after adversarial review agent-4315dd6b PASS WITH WARNINGS (0 critical/high; F-1/F-8 fixed, F-2 accepted+disclosed); gates 138/138 + verify EXIT=0 at the round HEAD; audit housekeeping: B-2 struck, R32 VERIFY addendum, ERRATUM H-59 flags the pre-existing duplicate H-21.",
+    "since": "2026-11-19T03:39:16.164Z"
+  },
+  "areas": [
+    {
+      "id": "A1",
+      "title": "Product requirements and scope",
+      "description": "Vision, users, and scoped requirements for the demo product"
+    },
+    {
+      "id": "A2",
+      "title": "Architecture and technical foundations",
+      "description": "System architecture, security model, data foundations"
+    },
+    {
+      "id": "A3",
+      "title": "Feature implementation",
+      "description": "Marketplace, communities, messaging, dashboards"
+    },
+    {
+      "id": "A4",
+      "title": "Integration and feature completeness",
+      "description": "Wire contracts and cross-service integration"
+    },
+    {
+      "id": "A5",
+      "title": "Testing and quality assurance",
+      "description": "Automated suites, static gates, self-tests"
+    },
+    {
+      "id": "A6",
+      "title": "Security and privacy",
+      "description": "AuthN/Z, CSP, validation, secrets, PII discipline"
+    },
+    {
+      "id": "A7",
+      "title": "Performance and scalability",
+      "description": "Structural measures and deferred scale paths"
+    },
+    {
+      "id": "A8",
+      "title": "Infrastructure and deployment",
+      "description": "Boot contract, start contract, build validation"
+    },
+    {
+      "id": "A9",
+      "title": "Monitoring, backups and disaster recovery",
+      "description": "Observability, recovery, operational readiness"
+    },
+    {
+      "id": "A10",
+      "title": "Documentation and operational readiness",
+      "description": "Knowledge base, run books, ownership"
+    },
+    {
+      "id": "A11",
+      "title": "Production release",
+      "description": "Release gates, human approval, launch"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "MC-101",
+      "areaId": "A1",
+      "title": "Core product requirements documented",
+      "objective": "Vision, users, and requirements are written down and routed",
+      "acceptanceCriteria": [
+        "docs/PROJECT.md exists and is gate-guarded",
+        "AGENTS.md routes to it"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 1,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-1",
+        "V-38"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-102",
+      "areaId": "A1",
+      "title": "R15 UX self-review follow-ups (9 items)",
+      "objective": "Implement the nine accepted UX follow-ups",
+      "acceptanceCriteria": [
+        "All nine items implemented and verified"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 2,
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "remainingWork": "Ready backlog items in docs/backlog.md (R15 acceptance)"
+    },
+    {
+      "id": "MC-201",
+      "areaId": "A2",
+      "title": "SPA architecture and security model documented",
+      "objective": "Actual architecture and its trade-offs are written down",
+      "acceptanceCriteria": [
+        "docs/ARCHITECTURE.md reflects the single-SPA + proxy-gate reality"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 1,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-1",
+        "V-10",
+        "V-39"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-202",
+      "areaId": "A2",
+      "title": "Data model integrity",
+      "objective": "16-model schema with money Int cents and unique indexes holds under tests",
+      "acceptanceCriteria": [
+        "Oversell races and money math verified against DB rows"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 2,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-2"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-301",
+      "areaId": "A3",
+      "title": "Marketplace core (discover, book, host)",
+      "objective": "Search, booking with concurrency safety, host flows work end to end",
+      "acceptanceCriteria": [
+        "34 API routes green under the isolated E2E suite"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 1,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-2"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-302",
+      "areaId": "A3",
+      "title": "Communities and messaging",
+      "objective": "Communities CRUD and socket.io chat via gateway work",
+      "acceptanceCriteria": [
+        "8 chat socket tests pass on the isolated service"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 2,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-2"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-303",
+      "areaId": "A3",
+      "title": "Host and admin dashboards",
+      "objective": "Moderation, payouts, overview surfaces work with RBAC",
+      "acceptanceCriteria": [
+        "admin/host routes RBAC-tested; browser QA matrix passed in R15"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 3,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-2",
+        "V-3"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-401",
+      "areaId": "A4",
+      "title": "Wire contract stability",
+      "objective": "Envelope { ok, data | error } stays stable",
+      "acceptanceCriteria": [
+        "Envelope pinned by tests"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 1,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-2"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-402",
+      "areaId": "A4",
+      "title": "Chat mini-service integration",
+      "objective": "Chat reached only via relative gateway path (XTransformPort=3003)",
+      "acceptanceCriteria": [
+        "Origin gate + CSP backstop verified"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 2,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-5",
+        "V-40"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-501",
+      "areaId": "A5",
+      "title": "Automated E2E suite green",
+      "objective": "116/116 tests, 1463 assertions, single clean run on :3100",
+      "acceptanceCriteria": [
+        "bun run test EXIT=0 with no OOM cascade"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 1,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-2",
+        "V-9",
+        "V-12",
+        "V-14",
+        "V-16",
+        "V-18",
+        "V-19",
+        "V-21",
+        "V-23",
+        "V-25",
+        "V-27",
+        "V-29",
+        "V-31",
+        "V-33",
+        "V-35",
+        "V-37"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-502",
+      "areaId": "A5",
+      "title": "Static and convention gates in the verify chain",
+      "objective": "tsc strict + eslint + convention gate exit 0 over all tracked files",
+      "acceptanceCriteria": [
+        "bun run verify EXIT=0"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 2,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-5",
+        "V-8",
+        "V-11",
+        "V-13",
+        "V-15",
+        "V-17",
+        "V-20",
+        "V-22",
+        "V-24",
+        "V-26",
+        "V-28",
+        "V-30",
+        "V-32",
+        "V-34",
+        "V-36",
+        "V-41"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-503",
+      "areaId": "A5",
+      "title": "Mission Control self-tests",
+      "objective": "Mission Control state lib and GET route covered by automated tests",
+      "acceptanceCriteria": [
+        "tests/mission-control.test.ts green and registered in tests/run.ts"
+      ],
+      "tasks": [
+        {
+          "id": "MC-503-T1",
+          "title": "State lib unit tests",
+          "status": "DONE"
+        },
+        {
+          "id": "MC-503-T2",
+          "title": "GET /api/mission-control E2E",
+          "status": "DONE"
+        }
+      ],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 3,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-6",
+        "V-7"
+      ],
+      "remainingWork": "Self-tests implemented and green in R18 (11 tests/52 assertions in tests/mission-control.test.ts)"
+    },
+    {
+      "id": "MC-601",
+      "areaId": "A6",
+      "title": "AuthN/Z, CSP, rate limiting, secrets hygiene",
+      "objective": "Security controls hold under tests and the convention gate",
+      "acceptanceCriteria": [
+        "RBAC, CSP, rate-limit tests pass; secret scan clean"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 1,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-2",
+        "V-5",
+        "V-42"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-602",
+      "areaId": "A6",
+      "title": "Secret-scan widening (non-hex literals)",
+      "objective": "Extend the secret scan beyond hex-pattern keys",
+      "acceptanceCriteria": [
+        "False-positive analysis first, then gate change"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 2,
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "remainingWork": "Backlog R16 note"
+    },
+    {
+      "id": "MC-603",
+      "areaId": "A6",
+      "title": "Register 409 enumeration",
+      "objective": "Registration error must not leak account existence",
+      "acceptanceCriteria": [
+        "Product decision recorded; fix or documented acceptance"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "human",
+      "order": 3,
+      "status": "BLOCKED",
+      "evidence": [],
+      "remainingWork": "Needs the email-verification product decision (B1)"
+    },
+    {
+      "id": "MC-701",
+      "areaId": "A7",
+      "title": "Structural performance measures",
+      "objective": "Lazy charts/map, fixed aspect ratios, selectorized store shipped",
+      "acceptanceCriteria": [
+        "Structural proxy verified by review; lab metrics N/A (documented exception)"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 1,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-4"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-702",
+      "areaId": "A7",
+      "title": "SQLite LIKE scan path",
+      "objective": "Move search to Postgres when scale triggers hit",
+      "acceptanceCriteria": [
+        "Documented trade-off with trigger"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 2,
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "remainingWork": "Deferred by design (backlog)"
+    },
+    {
+      "id": "MC-801",
+      "areaId": "A8",
+      "title": "Production start contract",
+      "objective": "preflight + next start is the only production boot path",
+      "acceptanceCriteria": [
+        "Validated on a fresh clone (R8 evidence)"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 1,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-4"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-802",
+      "areaId": "A8",
+      "title": "In-session production build validation",
+      "objective": "bun run build evidence inside the sandbox",
+      "acceptanceCriteria": [
+        "Not achievable in-sandbox (platform constraint)"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "human",
+      "order": 2,
+      "status": "NOT_APPLICABLE",
+      "evidence": [],
+      "remainingWork": "Fresh-clone validation outside sandbox stands in (C-REL3)"
+    },
+    {
+      "id": "MC-901",
+      "areaId": "A9",
+      "title": "Boot availability and supervisor observability",
+      "objective": "Crash-restarting supervisor + preflight; events in dev.log",
+      "acceptanceCriteria": [
+        "dev-supervisor markers present in dev.log"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 1,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-3"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-902",
+      "areaId": "A9",
+      "title": "External telemetry",
+      "objective": "Sentry-class error tracking when justified",
+      "acceptanceCriteria": [
+        "Deferred with trigger documented"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 2,
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "remainingWork": "Deferred by design (single-process demo)"
+    },
+    {
+      "id": "MC-903",
+      "areaId": "A9",
+      "title": "Production backup and restore",
+      "objective": "Defined backup/restore procedure for a real deployment",
+      "acceptanceCriteria": [
+        "Procedure written and rehearsed before real deployment"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "human",
+      "order": 3,
+      "status": "BLOCKED",
+      "evidence": [],
+      "remainingWork": "No production DB exists (B4)"
+    },
+    {
+      "id": "MC-1001",
+      "areaId": "A10",
+      "title": "Engineering knowledge base",
+      "objective": "Constitution v1.1, five-pillar rules, routing, gates",
+      "acceptanceCriteria": [
+        "R17 independent review PASS WITH WARNINGS, 0 blockers"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 1,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-4",
+        "V-5",
+        "V-43"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-1002",
+      "areaId": "A10",
+      "title": "Run and setup documentation",
+      "objective": "README covers setup, commands, demo accounts",
+      "acceptanceCriteria": [
+        "Gate-guarded doc paths; demo accounts seeded dev-only"
+      ],
+      "tasks": [],
+      "dependencies": [],
+      "owner": "agent",
+      "order": 2,
+      "status": "VERIFIED",
+      "evidence": [
+        "V-1",
+        "V-44"
+      ],
+      "remainingWork": ""
+    },
+    {
+      "id": "MC-1101",
+      "areaId": "A11",
+      "title": "Release readiness declaration",
+      "objective": "All mandatory release gates PASS with fresh evidence",
+      "acceptanceCriteria": [
+        "Every mandatory gate PASS; zero production blockers open"
+      ],
+      "tasks": [],
+      "dependencies": [
+        "MC-603",
+        "MC-903",
+        "MC-503"
+      ],
+      "owner": "agent",
+      "order": 1,
+      "status": "BLOCKED",
+      "evidence": [],
+      "remainingWork": "G-INFRA, G-DEPLOY, G-MON, G-BACKUP, G-PERF unmet; B3/B4/B5 open"
+    },
+    {
+      "id": "MC-1102",
+      "areaId": "A11",
+      "title": "Human release approval",
+      "objective": "Explicit human sign-off recorded before any production-ready status",
+      "acceptanceCriteria": [
+        "set-approval granted, recorded with human instruction reference"
+      ],
+      "tasks": [],
+      "dependencies": [
+        "MC-1101"
+      ],
+      "owner": "human",
+      "order": 2,
+      "status": "NOT_STARTED",
+      "evidence": [],
+      "remainingWork": "After MC-1101"
+    }
+  ],
+  "verification": [
+    {
+      "id": "V-1",
+      "checkedWhat": "Knowledge base exists, routed, and convention-gate-guarded (doc-path check over 12 routing sources)",
+      "result": "PASS",
+      "timestamp": "2026-11-15T18:20:00Z",
+      "commit": "16c35be",
+      "environment": "static gates (bun run verify)",
+      "evidenceRef": "docs/PROGRESS.md R17 VERIFY",
+      "gate": "verify"
+    },
+    {
+      "id": "V-2",
+      "checkedWhat": "bun run test EXIT=0 — 116/116 (1463 assertions), single clean run, :3000 data untouched",
+      "result": "PASS",
+      "timestamp": "2026-11-15T18:20:00Z",
+      "commit": "16c35be",
+      "environment": "isolated E2E :3100 (own db/server)",
+      "evidenceRef": "docs/PROGRESS.md R17 TEST",
+      "gate": "test"
+    },
+    {
+      "id": "V-3",
+      "checkedWhat": "GET / -> 200 (warm 0.09s); CSP header count = 1; /robots.txt -> 200 (R13 route)",
+      "result": "PASS",
+      "timestamp": "2026-11-15T18:20:00Z",
+      "commit": "16c35be",
+      "environment": "dev server :3000",
+      "evidenceRef": "docs/PROGRESS.md R17 TEST"
+    },
+    {
+      "id": "V-4",
+      "checkedWhat": "Independent review re-ran both gates and browser probes; verdict PASS WITH WARNINGS, 0 blockers",
+      "result": "PASS",
+      "timestamp": "2026-11-15T19:00:00Z",
+      "commit": "16c35be",
+      "environment": "reviewer session (agent-c0157889)",
+      "evidenceRef": "docs/PROGRESS.md R17 REVIEW"
+    },
+    {
+      "id": "V-5",
+      "checkedWhat": "conventions OK — 235 tracked files; checks: elevation, origins, secrets, emoji, doc paths",
+      "result": "PASS",
+      "timestamp": "2026-11-15T18:20:00Z",
+      "commit": "16c35be",
+      "environment": "static gates (bun run audit:conventions)",
+      "evidenceRef": "docs/PROGRESS.md R17 TEST",
+      "gate": "verify"
+    },
+    {
+      "id": "V-6",
+      "checkedWhat": "tests/mission-control.test.ts 11/11 (50 assertions) inside bun run test 127/127 (1513) single clean run",
+      "result": "PASS",
+      "timestamp": "2026-11-15T22:50:18.971Z",
+      "commit": "16c35be",
+      "environment": "isolated E2E :3100 (own db/server)",
+      "evidenceRef": "docs/PROGRESS.md R18 TEST",
+      "gate": "test"
+    },
+    {
+      "id": "V-7",
+      "checkedWhat": "Mission Control UI browser QA: widget opens panel; header NOT READY 5 unmet gates; dimensions 16/25 16/25 5/10 5/5; next action B3; roadmap 11 areas; MC-503 row expandable; blockers 6 open; gates 5/10; light+dark x 1280/390 (builder MC-UI + orchestrator re-verification)",
+      "result": "PASS",
+      "timestamp": "2026-11-15T22:50:19.040Z",
+      "commit": "16c35be",
+      "environment": "dev :3000 (agent-browser)",
+      "evidenceRef": "docs/PROGRESS.md R18 TEST; screenshots qa-artifacts/r18-mc-*.png"
+    },
+    {
+      "id": "V-8",
+      "checkedWhat": "bun run verify EXIT=0 after gate-tag correction; reconcile red-path probe: exit 1 + REG-GATE + 6 verify-gated milestones reopened on temp copy",
+      "result": "PASS",
+      "timestamp": "2026-11-15T22:50:19.103Z",
+      "commit": "16c35be",
+      "environment": "static gates (bun run verify)",
+      "evidenceRef": "docs/PROGRESS.md R18 VERIFY",
+      "gate": "verify"
+    },
+    {
+      "id": "V-9",
+      "checkedWhat": "bun run test EXIT=0 127/127 (1513 assertions), additions-only 116 to 127, single clean run",
+      "result": "PASS",
+      "timestamp": "2026-11-15T22:50:19.198Z",
+      "commit": "16c35be",
+      "environment": "isolated E2E :3100 (own db/server)",
+      "evidenceRef": "docs/PROGRESS.md R18 TEST",
+      "gate": "test"
+    },
+    {
+      "id": "V-10",
+      "checkedWhat": "corrective re-record after independent review W1: the reconcile red-path probe reopened 7 verify-gated milestones (MC-101, MC-201, MC-402, MC-502, MC-601, MC-1001, MC-1002), not 6 as recorded in V-8; MC-201 was the omitted one (its V-1 evidence is gate-tagged verify). Re-verified post-correction",
+      "result": "PASS",
+      "timestamp": "2026-11-15T23:05:14.427Z",
+      "commit": "16c35be",
+      "environment": "reviewer probe on temp copy (agent-c067f4bb)",
+      "evidenceRef": "docs/PROGRESS.md R18 VERIFY",
+      "gate": "verify"
+    },
+    {
+      "id": "V-11",
+      "checkedWhat": "independent review (agent-c067f4bb) re-ran bun run verify: EXIT=0",
+      "result": "PASS",
+      "timestamp": "2026-11-15T23:09:31.790Z",
+      "commit": "16c35be",
+      "environment": "reviewer session",
+      "evidenceRef": "docs/PROGRESS.md R18 REVIEW",
+      "gate": "verify"
+    },
+    {
+      "id": "V-12",
+      "checkedWhat": "independent review (agent-c067f4bb) re-ran bun run test: EXIT=0 127/127 single clean run (1513 assertions at review time; 1515 after the N5 assertions added in correction cycle 1)",
+      "result": "PASS",
+      "timestamp": "2026-11-15T23:09:31.858Z",
+      "commit": "16c35be",
+      "environment": "isolated E2E :3100 (reviewer session)",
+      "evidenceRef": "docs/PROGRESS.md R18 REVIEW",
+      "gate": "test"
+    },
+    {
+      "id": "V-13",
+      "checkedWhat": "post-commit bun run verify at db065cc: EXIT=0 (247 tracked files — R18 files now gate-scanned)",
+      "result": "PASS",
+      "timestamp": "2026-11-15T23:13:21.517Z",
+      "commit": "db065cc",
+      "environment": "static gates (bun run verify)",
+      "evidenceRef": "post-commit confirmation",
+      "gate": "verify"
+    },
+    {
+      "id": "V-14",
+      "checkedWhat": "post-commit bun run test at db065cc: EXIT=0 127/127 (1515 assertions) single clean run",
+      "result": "PASS",
+      "timestamp": "2026-11-15T23:13:21.584Z",
+      "commit": "db065cc",
+      "environment": "isolated E2E :3100 (own db/server)",
+      "evidenceRef": "post-commit confirmation",
+      "gate": "test"
+    },
+    {
+      "id": "V-15",
+      "checkedWhat": "post-commit bun run verify at 258f0d5 (re-delivery): EXIT=0 (250 tracked files)",
+      "result": "PASS",
+      "timestamp": "2026-11-16T01:47:57.525Z",
+      "commit": "258f0d5",
+      "environment": "static gates (bun run verify)",
+      "evidenceRef": "post-commit confirmation",
+      "gate": "verify"
+    },
+    {
+      "id": "V-16",
+      "checkedWhat": "post-commit bun run test at 258f0d5 (re-delivery): EXIT=0 127/127 (1516 assertions measured; 1515 original run) single clean run",
+      "result": "PASS",
+      "timestamp": "2026-11-16T01:47:57.592Z",
+      "commit": "258f0d5",
+      "environment": "isolated E2E :3100 (own db/server)",
+      "evidenceRef": "post-commit confirmation",
+      "gate": "test"
+    },
+    {
+      "id": "V-17",
+      "checkedWhat": "post-commit bun run verify at e5ce956 (R20): EXIT=0 (250 tracked files)",
+      "result": "PASS",
+      "timestamp": "2026-11-16T02:10:53.883Z",
+      "commit": "e5ce956",
+      "environment": "static gates (bun run verify)",
+      "evidenceRef": "post-commit confirmation",
+      "gate": "verify"
+    },
+    {
+      "id": "V-18",
+      "checkedWhat": "post-commit bun run test at e5ce956 (R20): EXIT=0 127/127 (1515 assertions) single clean run",
+      "result": "PASS",
+      "timestamp": "2026-11-16T02:10:53.953Z",
+      "commit": "e5ce956",
+      "environment": "isolated E2E :3100 (own db/server)",
+      "evidenceRef": "post-commit confirmation",
+      "gate": "test"
+    },
+    {
+      "id": "V-19",
+      "checkedWhat": "corrective record: V-18 was written seconds before its referenced test run completed — that run and one re-run went RED (103/108, ConnectionRefused cascades, zero assertion failures: the R13-documented OOM hazard, now with 2 consecutive reds). Remediation: recycled the ballooned dev server (supervisor self-heal, R7a precedent), suite re-run GREEN: EXIT=0 127/127 (1516 assertions) single clean run at e5ce956",
+      "result": "PASS",
+      "timestamp": "2026-11-16T02:15:39.391Z",
+      "commit": "e5ce956",
+      "environment": "isolated E2E :3100 (own db/server), after dev-server recycle",
+      "evidenceRef": "/tmp/r20-post.log + /tmp/r20-post2.log (red) vs /tmp/r20-post3.log (green)",
+      "gate": "test"
+    },
+    {
+      "id": "V-20",
+      "checkedWhat": "bun run verify at the R27 round HEAD (tsc --noEmit + eslint + convention gate over the final committed tree)",
+      "result": "PASS",
+      "timestamp": "2026-11-17T14:00:58.713Z",
+      "commit": "9d69bec",
+      "environment": "sandbox dev box",
+      "evidenceRef": "docs/PROGRESS.md R27 TEST/VERIFY",
+      "gate": "verify"
+    },
+    {
+      "id": "V-21",
+      "checkedWhat": "bun run test full orchestrated suite at the R27 round HEAD (isolated :3100)",
+      "result": "PASS",
+      "timestamp": "2026-11-17T14:00:58.780Z",
+      "commit": "9d69bec",
+      "environment": "sandbox dev box",
+      "evidenceRef": "docs/PROGRESS.md R27 TEST/VERIFY",
+      "gate": "test"
+    },
+    {
+      "id": "V-22",
+      "checkedWhat": "bun run verify at HEAD 1fefac1 (tsc --noEmit + eslint + convention gate, 274 files) — review-session independent re-run",
+      "result": "PASS",
+      "timestamp": "2026-11-17T14:33:40.165Z",
+      "commit": "1fefac1",
+      "environment": "sandbox dev box",
+      "evidenceRef": "review session 2026-11-17, EXIT=0",
+      "gate": "verify"
+    },
+    {
+      "id": "V-23",
+      "checkedWhat": "bun run test full orchestrated suite at HEAD 1fefac1 (isolated :3100) — review-session independent re-run",
+      "result": "PASS",
+      "timestamp": "2026-11-17T14:33:40.227Z",
+      "commit": "1fefac1",
+      "environment": "sandbox dev box, isolated :3100 harness",
+      "evidenceRef": "review session 2026-11-17: 131/131 pass, 0 fail, EXIT=0",
+      "gate": "test"
+    },
+    {
+      "id": "V-24",
+      "checkedWhat": "bun run verify at the R28 round HEAD ee503e5 (tsc --noEmit + eslint fully clean incl. the B6 ignore + convention gate, 274 tracked files)",
+      "result": "PASS",
+      "timestamp": "2026-11-17T14:51:55.204Z",
+      "commit": "ee503e5",
+      "environment": "sandbox dev box",
+      "evidenceRef": "review session 2026-11-17, EXIT=0 (also independently re-run by reviewer agent-62e81ac4)",
+      "gate": "verify"
+    },
+    {
+      "id": "V-25",
+      "checkedWhat": "bun run test full orchestrated suite at the R28 round HEAD ee503e5 (isolated :3100, own DB) — 131/131 pass, 0 fail, single clean run (api 111 · mission-control 12 · chat 8)",
+      "result": "PASS",
+      "timestamp": "2026-11-17T14:51:55.282Z",
+      "commit": "ee503e5",
+      "environment": "sandbox dev box, isolated :3100 harness",
+      "evidenceRef": "review session 2026-11-17, EXIT=0",
+      "gate": "test"
+    },
+    {
+      "id": "V-26",
+      "checkedWhat": "bun run verify at the R29 round HEAD fa84e13 (tsc --noEmit + eslint fully clean 0 warnings incl. the dead-openAuth fix + convention gate, 272 tracked files)",
+      "result": "PASS",
+      "timestamp": "2026-11-18T00:40:01.816Z",
+      "commit": "fa84e13",
+      "environment": "sandbox dev box",
+      "evidenceRef": "review session 2026-11-17, EXIT=0 (also independently re-run by reviewer agent-8af08d55)",
+      "gate": "verify"
+    },
+    {
+      "id": "V-27",
+      "checkedWhat": "bun run test full orchestrated suite at the R29 round HEAD fa84e13 (isolated :3100, own DB) — 131/131 pass, 0 fail, single clean run (api 111 · mission-control 12 · chat 8)",
+      "result": "PASS",
+      "timestamp": "2026-11-18T00:40:01.882Z",
+      "commit": "fa84e13",
+      "environment": "sandbox dev box, isolated :3100 harness",
+      "evidenceRef": "review session 2026-11-17, EXIT=0",
+      "gate": "test"
+    },
+    {
+      "id": "V-28",
+      "checkedWhat": "tsc + eslint (0 warnings) + conventions gate",
+      "result": "PASS",
+      "timestamp": "2026-11-18T22:58:40.168Z",
+      "commit": "f1d74b9",
+      "environment": "sandbox",
+      "evidenceRef": "f1d74b9",
+      "gate": "verify"
+    },
+    {
+      "id": "V-29",
+      "checkedWhat": "132/132 tests pass 0 fail single clean run (api 112, mission-control 12, chat 8) on the isolated :3100 harness",
+      "result": "PASS",
+      "timestamp": "2026-11-18T22:58:44.541Z",
+      "commit": "f1d74b9",
+      "environment": "sandbox",
+      "evidenceRef": "f1d74b9",
+      "gate": "test"
+    },
+    {
+      "id": "V-30",
+      "checkedWhat": "tsc --noEmit + eslint (0 warnings) + conventions gate (elevation/origins/secrets/emoji/doc-paths) re-run at the R31 round HEAD after all reviewer fixes (F-1..F-5, F-8)",
+      "result": "PASS",
+      "timestamp": "2026-11-19T01:20:59.269Z",
+      "commit": "d6546ce",
+      "environment": "sandbox /home/z/my-project",
+      "evidenceRef": "git HEAD d6546ce; bun run verify EXIT=0; 273 tracked files in scope",
+      "gate": "verify"
+    },
+    {
+      "id": "V-31",
+      "checkedWhat": "full test suite re-run at the R31 round HEAD after all reviewer fixes: api 113 (incl. the B-1 attach/suggest test + the F-4 suggest-masking assertion), mission-control 12, chat 8",
+      "result": "PASS",
+      "timestamp": "2026-11-19T01:23:16.893Z",
+      "commit": "d6546ce",
+      "environment": "sandbox /home/z/my-project — isolated :3100 harness (bun run test)",
+      "evidenceRef": "git HEAD d6546ce; 133/133 pass 0 fail single clean run",
+      "gate": "test"
+    },
+    {
+      "id": "V-32",
+      "checkedWhat": "tsc --noEmit + eslint (0 warnings) + conventions gate (elevation/origins/secrets/emoji/doc-paths) — re-land re-anchor at cf61835 of the R31 round tree AFTER the env rollback lost d6546ce; supersedes V-30 which pins the lost hash; run on the identical tree pre-commit (twice) and re-confirmed by the reconcile re-run at this HEAD",
+      "result": "PASS",
+      "timestamp": "2026-11-19T01:56:08.086Z",
+      "commit": "cf61835",
+      "environment": "sandbox",
+      "evidenceRef": "R31 re-land follow-through; PROGRESS R31 VERIFY RE-LANDED section",
+      "gate": "verify"
+    },
+    {
+      "id": "V-33",
+      "checkedWhat": "full suite on the isolated :3100 harness: api 113 (incl. the B-1 attach/suggest test + the F-4 masking assertion) . mission-control 12 . chat 8 = 133/133 pass 0 fail, two consecutive clean full runs on this exact tree (dev worker recycled per the F-6 note before each); re-land re-anchor at cf61835 superseding V-31 (pinned at the rollback-lost d6546ce); re-confirmed by reconcile --with-tests at this HEAD",
+      "result": "PASS",
+      "timestamp": "2026-11-19T01:56:11.182Z",
+      "commit": "cf61835",
+      "environment": "sandbox",
+      "evidenceRef": "R31 re-land follow-through; PROGRESS R31 VERIFY RE-LANDED section",
+      "gate": "test"
+    },
+    {
+      "id": "V-34",
+      "checkedWhat": "tsc --noEmit + eslint (0 warnings) + conventions gate — run at the R32 round HEAD c204d10 AFTER the reviewer fixes (clientIp rate-limit key, orderBy tiebreaker, exact key-set test pin, own describe block); post-fix re-run by the orchestrator too",
+      "result": "PASS",
+      "timestamp": "2026-11-19T03:39:07.333Z",
+      "commit": "c204d10",
+      "environment": "sandbox",
+      "evidenceRef": "R32 follow-through; PROGRESS R32 VERIFY section",
+      "gate": "verify"
+    },
+    {
+      "id": "V-35",
+      "checkedWhat": "full suite on the isolated :3100 harness: api 114 (incl. the R32 members test with the F-5 key-set pin) . mission-control 12 . chat 8 = 134/134 pass 0 fail single clean run at the R32 round HEAD c204d10 (post-reviewer-fix tree); reviewer independently re-ran it pre-commit as well",
+      "result": "PASS",
+      "timestamp": "2026-11-19T03:39:07.400Z",
+      "commit": "c204d10",
+      "environment": "sandbox",
+      "evidenceRef": "R32 follow-through; PROGRESS R32 VERIFY section",
+      "gate": "test"
+    },
+    {
+      "id": "V-36",
+      "checkedWhat": "tsc --noEmit + eslint (0 warnings) + conventions gate (elevation/origins/secrets/emoji/doc-paths) - run at the R33 round HEAD 25eadce (final post-reviewer-fix tree): EXIT=0, 276 tracked files post-staging (the +1 is src/lib/reminders.ts; the run-time count over the untracked working tree was 275 - disclosed in the PROGRESS R33 TEST section)",
+      "result": "PASS",
+      "timestamp": "2026-11-19T13:30:20.006Z",
+      "commit": "25eadce",
+      "environment": "sandbox",
+      "evidenceRef": "R33 follow-through; PROGRESS R33 VERIFY section",
+      "gate": "verify"
+    },
+    {
+      "id": "V-37",
+      "checkedWhat": "full suite on the isolated :3100 harness: api 118 (incl. the 4 R33 tests - suspended-member gate, window decision, dedupe predicate + copy, PATCH whitelist probe) + mission-control 12 + chat 8 = 138/138 pass 0 fail, single clean run EXIT=0 with the full log captured at the final post-reviewer-fix tree (the round's first suite run had exited 1 with its failure detail lost to a tail-truncated pipe - disclosed in the ledger)",
+      "result": "PASS",
+      "timestamp": "2026-11-19T13:30:20.066Z",
+      "commit": "25eadce",
+      "environment": "sandbox",
+      "evidenceRef": "R33 follow-through; PROGRESS R33 VERIFY section",
+      "gate": "test"
+    },
+    {
+      "id": "V-38",
+      "checkedWhat": "verify gate re-run green at the R40 round HEAD b430f70 after the H-72 REG-GATE reopen (qa-probe tsc defect root-caused + fixed): tsc strict + eslint 0 warnings + conventions OK, 228 tracked files — docs/PROJECT.md remains gate-guarded by the conventions doc-paths check",
+      "result": "PASS",
+      "timestamp": "2026-11-20T14:15:10.350Z",
+      "commit": "b430f70",
+      "environment": "sandbox",
+      "evidenceRef": "R40 follow-through at b430f70; PROGRESS R40 ledger",
+      "gate": "verify"
+    },
+    {
+      "id": "V-39",
+      "checkedWhat": "verify gate re-run green at the R40 round HEAD b430f70: tsc strict + eslint 0 warnings + conventions OK, 228 tracked files — the SPA architecture/security model docs (ARCHITECTURE.md) stay in the tracked scope",
+      "result": "PASS",
+      "timestamp": "2026-11-20T14:15:10.419Z",
+      "commit": "b430f70",
+      "environment": "sandbox",
+      "evidenceRef": "R40 follow-through at b430f70; PROGRESS R40 ledger",
+      "gate": "verify"
+    },
+    {
+      "id": "V-40",
+      "checkedWhat": "verify gate re-run green at the R40 round HEAD b430f70: tsc strict + eslint 0 warnings + conventions OK — the chat mini-service integration surface compiles clean in the 228-file tracked scope",
+      "result": "PASS",
+      "timestamp": "2026-11-20T14:15:15.323Z",
+      "commit": "b430f70",
+      "environment": "sandbox",
+      "evidenceRef": "R40 follow-through at b430f70; PROGRESS R40 ledger",
+      "gate": "verify"
+    },
+    {
+      "id": "V-41",
+      "checkedWhat": "verify gate re-run green at the R40 round HEAD b430f70 — the static/convention gates themselves: conventions OK (elevation, origins, secrets, emoji, doc paths) over 228 tracked files, eslint 0 warnings",
+      "result": "PASS",
+      "timestamp": "2026-11-20T14:15:15.391Z",
+      "commit": "b430f70",
+      "environment": "sandbox",
+      "evidenceRef": "R40 follow-through at b430f70; PROGRESS R40 ledger",
+      "gate": "verify"
+    },
+    {
+      "id": "V-42",
+      "checkedWhat": "verify gate re-run green at the R40 round HEAD b430f70: tsc strict + eslint 0 warnings + conventions (incl. the secrets check) OK over the auth/CSP/rate-limit surface, 228 tracked files",
+      "result": "PASS",
+      "timestamp": "2026-11-20T14:15:15.455Z",
+      "commit": "b430f70",
+      "environment": "sandbox",
+      "evidenceRef": "R40 follow-through at b430f70; PROGRESS R40 ledger",
+      "gate": "verify"
+    },
+    {
+      "id": "V-43",
+      "checkedWhat": "verify gate re-run green at the R40 round HEAD b430f70: tsc strict + eslint 0 warnings + conventions OK — the engineering knowledge-base docs corpus stays in the tracked, gate-guarded scope (228 files)",
+      "result": "PASS",
+      "timestamp": "2026-11-20T14:15:19.254Z",
+      "commit": "b430f70",
+      "environment": "sandbox",
+      "evidenceRef": "R40 follow-through at b430f70; PROGRESS R40 ledger",
+      "gate": "verify"
+    },
+    {
+      "id": "V-44",
+      "checkedWhat": "verify gate re-run green at the R40 round HEAD b430f70: tsc strict + eslint 0 warnings + conventions OK — the run/setup documentation (AGENTS.md routing + docs corpus) stays gate-guarded, 228 tracked files",
+      "result": "PASS",
+      "timestamp": "2026-11-20T14:15:19.328Z",
+      "commit": "b430f70",
+      "environment": "sandbox",
+      "evidenceRef": "R40 follow-through at b430f70; PROGRESS R40 ledger",
+      "gate": "verify"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "B1",
+      "title": "Register 409 response enables account enumeration",
+      "criticality": "MEDIUM",
+      "businessImpact": "Privacy leak on public endpoint; needs product decision",
+      "dependencies": [],
+      "owner": "human",
+      "recommendedResolution": "Decide the email-verification flow; until then the 409 stays documented as accepted",
+      "blocksProduction": false,
+      "status": "OPEN",
+      "createdAt": "2026-11-15T18:20:00Z",
+      "updatedAt": "2026-11-15T18:20:00Z",
+      "source": "docs/PROGRESS.md work items"
+    },
+    {
+      "id": "B2",
+      "title": "Dev DB demo data predates communities (stale seed)",
+      "criticality": "LOW",
+      "businessImpact": "Demo data quality on :3000 only",
+      "dependencies": [],
+      "owner": "human",
+      "recommendedResolution": "Approve one SEED_FORCE reseed in a maintenance window",
+      "blocksProduction": false,
+      "status": "RESOLVED",
+      "createdAt": "2026-11-15T18:20:00Z",
+      "updatedAt": "2026-11-17T14:51:55.079Z",
+      "source": "docs/PROGRESS.md work items (destructive, approval-gated)"
+    },
+    {
+      "id": "B3",
+      "title": "Published-domain re-registration blocked platform-side",
+      "criticality": "HIGH",
+      "businessImpact": "No public URL to probe until the platform republishes",
+      "dependencies": [],
+      "owner": "human",
+      "recommendedResolution": "Re-publish via the platform; run the C-REL4 probe afterwards",
+      "blocksProduction": true,
+      "status": "OPEN",
+      "createdAt": "2026-11-15T18:20:00Z",
+      "updatedAt": "2026-11-15T18:20:00Z",
+      "source": "docs/PROGRESS.md work items"
+    },
+    {
+      "id": "B4",
+      "title": "Production DB backup/restore undefined",
+      "criticality": "HIGH",
+      "businessImpact": "Data loss risk in any real deployment",
+      "dependencies": [],
+      "owner": "human",
+      "recommendedResolution": "Define and rehearse backup/restore before real deployment (C-ARC3 exception)",
+      "blocksProduction": true,
+      "status": "OPEN",
+      "createdAt": "2026-11-15T18:20:00Z",
+      "updatedAt": "2026-11-15T18:20:00Z",
+      "source": "constitution exceptions register"
+    },
+    {
+      "id": "B5",
+      "title": "In-session production build sandbox-forbidden",
+      "criticality": "HIGH",
+      "businessImpact": "Release evidence depends on fresh-clone validation outside this sandbox",
+      "dependencies": [
+        "B4"
+      ],
+      "owner": "human",
+      "recommendedResolution": "Run the R8 fresh-clone procedure when leaving the sandbox",
+      "blocksProduction": true,
+      "status": "OPEN",
+      "createdAt": "2026-11-15T18:20:00Z",
+      "updatedAt": "2026-11-15T18:20:00Z",
+      "source": "constitution exceptions register (C-REL3)"
+    },
+    {
+      "id": "B6",
+      "title": "eslint warns on git-ignored qa-artifacts scratch JS (3 no-unused-vars)",
+      "criticality": "LOW",
+      "businessImpact": "Lint signal noise; no runtime effect (files not served or tracked)",
+      "dependencies": [],
+      "owner": "agent",
+      "recommendedResolution": "Add qa-artifacts/ to the eslint ignore list (one line) or delete the scratch files",
+      "blocksProduction": false,
+      "status": "RESOLVED",
+      "createdAt": "2026-11-15T21:42:54Z",
+      "updatedAt": "2026-11-17T14:51:55.142Z",
+      "source": "R18 BASELINE (pre-existing debt discovered by audit)"
+    },
+    {
+      "id": "REG-GATE",
+      "title": "Verify gate regression detected by reconcile",
+      "criticality": "CRITICAL",
+      "businessImpact": "Automated gate regression — verification evidence no longer holds",
+      "dependencies": [],
+      "owner": "agent",
+      "recommendedResolution": "Run 'bun run verify', fix the root cause, then re-verify each affected milestone with 'mc verify --result pass'",
+      "blocksProduction": true,
+      "status": "RESOLVED",
+      "createdAt": "2026-11-20T13:57:22.438Z",
+      "updatedAt": "2026-11-20T14:15:24.332Z",
+      "source": "scripts/mc.ts auto-blocker"
+    }
+  ],
+  "releaseGates": [
+    {
+      "id": "G-REQ",
+      "title": "Requirements satisfaction",
+      "mandatory": true,
+      "status": "PASS",
+      "evidence": "docs/PROJECT.md; V-1",
+      "checkedAt": "2026-11-15T18:20:00Z",
+      "commit": "16c35be"
+    },
+    {
+      "id": "G-JRN",
+      "title": "Critical user journeys",
+      "mandatory": true,
+      "status": "PASS",
+      "evidence": "R15/R17 browser QA; V-3",
+      "checkedAt": "2026-11-15T18:20:00Z",
+      "commit": "16c35be"
+    },
+    {
+      "id": "G-TEST",
+      "title": "Test coverage and results",
+      "mandatory": true,
+      "status": "PASS",
+      "evidence": "116/116, 1463 assertions; V-2",
+      "checkedAt": "2026-11-15T18:20:00Z",
+      "commit": "16c35be"
+    },
+    {
+      "id": "G-SEC",
+      "title": "Security findings",
+      "mandatory": true,
+      "status": "PASS",
+      "evidence": "RBAC/CSP/rate-limit tests + secret scan (V-2, V-5); no CVE scanner in sandbox (documented exception)",
+      "checkedAt": "2026-11-15T18:20:00Z",
+      "commit": "16c35be"
+    },
+    {
+      "id": "G-PERF",
+      "title": "Performance requirements",
+      "mandatory": true,
+      "status": "UNVERIFIED",
+      "evidence": "Lab metrics unmeasurable in sandbox (documented exception); structural proxy only",
+      "checkedAt": "2026-11-15T18:20:00Z",
+      "commit": "16c35be"
+    },
+    {
+      "id": "G-INFRA",
+      "title": "Production infrastructure",
+      "mandatory": true,
+      "status": "UNVERIFIED",
+      "evidence": "No production environment exists",
+      "checkedAt": "2026-11-15T18:20:00Z",
+      "commit": "16c35be"
+    },
+    {
+      "id": "G-DEPLOY",
+      "title": "Deployment and rollback",
+      "mandatory": true,
+      "status": "UNVERIFIED",
+      "evidence": "Start contract + git revert exist; DB restore undefined (B4)",
+      "checkedAt": "2026-11-15T18:20:00Z",
+      "commit": "16c35be"
+    },
+    {
+      "id": "G-MON",
+      "title": "Monitoring and alerting",
+      "mandatory": true,
+      "status": "UNVERIFIED",
+      "evidence": "Supervisor + dev.log only; external telemetry deferred (MC-902)",
+      "checkedAt": "2026-11-15T18:20:00Z",
+      "commit": "16c35be"
+    },
+    {
+      "id": "G-BACKUP",
+      "title": "Backups and recovery",
+      "mandatory": true,
+      "status": "UNVERIFIED",
+      "evidence": "Production backup/restore undefined (B4)",
+      "checkedAt": "2026-11-15T18:20:00Z",
+      "commit": "16c35be"
+    },
+    {
+      "id": "G-DOCS",
+      "title": "Documentation and operational ownership",
+      "mandatory": true,
+      "status": "PASS",
+      "evidence": "Knowledge base complete (V-1, V-4)",
+      "checkedAt": "2026-11-15T18:20:00Z",
+      "commit": "16c35be"
+    }
+  ],
+  "history": [
+    {
+      "id": "H-1",
+      "ts": "2026-11-15T21:54:17.964Z",
+      "actor": "orchestrator/round-18-seed",
+      "type": "SEED",
+      "ref": "state",
+      "note": "Evidence-backed seed from R17 ledger + constitution exceptions; no invented progress"
+    },
+    {
+      "id": "H-2",
+      "ts": "2026-11-15T22:50:18.971Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-6",
+      "from": "IN_PROGRESS",
+      "to": "VERIFIED",
+      "note": "pass on MC-503: tests/mission-control.test.ts 11/11 (50 assertions) inside bun run test 127/127 (1513) single clean run (isolated E2E :3100 (own db/server), docs/PROGRESS.md R18 TEST)"
+    },
+    {
+      "id": "H-3",
+      "ts": "2026-11-15T22:50:19.040Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-7",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-503: Mission Control UI browser QA: widget opens panel; header NOT READY 5 unmet gates; dimensions 16/25 16/25 5/10 5/5; next action B3; roadmap 11 areas; MC-503 row expandable; blockers 6 open; gates 5/10; light+dark x 1280/390 (builder MC-UI + orchestrator re-verification) (dev :3000 (agent-browser), docs/PROGRESS.md R18 TEST; screenshots qa-artifacts/r18-mc-*.png)"
+    },
+    {
+      "id": "H-4",
+      "ts": "2026-11-15T22:50:19.103Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-8",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: bun run verify EXIT=0 after gate-tag correction; reconcile red-path probe: exit 1 + REG-GATE + 6 verify-gated milestones reopened on temp copy (static gates (bun run verify), docs/PROGRESS.md R18 VERIFY)"
+    },
+    {
+      "id": "H-5",
+      "ts": "2026-11-15T22:50:19.198Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-9",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: bun run test EXIT=0 127/127 (1513 assertions), additions-only 116 to 127, single clean run (isolated E2E :3100 (own db/server), docs/PROGRESS.md R18 TEST)"
+    },
+    {
+      "id": "H-6",
+      "ts": "2026-11-15T23:05:14.427Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-10",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-201: corrective re-record after independent review W1: the reconcile red-path probe reopened 7 verify-gated milestones (MC-101, MC-201, MC-402, MC-502, MC-601, MC-1001, MC-1002), not 6 as recorded in V-8; MC-201 was the omitted one (its V-1 evidence is gate-tagged verify). Re-verified post-correction (reviewer probe on temp copy (agent-c067f4bb), docs/PROGRESS.md R18 VERIFY)"
+    },
+    {
+      "id": "H-7",
+      "ts": "2026-11-15T23:09:31.790Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-11",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: independent review (agent-c067f4bb) re-ran bun run verify: EXIT=0 (reviewer session, docs/PROGRESS.md R18 REVIEW)"
+    },
+    {
+      "id": "H-8",
+      "ts": "2026-11-15T23:09:31.858Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-12",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: independent review (agent-c067f4bb) re-ran bun run test: EXIT=0 127/127 single clean run (1513 assertions at review time; 1515 after the N5 assertions added in correction cycle 1) (isolated E2E :3100 (reviewer session), docs/PROGRESS.md R18 REVIEW)"
+    },
+    {
+      "id": "H-9",
+      "ts": "2026-11-15T23:13:21.517Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-13",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: post-commit bun run verify at db065cc: EXIT=0 (247 tracked files — R18 files now gate-scanned) (static gates (bun run verify), post-commit confirmation)"
+    },
+    {
+      "id": "H-10",
+      "ts": "2026-11-15T23:13:21.584Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-14",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: post-commit bun run test at db065cc: EXIT=0 127/127 (1515 assertions) single clean run (isolated E2E :3100 (own db/server), post-commit confirmation)"
+    },
+    {
+      "id": "H-11",
+      "ts": "2026-11-15T23:13:34.642Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-12",
+      "ts": "2026-11-16T01:47:57.525Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-15",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: post-commit bun run verify at 258f0d5 (re-delivery): EXIT=0 (250 tracked files) (static gates (bun run verify), post-commit confirmation)"
+    },
+    {
+      "id": "H-13",
+      "ts": "2026-11-16T01:47:57.592Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-16",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: post-commit bun run test at 258f0d5 (re-delivery): EXIT=0 127/127 (1516 assertions measured; 1515 original run) single clean run (isolated E2E :3100 (own db/server), post-commit confirmation)"
+    },
+    {
+      "id": "H-14",
+      "ts": "2026-11-16T01:48:09.599Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-15",
+      "ts": "2026-11-16T01:48:09.671Z",
+      "actor": "agent/orchestrator",
+      "type": "STATUS_CHANGE",
+      "ref": "activity",
+      "note": "Current-activity text refreshed to the R19 re-delivery via the validated state lib (no CLI activity subcommand; R18 N3 precedent)."
+    },
+    {
+      "id": "H-16",
+      "ts": "2026-11-16T02:10:53.883Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-17",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: post-commit bun run verify at e5ce956 (R20): EXIT=0 (250 tracked files) (static gates (bun run verify), post-commit confirmation)"
+    },
+    {
+      "id": "H-17",
+      "ts": "2026-11-16T02:10:53.953Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-18",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: post-commit bun run test at e5ce956 (R20): EXIT=0 127/127 (1515 assertions) single clean run (isolated E2E :3100 (own db/server), post-commit confirmation)"
+    },
+    {
+      "id": "H-18",
+      "ts": "2026-11-16T02:11:07.453Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-19",
+      "ts": "2026-11-16T02:15:39.391Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-19",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: corrective record: V-18 was written seconds before its referenced test run completed — that run and one re-run went RED (103/108, ConnectionRefused cascades, zero assertion failures: the R13-documented OOM hazard, now with 2 consecutive reds). Remediation: recycled the ballooned dev server (supervisor self-heal, R7a precedent), suite re-run GREEN: EXIT=0 127/127 (1516 assertions) single clean run at e5ce956 (isolated E2E :3100 (own db/server), after dev-server recycle, /tmp/r20-post.log + /tmp/r20-post2.log (red) vs /tmp/r20-post3.log (green))"
+    },
+    {
+      "id": "H-20",
+      "ts": "2026-11-16T02:15:52.927Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-21",
+      "ts": "2026-11-16T02:17:00.359Z",
+      "actor": "agent/orchestrator",
+      "type": "STATUS_CHANGE",
+      "ref": "activity",
+      "note": "Current-activity text refreshed to R20 via the validated state lib (no CLI activity subcommand; R18 N3 precedent)."
+    },
+    {
+      "id": "H-21",
+      "ts": "2026-11-16T04:44:03.941Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "R22",
+      "note": "R22 committed ff0af3c: weakest-areas design wave (SocialProof/FinalCta/RailSection; gates green 127/127/1513 post-recycle; review PASS WITH WARNINGS 0 blockers agent-fb5c4825)."
+    },
+    {
+      "id": "H-22",
+      "ts": "2026-11-17T02:47:58.889Z",
+      "actor": "agent/r23-lead",
+      "type": "RECONCILE",
+      "ref": "R23",
+      "note": "R23 wave: search unification (P0 hero↔store desync closed), SAR display model (single choke point, USD-canonical wire), checkout validate-all, mobile thread chip, CTA unification, chat-service same-origin gate XFH fix restoring browser realtime. Verified: bun run verify EXIT=0 (264 files), bun run test EXIT=0 127/127 (1515 assertions) single clean run after documented dev-server recycle, agent-browser golden paths at 1280/390 light+dark (search parity, SAR math exact 667.50+80.10=747.60, validate-all 5 fields, realtime connected + message delivered). Independent review PASS WITH WARNINGS 0 blockers; 2 P1 + 2 P2 fixed in correction cycle 1 (hero editing guard browser-regression-tested)."
+    },
+    {
+      "id": "H-23",
+      "ts": "2026-11-17T08:04:55.933Z",
+      "actor": "scripts/mc-activity (R26 lead, disclosed H-21 pattern)",
+      "type": "RECONCILE",
+      "ref": "R26",
+      "note": "R26 activity refresh via the state lib: forgot-password journey landed (atomic single-use tokens, anti-enumeration, session revocation, VYBE_DEV_RESET_TOKENS opt-in), W2-10 a11y leftovers (44px dashboard inputs, logical properties, step-transition focus management), R23–R25 docs backfill. Gates: verify EXIT=0 (271 files), tests 131/131, independent review PASS WITH WARNINGS 0 blockers, correction cycle 1 applied."
+    },
+    {
+      "id": "H-24",
+      "ts": "2026-11-17T08:24:58.193Z",
+      "actor": "scripts/mc-refresh (R26 lead, disclosed H-21 pattern)",
+      "type": "RECONCILE",
+      "ref": "R26-W3",
+      "note": "Docs consolidation (no new md docs; 11 verbatim renames into docs/ + docs/archive/; C-X1 green over routing docs), TRUST_PROXY operator-config fix (Caddyfile owns XFF), Report drift closed by evidence, CI deferred (no remote). One red test run (connection-class, zero assertion failures) disclosed; green 131/131 after the documented recycle."
+    },
+    {
+      "id": "H-25",
+      "ts": "2026-11-17T14:00:48.810Z",
+      "actor": "agent/orchestrator",
+      "type": "STATUS_CHANGE",
+      "ref": "R27",
+      "note": "Round 27 knowledge-base consolidation delivered at 9d69bec: docs/ 13→8 living docs (ADR-004); backlog → ROADMAP/evidence/conventions; traceability+baselines → evidence.md; closed R19/R20/R22 ledgers archived; references re-pointed incl. the C-X1 routing sources (coverage preserved-or-increased). Gates: verify EXIT=0 (274 files), tests 131/131. Independent review agent-68418e46: PASS WITH WARNINGS, 0 blockers, 1 HIGH + 1 MEDIUM fixed in correction cycle 1."
+    },
+    {
+      "id": "H-26",
+      "ts": "2026-11-17T14:00:58.713Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-20",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: bun run verify at the R27 round HEAD (tsc --noEmit + eslint + convention gate over the final committed tree) (sandbox dev box, docs/PROGRESS.md R27 TEST/VERIFY)"
+    },
+    {
+      "id": "H-27",
+      "ts": "2026-11-17T14:00:58.780Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-21",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: bun run test full orchestrated suite at the R27 round HEAD (isolated :3100) (sandbox dev box, docs/PROGRESS.md R27 TEST/VERIFY)"
+    },
+    {
+      "id": "H-28",
+      "ts": "2026-11-17T14:01:18.071Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-29",
+      "ts": "2026-11-17T14:33:21.980Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-30",
+      "ts": "2026-11-17T14:33:40.165Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-22",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: bun run verify at HEAD 1fefac1 (tsc --noEmit + eslint + convention gate, 274 files) — review-session independent re-run (sandbox dev box, review session 2026-11-17, EXIT=0)"
+    },
+    {
+      "id": "H-31",
+      "ts": "2026-11-17T14:33:40.227Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-23",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: bun run test full orchestrated suite at HEAD 1fefac1 (isolated :3100) — review-session independent re-run (sandbox dev box, isolated :3100 harness, review session 2026-11-17: 131/131 pass, 0 fail, EXIT=0)"
+    },
+    {
+      "id": "H-32",
+      "ts": "2026-11-17T14:33:53.775Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-33",
+      "ts": "2026-11-17T14:51:55.079Z",
+      "actor": "agent/mc-cli",
+      "type": "BLOCKER",
+      "ref": "B2",
+      "from": "OPEN",
+      "to": "RESOLVED",
+      "note": "RESOLVED at R28 (commit ee503e5): user approved the destructive refresh; dev DB rebuilt via prisma db push + scripts/seed.ts (bookings 32, reviews 20, communities 8, posts 20 — reviewer-verified against the live DB); /api/communities 8 rows; landing browser pass zero page errors; disclosed: the throwaway R26 browser-test account was wiped with it"
+    },
+    {
+      "id": "H-34",
+      "ts": "2026-11-17T14:51:55.142Z",
+      "actor": "agent/mc-cli",
+      "type": "BLOCKER",
+      "ref": "B6",
+      "from": "OPEN",
+      "to": "RESOLVED",
+      "note": "RESOLVED at R28 (commit ee503e5): user approved the gate-affecting tooling change; eslint.config.mjs gains qa-artifacts/** — bun run lint fully clean, 0 warnings; qa-artifacts/ currently absent from disk (gitignored, ephemeral), so the ignore is prophylactic (reviewer F-2, disclosed)"
+    },
+    {
+      "id": "H-35",
+      "ts": "2026-11-17T14:51:55.204Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-24",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: bun run verify at the R28 round HEAD ee503e5 (tsc --noEmit + eslint fully clean incl. the B6 ignore + convention gate, 274 tracked files) (sandbox dev box, review session 2026-11-17, EXIT=0 (also independently re-run by reviewer agent-62e81ac4))"
+    },
+    {
+      "id": "H-36",
+      "ts": "2026-11-17T14:51:55.282Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-25",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: bun run test full orchestrated suite at the R28 round HEAD ee503e5 (isolated :3100, own DB) — 131/131 pass, 0 fail, single clean run (api 111 · mission-control 12 · chat 8) (sandbox dev box, isolated :3100 harness, review session 2026-11-17, EXIT=0)"
+    },
+    {
+      "id": "H-37",
+      "ts": "2026-11-17T14:52:07.978Z",
+      "actor": "agent/mc-cli",
+      "type": "STATUS_CHANGE",
+      "ref": "R28",
+      "note": "Round 28 review follow-through delivered at ee503e5: B6 eslint-ignore, B2 approved reseed (seed counts reviewer-verified), dormant CI workflow, VYBE register adopted. Gates: verify EXIT=0, tests 131/131. Independent review agent-62e81ac4: PASS WITH WARNINGS, 0 critical, 1 HIGH fixed pre-commit (MC claims written ahead of reality). Blockers B2/B6 resolved; V-24/V-25 gate evidence at the round HEAD."
+    },
+    {
+      "id": "H-38",
+      "ts": "2026-11-17T14:52:20.965Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-39",
+      "ts": "2026-11-18T00:40:01.816Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-26",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: bun run verify at the R29 round HEAD fa84e13 (tsc --noEmit + eslint fully clean 0 warnings incl. the dead-openAuth fix + convention gate, 272 tracked files) (sandbox dev box, review session 2026-11-17, EXIT=0 (also independently re-run by reviewer agent-8af08d55))"
+    },
+    {
+      "id": "H-40",
+      "ts": "2026-11-18T00:40:01.882Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-27",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: bun run test full orchestrated suite at the R29 round HEAD fa84e13 (isolated :3100, own DB) — 131/131 pass, 0 fail, single clean run (api 111 · mission-control 12 · chat 8) (sandbox dev box, isolated :3100 harness, review session 2026-11-17, EXIT=0)"
+    },
+    {
+      "id": "H-41",
+      "ts": "2026-11-18T00:40:01.946Z",
+      "actor": "agent/mc-cli",
+      "type": "STATUS_CHANGE",
+      "ref": "R29",
+      "note": "Round 29 UX/UI redesign delivered at fa84e13: landing 15->8 bands, hero rebuilt, cards de-fogged + standardized, auth register credentials-only + personalization welcome step, nav text-only, Reveal motion retired, upload/ scratch untracked. Gates: verify EXIT=0 (272 files), tests 131/131. Independent review agent-8af08d55: PASS WITH WARNINGS, 0 critical, 1 MEDIUM + 3 LOW + 1 NIT fixed pre-commit. V-26/V-27 gate evidence at the round HEAD."
+    },
+    {
+      "id": "H-42",
+      "ts": "2026-11-18T00:40:15.839Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-43",
+      "ts": "2026-11-18T22:58:40.168Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-28",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: tsc + eslint (0 warnings) + conventions gate (sandbox, f1d74b9)"
+    },
+    {
+      "id": "H-44",
+      "ts": "2026-11-18T22:58:44.541Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-29",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: 132/132 tests pass 0 fail single clean run (api 112, mission-control 12, chat 8) on the isolated :3100 harness (sandbox, f1d74b9)"
+    },
+    {
+      "id": "H-45",
+      "ts": "2026-11-18T22:59:03.695Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-46",
+      "ts": "2026-11-19T01:20:59.269Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-30",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: tsc --noEmit + eslint (0 warnings) + conventions gate (elevation/origins/secrets/emoji/doc-paths) re-run at the R31 round HEAD after all reviewer fixes (F-1..F-5, F-8) (sandbox /home/z/my-project, git HEAD d6546ce; bun run verify EXIT=0; 273 tracked files in scope)"
+    },
+    {
+      "id": "H-47",
+      "ts": "2026-11-19T01:23:16.893Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-31",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: full test suite re-run at the R31 round HEAD after all reviewer fixes: api 113 (incl. the B-1 attach/suggest test + the F-4 suggest-masking assertion), mission-control 12, chat 8 (sandbox /home/z/my-project — isolated :3100 harness (bun run test), git HEAD d6546ce; 133/133 pass 0 fail single clean run)"
+    },
+    {
+      "id": "H-48",
+      "ts": "2026-11-19T01:25:48.275Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0; test exit 0"
+    },
+    {
+      "id": "H-49",
+      "ts": "2026-11-19T01:56:08.086Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-32",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: tsc --noEmit + eslint (0 warnings) + conventions gate (elevation/origins/secrets/emoji/doc-paths) — re-land re-anchor at cf61835 of the R31 round tree AFTER the env rollback lost d6546ce; supersedes V-30 which pins the lost hash; run on the identical tree pre-commit (twice) and re-confirmed by the reconcile re-run at this HEAD (sandbox, R31 re-land follow-through; PROGRESS R31 VERIFY RE-LANDED section)"
+    },
+    {
+      "id": "H-50",
+      "ts": "2026-11-19T01:56:11.182Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-33",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: full suite on the isolated :3100 harness: api 113 (incl. the B-1 attach/suggest test + the F-4 masking assertion) . mission-control 12 . chat 8 = 133/133 pass 0 fail, two consecutive clean full runs on this exact tree (dev worker recycled per the F-6 note before each); re-land re-anchor at cf61835 superseding V-31 (pinned at the rollback-lost d6546ce); re-confirmed by reconcile --with-tests at this HEAD (sandbox, R31 re-land follow-through; PROGRESS R31 VERIFY RE-LANDED section)"
+    },
+    {
+      "id": "H-51",
+      "ts": "2026-11-19T01:56:20.146Z",
+      "actor": "agent/orchestrator",
+      "type": "STATUS_CHANGE",
+      "ref": "activity",
+      "note": "Current-activity text refreshed to Round 31 via the validated state lib (no CLI activity subcommand; H-21 precedent) — re-land follow-through; this step was the honest gap of the lost original follow-through (activity still read Round 30 after the rollback)."
+    },
+    {
+      "id": "H-52",
+      "ts": "2026-11-19T01:58:58.515Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0; test exit 1"
+    },
+    {
+      "id": "H-53",
+      "ts": "2026-11-19T02:03:52.972Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0; test exit 0"
+    },
+    {
+      "id": "H-54",
+      "ts": "2026-11-19T03:39:07.333Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-34",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: tsc --noEmit + eslint (0 warnings) + conventions gate — run at the R32 round HEAD c204d10 AFTER the reviewer fixes (clientIp rate-limit key, orderBy tiebreaker, exact key-set test pin, own describe block); post-fix re-run by the orchestrator too (sandbox, R32 follow-through; PROGRESS R32 VERIFY section)"
+    },
+    {
+      "id": "H-55",
+      "ts": "2026-11-19T03:39:07.400Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-35",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: full suite on the isolated :3100 harness: api 114 (incl. the R32 members test with the F-5 key-set pin) . mission-control 12 . chat 8 = 134/134 pass 0 fail single clean run at the R32 round HEAD c204d10 (post-reviewer-fix tree); reviewer independently re-ran it pre-commit as well (sandbox, R32 follow-through; PROGRESS R32 VERIFY section)"
+    },
+    {
+      "id": "H-56",
+      "ts": "2026-11-19T03:39:16.164Z",
+      "actor": "agent/orchestrator",
+      "type": "STATUS_CHANGE",
+      "ref": "activity",
+      "note": "Current-activity text refreshed to Round 32 via the validated state lib (no CLI activity subcommand; H-21 precedent) — R32 follow-through."
+    },
+    {
+      "id": "H-57",
+      "ts": "2026-11-19T03:41:55.092Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0; test exit 0"
+    },
+    {
+      "id": "H-58",
+      "ts": "2026-11-19T12:58:39.092Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-59",
+      "ts": "2026-11-19T13:26:38.686Z",
+      "actor": "agent/main",
+      "type": "ERRATUM",
+      "ref": "history:H-21",
+      "note": "Erratum (session review agent-B audit, R33): two history records share id H-21 — the R20 activity refresh (ts 2026-11-16T02:17:00.359Z, agent/orchestrator) and the R22 reconcile (ts 2026-11-16T04:44:03.941Z, agent/mc-cli). Append-only policy: nothing rewritten; this record flags the collision. Id numbering elsewhere stays monotonic (this record is H-59). Related disclosure in the same audit: R32's '274 tracked files' gate transcripts pinned a 275-file tree (pre-staging runs; PROGRESS R32 VERIFY addendum + R33 TEST now disclose the drift class)."
+    },
+    {
+      "id": "H-60",
+      "ts": "2026-11-19T13:30:20.006Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-36",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: tsc --noEmit + eslint (0 warnings) + conventions gate (elevation/origins/secrets/emoji/doc-paths) - run at the R33 round HEAD 25eadce (final post-reviewer-fix tree): EXIT=0, 276 tracked files post-staging (the +1 is src/lib/reminders.ts; the run-time count over the untracked working tree was 275 - disclosed in the PROGRESS R33 TEST section) (sandbox, R33 follow-through; PROGRESS R33 VERIFY section)"
+    },
+    {
+      "id": "H-61",
+      "ts": "2026-11-19T13:30:20.066Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-37",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "pass on MC-501: full suite on the isolated :3100 harness: api 118 (incl. the 4 R33 tests - suspended-member gate, window decision, dedupe predicate + copy, PATCH whitelist probe) + mission-control 12 + chat 8 = 138/138 pass 0 fail, single clean run EXIT=0 with the full log captured at the final post-reviewer-fix tree (the round's first suite run had exited 1 with its failure detail lost to a tail-truncated pipe - disclosed in the ledger) (sandbox, R33 follow-through; PROGRESS R33 VERIFY section)"
+    },
+    {
+      "id": "H-62",
+      "ts": "2026-11-19T13:30:32.064Z",
+      "actor": "agent/main",
+      "type": "STATUS_CHANGE",
+      "ref": "activity",
+      "note": "Current-activity text refreshed to Round 33 via the validated state lib (no CLI activity subcommand; H-21 precedent) — R33 follow-through."
+    },
+    {
+      "id": "H-63",
+      "ts": "2026-11-19T13:32:58.060Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0; test exit 0"
+    },
+    {
+      "id": "H-64",
+      "ts": "2026-11-19T17:21:50.810Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-65",
+      "ts": "2026-11-19T18:12:50.562Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0; test exit 0"
+    },
+    {
+      "id": "H-66",
+      "ts": "2026-11-19T18:50:39.085Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-67",
+      "ts": "2026-11-19T23:47:01.308Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-68",
+      "ts": "2026-11-20T00:17:13.410Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-69",
+      "ts": "2026-11-20T03:19:07.305Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-70",
+      "ts": "2026-11-20T03:45:07.010Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-71",
+      "ts": "2026-11-20T05:16:25.439Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-72",
+      "ts": "2026-11-20T13:57:22.438Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 2; reopened verify-gated MC-101,MC-201,MC-402,MC-502,MC-601,MC-1001,MC-1002 -> IN_PROGRESS; auto-blocker REG-GATE created"
+    },
+    {
+      "id": "H-73",
+      "ts": "2026-11-20T13:58:11.795Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-74",
+      "ts": "2026-11-20T14:08:12.284Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-75",
+      "ts": "2026-11-20T14:15:10.350Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-38",
+      "from": "IN_PROGRESS",
+      "to": "VERIFIED",
+      "note": "pass on MC-101: verify gate re-run green at the R40 round HEAD b430f70 after the H-72 REG-GATE reopen (qa-probe tsc defect root-caused + fixed): tsc strict + eslint 0 warnings + conventions OK, 228 tracked files — docs/PROJECT.md remains gate-guarded by the conventions doc-paths check (sandbox, R40 follow-through at b430f70; PROGRESS R40 ledger)"
+    },
+    {
+      "id": "H-76",
+      "ts": "2026-11-20T14:15:10.419Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-39",
+      "from": "IN_PROGRESS",
+      "to": "VERIFIED",
+      "note": "pass on MC-201: verify gate re-run green at the R40 round HEAD b430f70: tsc strict + eslint 0 warnings + conventions OK, 228 tracked files — the SPA architecture/security model docs (ARCHITECTURE.md) stay in the tracked scope (sandbox, R40 follow-through at b430f70; PROGRESS R40 ledger)"
+    },
+    {
+      "id": "H-77",
+      "ts": "2026-11-20T14:15:15.323Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-40",
+      "from": "IN_PROGRESS",
+      "to": "VERIFIED",
+      "note": "pass on MC-402: verify gate re-run green at the R40 round HEAD b430f70: tsc strict + eslint 0 warnings + conventions OK — the chat mini-service integration surface compiles clean in the 228-file tracked scope (sandbox, R40 follow-through at b430f70; PROGRESS R40 ledger)"
+    },
+    {
+      "id": "H-78",
+      "ts": "2026-11-20T14:15:15.391Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-41",
+      "from": "IN_PROGRESS",
+      "to": "VERIFIED",
+      "note": "pass on MC-502: verify gate re-run green at the R40 round HEAD b430f70 — the static/convention gates themselves: conventions OK (elevation, origins, secrets, emoji, doc paths) over 228 tracked files, eslint 0 warnings (sandbox, R40 follow-through at b430f70; PROGRESS R40 ledger)"
+    },
+    {
+      "id": "H-79",
+      "ts": "2026-11-20T14:15:15.455Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-42",
+      "from": "IN_PROGRESS",
+      "to": "VERIFIED",
+      "note": "pass on MC-601: verify gate re-run green at the R40 round HEAD b430f70: tsc strict + eslint 0 warnings + conventions (incl. the secrets check) OK over the auth/CSP/rate-limit surface, 228 tracked files (sandbox, R40 follow-through at b430f70; PROGRESS R40 ledger)"
+    },
+    {
+      "id": "H-80",
+      "ts": "2026-11-20T14:15:19.254Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-43",
+      "from": "IN_PROGRESS",
+      "to": "VERIFIED",
+      "note": "pass on MC-1001: verify gate re-run green at the R40 round HEAD b430f70: tsc strict + eslint 0 warnings + conventions OK — the engineering knowledge-base docs corpus stays in the tracked, gate-guarded scope (228 files) (sandbox, R40 follow-through at b430f70; PROGRESS R40 ledger)"
+    },
+    {
+      "id": "H-81",
+      "ts": "2026-11-20T14:15:19.328Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-44",
+      "from": "IN_PROGRESS",
+      "to": "VERIFIED",
+      "note": "pass on MC-1002: verify gate re-run green at the R40 round HEAD b430f70: tsc strict + eslint 0 warnings + conventions OK — the run/setup documentation (AGENTS.md routing + docs corpus) stays gate-guarded, 228 tracked files (sandbox, R40 follow-through at b430f70; PROGRESS R40 ledger)"
+    },
+    {
+      "id": "H-82",
+      "ts": "2026-11-20T14:15:24.332Z",
+      "actor": "agent/mc-cli",
+      "type": "BLOCKER",
+      "ref": "REG-GATE",
+      "from": "OPEN",
+      "to": "RESOLVED",
+      "note": "H-72 RED root-caused to a nullable-body tsc error in a qa-artifacts probe (qa-artifacts is eslint-exempt since R28 but still tsc-scanned — latent scope gap registered in ROADMAP open items); probe fixed in-cycle, verify/reconcile re-green (H-73/H-74), and all 7 auto-reopened verify-gated milestones re-verified PASS at the R40 round HEAD b430f70 (V-38..V-44). The fail-closed design worked exactly as intended."
+    },
+    {
+      "id": "H-83",
+      "ts": "2026-11-20T14:15:37.567Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-84",
+      "ts": "2026-11-20T15:06:23.045Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-85",
+      "ts": "2026-11-20T15:25:17.372Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-86",
+      "ts": "2026-11-20T15:59:14.564Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-87",
+      "ts": "2026-11-20T16:44:07.999Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-88",
+      "ts": "2026-11-20T16:46:53.789Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-89",
+      "ts": "2026-11-20T17:19:28.528Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-90",
+      "ts": "2026-11-20T17:42:38.461Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-91",
+      "ts": "2026-11-20T17:51:07.493Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-92",
+      "ts": "2026-11-20T19:01:42.293Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-93",
+      "ts": "2026-11-20T19:48:35.408Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-94",
+      "ts": "2026-11-20T22:01:25.679Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-95",
+      "ts": "2026-11-21T00:26:30.591Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-96",
+      "ts": "2026-11-21T01:33:58.166Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-97",
+      "ts": "2026-11-21T02:12:39.329Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-98",
+      "ts": "2026-11-21T02:57:16.027Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-99",
+      "ts": "2026-11-21T03:51:42.451Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-100",
+      "ts": "2026-11-21T04:51:15.599Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-101",
+      "ts": "2026-11-21T17:14:57.787Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-102",
+      "ts": "2026-11-21T18:18:29.040Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-103",
+      "ts": "2026-11-21T20:00:37.129Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-104",
+      "ts": "2026-11-21T21:59:08.987Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-105",
+      "ts": "2026-11-21T23:26:46.924Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-106",
+      "ts": "2026-11-22T00:36:35.001Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-107",
+      "ts": "2026-11-22T01:11:15.258Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-108",
+      "ts": "2026-11-22T02:06:43.215Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-109",
+      "ts": "2026-11-22T03:16:41.482Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-110",
+      "ts": "2026-11-22T05:41:01.255Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-111",
+      "ts": "2026-11-22T06:39:21.961Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-112",
+      "ts": "2026-11-22T07:38:46.985Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "id": "H-113",
+      "ts": "2026-11-22T10:14:37.532Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "ts": "2026-11-22T22:31:28.744Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0",
+      "id": "H-114"
+    }
+  ]
+}

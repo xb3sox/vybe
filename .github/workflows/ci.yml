@@ -1,0 +1,52 @@
+# VYBE CI — the local gate chain, wired for the first git remote.
+#
+# Deferred until R26 because "a workflow file would be dead config" (no remote
+# existed). Approved by the user as VYBE-5 (review session 2026-11-17): the
+# file is added now and becomes live the moment a remote is pushed. It runs
+# the exact local gate contract — verify (tsc strict + eslint + convention
+# gate) then the full isolated test suite (:3100, own DB, never touches dev).
+# The sandbox OOM hazard (documented in docs/EVIDENCE.md) is dev-host RAM
+# pressure; standard CI runners are not affected.
+# First live push TODO (R28 review nits): pin bun-version to the repo's locked
+# version, add a least-privilege `permissions:` block, and consider SHA-pinning
+# the two actions (supply-chain posture per C-SEC8). The step labels are
+# count-agnostic since the R43 docs round (the stale "131-test" label class —
+# the suite count lives in docs/EVIDENCE.md with its reproduction command).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies (prisma generate runs via postinstall)
+        run: bun install --frozen-lockfile
+
+      - name: verify (tsc --noEmit + eslint + convention gate)
+        run: bun run verify
+
+      - name: test (isolated E2E suite on :3100, own DB/secrets)
+        run: bun run test
+
+      # Closes B5's substance (fresh-clone production build validation) on a
+      # machine where the sandbox's in-session-build prohibition does not
+      # apply. The sitemap degrades to the root entry set without a DB
+      # (documented in src/app/sitemap.ts), so no database is needed here.
+      - name: production build (fresh clone)
+        run: bun run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

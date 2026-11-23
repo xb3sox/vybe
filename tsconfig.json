@@ -37,15 +37,10 @@
     ".next/dev/types/**/*.ts",
     ".next-test/dev/types/**/*.ts",
     ".next-test/dev/dev/types/**/*.ts",
-    ".next-test/types/**/*.ts",
-    ".next-verify-b/types/**/*.ts",
-    ".next-verify-b/dev/types/**/*.ts",
-    ".next-buildcheck/types/**/*.ts",
-    ".next-buildcheck/dev/types/**/*.ts"
+    ".next-test/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
-    "skills",
     "tests"
   ]
 }

@@ -4,6 +4,11 @@ Social experiences marketplace (discover/book/host, communities, messaging, payo
 Next.js 16 SPA + 43 JSON API routes · TypeScript 5 strict · Bun · Prisma 6 + SQLite ·
 Tailwind 4 + shadcn/ui · JWT auth · socket.io chat mini-service (:3003).
 
+## Communication style (always — user directive 2026-11-23)
+
+Ultra short. Clear. Simple. Emojis in every reply. Lead with the answer — no filler,
+no restating the task. Applies in every session: chat, reports, summaries alike.
+
 **Engineering constitution** — rules, precedence, workflow, DoD: `docs/CONSTITUTION.md`.
 Read it first for anything beyond a trivial fix; enforcement evidence + measured metrics:
 `docs/EVIDENCE.md`.
@@ -71,7 +76,7 @@ actual output verbatim; keep changes minimal and consistent; no drive-by refacto
 
 **Ask First** (explicit approval) — schema changes (`db:push` is destructive-capable); new
 dependencies; public API wire contract; auth/CSP/security config; `package.json` scripts;
-`.zscripts/**`, `scripts/preflight.ts`, `scripts/dev-supervisor.sh` (boot contract); any
+`scripts/preflight.ts`, `scripts/dev-supervisor.sh` (boot contract); any
 breaking change.
 
 **Never** — commit or print secrets (`.env` is git-ignored); delete/weaken tests or skip
