@@ -27,7 +27,10 @@ bun run lint               # eslint
 bun run verify             # bunx tsc --noEmit && bun run lint && bun run audit:conventions
 bun run build              # production build
 bun run start              # preflight + next start :3000
+bun scripts/backup.ts      # consistent SQLite backup + host uploads -> backups/ (--list / --verify <id> / --restore <id>)
 ```
+
+Backups, retention and the restore procedure: `docs/ARCHITECTURE.md` "Backups and restore".
 
 ## Environment contract
 

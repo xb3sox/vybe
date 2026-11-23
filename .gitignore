@@ -20,6 +20,9 @@ db/*.db-journal
 db/uploads/
 upload/
 
+# --- backups (runtime data produced by scripts/backup.ts — never commit) ---
+/backups/
+
 # --- logs ---
 *.log
 

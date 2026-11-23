@@ -117,6 +117,34 @@ recurring failure classes that previously took the site down:
   conflict** in Next 16 ("A conflicting public file and page file was found" — the route
   500s); the stale remnant was removed in R17.
 
+### Backups and restore (G-BACKUP)
+
+`scripts/backup.ts` is the executable arm of this runbook (resolves blocker B4). It has no
+dependencies beyond `@prisma/client` and resolves `DATABASE_URL` exactly like preflight — the
+project-root `.env` value wins over an inherited environment variable, so a platform-injected
+`DATABASE_URL` pointing at another checkout can never be backed up by mistake.
+
+- **What a backup is**: `PRAGMA wal_checkpoint(TRUNCATE)` folds the WAL into the main file,
+  then `VACUUM INTO` writes a transactionally consistent, compact copy. The app may stay
+  online. `db/uploads/` (host imagery — runtime data that lives outside the database) is
+  copied alongside, and `manifest.json` records size, `sha256`, user count and app version.
+- **Where**: `backups/vybe-<UTC timestamp>/` (git-ignored). Retention keeps the newest 14 and
+  prunes the rest.
+- **When**: schedule it on the production host (`cron`/systemd timer), at least daily; take
+  an extra one right before a schema migration or a deploy.
+- **Restore** (`--restore <id>`): the candidate is integrity-checked first (`PRAGMA
+  integrity_check` must be `ok` with > 0 users — an unusable backup is refused, never
+  applied). The script refuses while something answers on the app port: stop the app, restore,
+  run `bun scripts/preflight.ts`, start. The replaced live file is always kept as
+  `backups/pre-restore-<ts>.db`, so a bad restore is itself reversible. `--force` overrides
+  the running-app guard (only when you are certain the app is down).
+- **Off-site**: the `backups/` directory lives on the same disk as the database — copy it
+  somewhere else (object storage, another host) as part of the schedule; a backup that shares
+  a disk with its source is not a backup.
+- **Gate status**: the script closes the *definition* gap (B4). Release gate **G-BACKUP
+  stays UNVERIFIED** until a restore drill has been run on the production host and recorded
+  with `bun scripts/mc.ts set-gate --id G-BACKUP ...`.
+
 ## Known limitations & external credentials required for full production
 
 VYBE is feature-complete as a demo, but a real production rollout needs third-party
