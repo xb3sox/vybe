@@ -1,0 +1,516 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+/* RTL Tier-1: flip directional utilities (ms-/me-/start-/end- stay physical in
+   LTR, mirror under dir="rtl"). Default layout stays dir="ltr" (see layout.tsx). */
+@custom-variant rtl (&:where([dir="rtl"], [dir="rtl"] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-strong: var(--destructive-strong);
+  --color-danger-solid: var(--danger-solid);
+  --color-heart-strong: var(--heart-strong);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-flame: var(--flame);
+  --color-flame-deep: var(--flame-deep);
+  --color-link: var(--link);
+  --color-volt: var(--volt);
+  --color-volt-ink: var(--volt-ink);
+  --color-ink: var(--ink);
+  --color-sand: var(--sand);
+  --color-success: var(--success);
+  --color-success-strong: var(--success-strong);
+  --color-warning: var(--warning);
+  --color-warning-strong: var(--warning-strong);
+  --color-star: var(--star);
+  --color-heart: var(--heart);
+  --color-biz: var(--biz);
+  --color-biz-strong: var(--biz-strong);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 1rem;
+  --link: #b92c07;
+  --flame: #ff5a30;
+  --flame-deep: #b92c07;
+  --volt: #d6f94c;
+  --volt-ink: #1c2402;
+  --ink: #191411;
+  --sand: #f1eae0;
+  --success: #2fa97d;
+  --success-strong: #1a6b4b; /* [R25] was #1f7a56: 4.36:1 on its 14% tint — sub-AA; darker shade restores 5.5:1 */
+  --warning: #f59e0b;
+  --warning-strong: #8a5a00;
+  --star: #d97706; /* [R25] was #f59e0b: 2.15:1 as a graphic on white cards — sub-3:1; amber-600 passes 3.2:1 (dark keeps the lifted amber) */
+  --heart: #e53417;
+  --heart-strong: #b32318;
+  --destructive-strong: #b32318;
+  --danger-solid: #d42b1e;
+  --biz: #8a6be0;
+  --biz-strong: #6a4bc4; /* [R25] light-mode strong variant: text-biz on its 15% tint was 3.35:1 at 11px — sub-AA */
+
+  --background: #faf6f0;
+  --foreground: #191411;
+  --card: #ffffff;
+  --card-foreground: #191411;
+  --popover: #ffffff;
+  --popover-foreground: #191411;
+  --primary: #ff5a30;
+  --primary-foreground: #ffffff;
+  --secondary: #f1eae0;
+  --secondary-foreground: #26201b;
+  --muted: #f1eae0;
+  --muted-foreground: #6d6156;
+  --accent: #ffe9e2;
+  --accent-foreground: #a83212;
+  --destructive: #d42b1e;
+  --border: #eae1d4;
+  --input: #e3d9c9;
+  /* [R36/QA3-3] #ff5a30 ring is 2.89:1 on the light background — flame-deep
+     (#b92c07) restores 5.69:1 so the universal focus indicator passes AA. */
+  --ring: #b92c07;
+  --chart-1: #ff5a30;
+  --chart-2: #f59e0b;
+  --chart-3: #2fa97d;
+  --chart-4: #b45adf;
+  --chart-5: #e84aa0;
+  /* category accents [R23]: tokenized per theme (bits.categoryColorVar reads these) */
+  --cat-food: #ff5a30;
+  --cat-arts: #b45adf;
+  --cat-adventure: #2fa97d;
+  --cat-wellness: #2fd1a3;
+  --cat-nightlife: #e84aa0;
+  --cat-music: #f59e0b;
+  --cat-learn: #c96f4a;
+  --cat-city: #8a6be0;
+  /* [R25] light-mode strong text variants: category chip text at the 10%
+     tint over white failed AA for ALL 8 categories (1.81–3.55:1) — these
+     darker shades of the same hues restore ≥4.5:1. Dark mode keeps the
+     lifted base (its chips already pass 5.75+). */
+  --cat-food-strong: #b92c07;
+  --cat-arts-strong: #7d3fa8;
+  --cat-adventure-strong: #1f7a56;
+  --cat-wellness-strong: #0e7c62;
+  --cat-nightlife-strong: #b02467;
+  --cat-music-strong: #8a5a00;
+  --cat-learn-strong: #8a4f2a;
+  --cat-city-strong: #6a4bc4;
+  --sidebar: #faf6f0;
+  --sidebar-foreground: #191411;
+  --sidebar-primary: #ff5a30;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1eae0;
+  --sidebar-accent-foreground: #191411;
+  --sidebar-border: #eae1d4;
+  --sidebar-ring: #ff5a30;
+}
+
+/* --volt / --volt-ink are intentionally theme-invariant: the volt accent reads on both themes, so .dark does not re-declare them */
+.dark {
+  --link: #ff9b85;
+  --flame: #ff5a30;
+  --flame-deep: #ff7a50;
+  --ink: #f5efe7;
+  --sand: #241f1a;
+  --success: #3fc48f;
+  --success-strong: #6fdca8;
+  --warning: #f5b23b;
+  --warning-strong: #e8a23b;
+  --star: #f5b23b;
+  --heart: #ff6b4f;
+  --heart-strong: #ff8f7a;
+  --destructive-strong: #ff8a7a;
+  --danger-solid: #d42b1e;
+  --biz: #a98ff0;
+  --biz-strong: #a98ff0; /* [R25] dark keeps the lifted base (passes on dark tint) */
+
+  --background: #131009;
+  --foreground: #f5efe7;
+  --card: #1c1712;
+  --card-foreground: #f5efe7;
+  --popover: #1c1712;
+  --popover-foreground: #f5efe7;
+  --primary: #ff5a30;
+  --primary-foreground: #ffffff;
+  --secondary: #26201b;
+  --secondary-foreground: #f5efe7;
+  --muted: #26201b;
+  --muted-foreground: #a89c8d;
+  --accent: #33241d;
+  --accent-foreground: #ff9b85;
+  --destructive: #ff5f4e;
+  --border: #2c2620;
+  --input: #352e26;
+  --ring: #ff5a30;
+  --chart-1: #ff5a30;
+  --chart-2: #f5b32b;
+  --chart-3: #3dbd8e;
+  --chart-4: #c07ae8;
+  --chart-5: #f06cab;
+  /* category accents retuned for dark-surface contrast (same hues, lifted) */
+  --cat-food: #ff7a50;
+  --cat-arts: #c88ff0;
+  --cat-adventure: #5ecfa0;
+  --cat-wellness: #5cdcae;
+  --cat-nightlife: #f073b8;
+  --cat-music: #f5b32b;
+  --cat-learn: #d98f68;
+  --cat-city: #a98ff0;
+  /* [R25] dark strong variants mirror the dark base — dark chips already pass */
+  --cat-food-strong: #ff7a50;
+  --cat-arts-strong: #c88ff0;
+  --cat-adventure-strong: #5ecfa0;
+  --cat-wellness-strong: #5cdcae;
+  --cat-nightlife-strong: #f073b8;
+  --cat-music-strong: #f5b32b;
+  --cat-learn-strong: #d98f68;
+  --cat-city-strong: #a98ff0;
+  --sidebar: #131009;
+  --sidebar-foreground: #f5efe7;
+  --sidebar-primary: #ff5a30;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #26201b;
+  --sidebar-accent-foreground: #f5efe7;
+  --sidebar-border: #2c2620;
+  --sidebar-ring: #ff5a30;
+}
+
+@layer base {
+  * {
+    /* [R36/QA3-3] outline-ring (full opacity): the /50 alpha diluted the
+       universal outline below the 3:1 non-text-contrast floor in light mode. */
+    @apply border-border outline-ring;
+  }
+  html {
+    /* [R37/F-3] reserve the scrollbar gutter on the page scroll container so
+       the page width never changes when view heights cross the viewport
+       threshold (long landing ↔ short empty states ↔ the messages grid).
+       Desktop view navigation used to toggle the classic scrollbar, shifting
+       every centered max-w-7xl surface ~8px horizontally mid-transition.
+       Overlay-scrollbar platforms (mobile) reserve nothing — no-op there. */
+    scrollbar-gutter: stable;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01" on, "cv11" on;
+  }
+  ::selection {
+    background: var(--flame);
+    color: #fff;
+  }
+}
+
+/* ---------- VYBE signature utilities ---------- */
+
+/* AA-compliant CTA gradient: white text on both stops is ≥ 4.5:1 (E-2/D-4).
+   Registered as a Tailwind utility so variants (e.g. dark:bg-flame-gradient) work;
+   the hover stop-shift is folded in so it composes with variants predictably. */
+@utility bg-flame-gradient {
+  background-image: linear-gradient(135deg, #d6430f 0%, #b92c07 100%);
+  &:hover {
+    background-image: linear-gradient(135deg, #c43c0d 0%, #a82606 100%);
+  }
+}
+
+/* R29: the .text-flame-gradient headline utility was removed with its only
+   consumer (the hero's gradient-clipped H1 — an AI-slop tell that also sat
+   near the large-text AA floor in light mode). Headlines use solid ink with
+   one solid --flame-deep line instead. */
+
+/* R49: the hover-lift card elevation utility (translateY + shadow) was removed
+   with its last consumers — hover feedback is color/border/opacity only. */
+
+/* static resting shadow — editorial/featured surfaces only */
+.shadow-rest {
+  box-shadow: 0 10px 24px -18px rgb(25 20 11 / 0.24);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.vybe-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.vybe-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.vybe-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
+  border-radius: 8px;
+}
+.vybe-scroll::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+}
+
+/* dashed map grid */
+.vybe-map-grid {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--muted-foreground) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--muted-foreground) 14%, transparent) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* chat bubble tails */
+.bubble-me {
+  border-radius: 1.25rem 1.25rem 0.3rem 1.25rem;
+}
+.bubble-them {
+  border-radius: 1.25rem 1.25rem 1.25rem 0.3rem;
+}
+
+/* skeleton shimmer */
+@keyframes vybe-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.vybe-skeleton {
+  background: linear-gradient(
+    100deg,
+    var(--muted) 40%,
+    color-mix(in oklab, var(--muted) 40%, var(--card)) 50%,
+    var(--muted) 60%
+  );
+  background-size: 200% 100%;
+  animation: vybe-shimmer 1.6s linear infinite;
+}
+
+/* boot splash entrance: one-shot 380ms pop (scale 0.96 → 1 + fade in). The
+   splash renders outside <MotionConfig>, so this must be pure CSS; no looping
+   motion here, only the skeleton shimmer above keeps running. */
+@keyframes vybe-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.vybe-pop {
+  animation: vybe-pop 380ms ease-out 1 both;
+}
+
+/* [R48-c] Radix modals (auth/booking/legal/help) lock the page with
+   react-remove-scroll, which injects `body[data-scroll-locked] { margin-right:
+   <scrollbar>px !important }` to compensate the scrollbar vanishing. But the
+   `html { scrollbar-gutter: stable }` rule above already reserves that gutter,
+   so the two compensations stack: body's content box narrows ~15px when the
+   auth modal opens and the whole dimmed background visibly jumps sideways
+   (centered surfaces shift half the scrollbar width, right-anchored ones the
+   full width). Zero the injected margin in engines that honor the gutter
+   (overlay-scrollbar platforms measure a 0 gap anyway; pre-scrollbar-gutter
+   Safari keeps the library's compensation, which is correct there without the
+   reserved gutter). Specificity `html body[...]` beats the injected
+   `body[...]` selector among unlayered !important rules. */
+@supports (scrollbar-gutter: stable) {
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
+}
+
+/* safe area for mobile bottom nav */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* R20 dark-mode map: OSM raster tiles are bright white slabs inside the
+   #131009 page. Restrained dim-only filter (no invert), scoped to .dark so the
+   light map is untouched. The leaflet container's library default (#ddd) is
+   also re-tokened so tile-loading gaps don't flash light in dark mode. */
+.dark .leaflet-tile-pane {
+  filter: brightness(0.82) saturate(0.75) contrast(1.05);
+}
+.dark .leaflet-container {
+  background-color: var(--muted);
+}
+
+/* R23: anchored jumps (hero search → #explore, nav rails, bento → #how) use
+   scrollIntoView; without scroll-margin the section heading lands flush under
+   the sticky navbar and gets clipped. One global rule fixes every section[id]. */
+section[id] {
+  scroll-margin-top: 5rem;
+}
+
+/* reduced motion (C9/F1-3): kill looping/decorative animation, keep content visible.
+   Functional spinners (animate-spin on Loader2 / payment processing) stay untouched:
+   they communicate real progress states. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-bounce,
+  .vybe-pop,
+  .vybe-skeleton {
+    animation: none !important;
+  }
+  /* shimmer off → give skeletons a solid resting tint so they remain visible */
+  .vybe-skeleton {
+    background: var(--muted);
+  }
+  /* [R36/QA3-12] Radix data-state animations (dialog/popover/tooltip/accordion
+     mounts, sheet slides) are decorative transitions — neutralize them too so
+     reduced-motion users get instant state changes instead of fades/slides. */
+  [data-state="open"],
+  [data-state="closed"] {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- [R61/⑥] YARL lightbox chrome (media surface inside brand chrome) ----------
+   yet-another-react-lightbox's default stylesheet is a foreign design (black
+   overlay, glass buttons with drop shadows). The library's sanctioned override
+   surface is its --yarl__* custom properties plus class-scoped rules; the
+   component imports the structural styles.css (+ the counter plugin's
+   counter.css) and tags the portal root with `.vybe-lightbox`, so everything
+   below is scoped to that root and speaks ONLY design tokens — zero raw hex,
+   zero elevation (border chrome, R49). Order-independent: overrides win by
+   specificity, never by CSS load order. */
+
+.vybe-lightbox {
+  /* overlay: background token, semi-opaque + soft blur (photo-overlay pattern) */
+  --yarl__container_background_color: color-mix(in oklab, var(--background) 95%, transparent);
+  /* control chrome: bg-card / border buttons in foreground ink */
+  --yarl__color_button: var(--foreground);
+  --yarl__color_button_active: var(--foreground);
+  --yarl__color_button_disabled: color-mix(in oklab, var(--foreground) 40%, transparent);
+  --yarl__button_background_color: color-mix(in oklab, var(--card) 90%, transparent);
+  --yarl__button_border: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+  --yarl__button_filter: none; /* the default drop-shadow is unsanctioned elevation */
+  --yarl__button_padding: 8px; /* 26px icon + 16 + 2 border = 44px touch target */
+  --yarl__icon_size: 26px;
+  --yarl__toolbar_padding: 12px;
+  --yarl__navigation_button_padding: 18px 12px;
+  /* counter: text-muted-foreground per the chrome spec */
+  --yarl__counter_color: var(--muted-foreground);
+  --yarl__counter_filter: none;
+  --yarl__counter_margin: 12px;
+  --yarl__counter_padding: 4px 10px;
+  --yarl__counter_line_height: 18px;
+}
+
+/* the overlay surface takes the blur (the portal fade transitions opacity, so
+   the blur breathes with it) */
+.vybe-lightbox .yarl__container {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* radius grammar: small controls → rounded-md. Written as
+   calc(var(--radius) - 2px) because @theme inline does not emit --radius-md
+   as a runtime variable. */
+.vybe-lightbox .yarl__button,
+.vybe-lightbox .yarl__counter {
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.vybe-lightbox .yarl__toolbar {
+  gap: 8px;
+}
+
+/* counter chrome: the same card/border pill grammar the grid's "+N more"
+   chip uses */
+.vybe-lightbox .yarl__counter {
+  background-color: color-mix(in oklab, var(--card) 90%, transparent);
+  border: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* R49 hover feedback: recolor only, ≤200ms, motion-reduce guarded */
+.vybe-lightbox .yarl__button:not(:disabled) {
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+}
+@media (hover: hover) {
+  .vybe-lightbox .yarl__button:not(:disabled):hover {
+    background-color: var(--accent);
+    border-color: color-mix(in oklab, var(--border) 90%, transparent);
+    color: var(--accent-foreground);
+  }
+}
+
+/* universal focus-ring grammar on the chrome buttons */
+.vybe-lightbox .yarl__button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Slides are VybeImage frames. Unzoomed frames are transparent to hit-testing
+   so YARL's backdrop-close (its target check is .yarl__slide /
+   .yarl__slide_wrapper) fires over the whole cell — a full-cell custom slide
+   would otherwise kill overlay-close entirely. Once the zoom plugin marks the
+   wrapper interactive (zoom > 1) the frame re-captures clicks, so a stray
+   click pans the photo instead of closing on it. */
+.vybe-lightbox .vybe-lightbox__slide {
+  pointer-events: none;
+}
+.vybe-lightbox .yarl__slide_wrapper_interactive .vybe-lightbox__slide {
+  pointer-events: auto;
+}
+
+/* native image drag would fight the swipe gesture */
+.vybe-lightbox .yarl__slide img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* YARL's NoScroll module pads body (and fixed elements) by the classic
+   scrollbar width to compensate the scrollbar vanishing — but html already
+   reserves the gutter (scrollbar-gutter: stable, R37/F-3), so the page never
+   shifts when the lightbox locks scroll; the injected inline padding would
+   double-compensate and shove every centered surface sideways. Same class of
+   bug the R48-c block above zeroed for Radix modals; inline styles only lose
+   to !important, hence the escalation. (Fixed-position elements YARL pads
+   inline sit behind the near-opaque overlay; body was the visible jump.) */
+html body.yarl__no_scroll {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vybe-lightbox .yarl__button:not(:disabled) {
+    transition: none;
+  }
+}
