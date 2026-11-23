@@ -117,6 +117,26 @@ reproduction command; N/A entries are honest, not gaps hidden.
 - **Sandbox filesystem rollbacks** can silently destroy uncommitted work and even recent
   commits (R19's original commits were lost this way; disclosed in its ledger). Mitigation:
   keep uncommitted windows short; commit as soon as gates pass.
+- **Rollbacks wipe everything outside the platform workspace (recurred 2026-11-23, R66)**: a
+  `/home/z` reset destroyed the standalone repo directory entirely. Standing mitigation: the
+  remote (`xb3sox/vybe`) is the durable copy — every green state is pushed immediately;
+  local trees are disposable and rebuildable from the remote.
+- **Platform-injected `DATABASE_URL` overrides `.env` in child processes**: the sandbox driver
+  exports a `DATABASE_URL` into every shell, pointing at the platform-managed workspace. The
+  Prisma CLI and `next dev` resolve `process.env` ahead of `.env`, so in a second checkout the
+  preflight's `bun run db:push` child targets the WRONG database while preflight then fails
+  closed on the missing local file (observed 2026-11-23; the stray push was a schema no-op).
+  Rule: in this sandbox, launch any non-platform checkout with an explicit `DATABASE_URL`
+  (the E2E orchestrator already sets it for every child; `scripts/backup.ts` reads `.env`
+  first for the same reason). Proposed fix — Ask-First, boot contract: pass
+  `DATABASE_URL: dbUrl` explicitly to the preflight's `db:push` spawn, mirroring its seed spawn.
+- **Private-repo Actions are billing-gated on the owner account**: workflow runs fail before any
+  step starts ("The job was not started because recent account payments have failed or your
+  spending limit needs to be increased"). User-directed workaround used 2026-11-23 (R66):
+  flip the repo public (standard runners are free for public repos), re-run, flip back private
+  the moment the run completes — a ~3.5-minute window; that run was the standalone repo's first
+  green CI (install + verify + 146/146 E2E + fresh-clone production build). Permanent fix:
+  clear the block under GitHub Settings → Billing so private runs need no window.
 
 ## Durable-evidence practice (adopted R19)
 

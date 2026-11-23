@@ -7,16 +7,18 @@
 # gate) then the full isolated test suite (:3100, own DB, never touches dev).
 # The sandbox OOM hazard (documented in docs/EVIDENCE.md) is dev-host RAM
 # pressure; standard CI runners are not affected.
-# First live push TODO (R28 review nits): pin bun-version to the repo's locked
-# version, add a least-privilege `permissions:` block, and consider SHA-pinning
-# the two actions (supply-chain posture per C-SEC8). The step labels are
-# count-agnostic since the R43 docs round (the stale "131-test" label class —
-# the suite count lives in docs/EVIDENCE.md with its reproduction command).
+# R66 (2026-11-23, first live run): the R28 nits are executed — bun-version pinned to the
+# repo's locked version (1.3.14), least-privilege `permissions: contents: read`, and both
+# actions SHA-pinned (tags v4 / v2 at pin time) per C-SEC8. Bump a pin = new SHA + comment.
+# The step labels are count-agnostic since the R43 docs round (the stale "131-test" label
+# class — the suite count lives in docs/EVIDENCE.md with its reproduction command).
 name: CI
 
 on:
   push:
   pull_request:
+
+permissions: contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -27,11 +29,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: latest
+          bun-version: 1.3.14
 
       - name: Install dependencies (prisma generate runs via postinstall)
         run: bun install --frozen-lockfile
