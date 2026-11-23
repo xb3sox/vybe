@@ -8,12 +8,12 @@
   "overall": {
     "status": "IN_DEVELOPMENT",
     "humanReleaseApproval": "REQUIRED",
-    "updatedAt": "2026-11-23T05:22:45.528Z",
+    "updatedAt": "2026-11-23T05:41:05.276Z",
     "updatedBy": "agent/mc-cli"
   },
   "activity": {
-    "text": "Round 33 — B-3 pre-event reminders (P4 backlog head: jobs-tick reminder pass 24h/2h, REMINDER type + whitelist + AlarmClock bell icon, /trips routing) + the R32 session-review follow-ups (suspended-user ACTIVE gate on the public member grid, member-grid token guard + skeleton-only-when-empty) landed at 25eadce after adversarial review agent-4315dd6b PASS WITH WARNINGS (0 critical/high; F-1/F-8 fixed, F-2 accepted+disclosed); gates 138/138 + verify EXIT=0 at the round HEAD; audit housekeeping: B-2 struck, R32 VERIFY addendum, ERRATUM H-59 flags the pre-existing duplicate H-21.",
-    "since": "2026-11-19T03:39:16.164Z"
+    "text": "R66 — repo re-foundation: the clean standalone repo (xb3sox/vybe) rebuilt after the 2026-11-23 sandbox filesystem wipe and pushed to GitHub over the 9-commit import history (1137364..aec8677); operational layer imported byte-exact from the R65 source HEAD 1a6ce16 (docs/scripts/tests/chat-service/CI workflow/lockfile), sandbox scaffolding excluded; gates re-proven on the rebuilt tree (verify exit 0 + E2E 146/146 — H-116); B4 RESOLVED (scripts/backup.ts + ARCHITECTURE 'Backups and restore' runbook, drilled locally — H-117); CI run #1 blocked account-side (GitHub Actions billing — owner action in Settings > Billing); open: B3 domain re-publish (owner) · B5 needs CI · B1 register 409 enumeration (Ask-First wire change).",
+    "since": "2026-11-23T05:41:05.276Z"
   },
   "areas": [
     {
@@ -2238,14 +2238,24 @@
       "note": "reconcile: verify exit 0; test exit 0"
     },
     {
+      "id": "H-117",
       "ts": "2026-11-23T05:22:45.528Z",
       "actor": "agent/mc-cli",
       "type": "BLOCKER",
       "ref": "B4",
       "from": "OPEN",
       "to": "RESOLVED",
-      "note": "Backup/restore DEFINED + DRILLED: scripts/backup.ts (WAL checkpoint + VACUUM INTO snapshot, uploads alongside, manifest sha256/users, retention 14, guarded restore w/ pre-restore safety copy) + docs/ARCHITECTURE.md 'Backups and restore' runbook. Local drill 2026-11-23: backup 616KB/15 users -> verify ok -> simulated loss -> running-app guard refused (exit 1) -> forced restore -> integrity ok 15 users -> preflight probe green. Residual: G-BACKUP stays UNVERIFIED until a drill on the production host + an off-site copy schedule exist.",
-      "id": "H-117"
+      "note": "Backup/restore DEFINED + DRILLED: scripts/backup.ts (WAL checkpoint + VACUUM INTO snapshot, uploads alongside, manifest sha256/users, retention 14, guarded restore w/ pre-restore safety copy) + docs/ARCHITECTURE.md 'Backups and restore' runbook. Local drill 2026-11-23: backup 616KB/15 users -> verify ok -> simulated loss -> running-app guard refused (exit 1) -> forced restore -> integrity ok 15 users -> preflight probe green. Residual: G-BACKUP stays UNVERIFIED until a drill on the production host + an off-site copy schedule exist."
+    },
+    {
+      "ts": "2026-11-23T05:41:05.276Z",
+      "actor": "agent/mc-cli",
+      "type": "STATUS_CHANGE",
+      "ref": "activity",
+      "from": "previous narrative superseded (kept in git history)",
+      "to": "R66 — repo re-foundation: the clean standalone repo (xb3sox/vybe) rebuilt after the 2026-11-23 sandbox filesystem wipe and pushed to GitHub over the 9-commit import history (1137364..aec8677); oper...",
+      "note": "activity narrative refreshed via 'mc set-activity'",
+      "id": "H-118"
     }
   ]
 }

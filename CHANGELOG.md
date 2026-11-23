@@ -10,6 +10,24 @@ entries are a 2026-11-17 docs backfill (those rounds landed with ledgers/commit
 messages but without this file's entries — closed as part of R26's docs
 reconciliation).
 
+## 2026-11-23 (R66) — repo re-foundation
+
+- **Standalone repo**: the project tree re-founded as a clean standalone repo and pushed to
+  `xb3sox/vybe` (private) on top of the staged import history — operational layer (docs,
+  scripts, E2E suite, chat mini-service, Mission Control state, CI workflow, lockfile) imported
+  byte-exact from the R65 source workspace; sandbox-only scaffolding and import-verification
+  artifacts excluded; `.gitignore` deduped; package renamed `vybe`. Rebuilt once after a
+  sandbox filesystem wipe (the EVIDENCE.md hazard, hit for real).
+- **B4 — backup/restore (resolved)**: `scripts/backup.ts` (WAL checkpoint + `VACUUM INTO`
+  snapshot, host uploads alongside, sha256 manifest, retention 14, guarded restore with a
+  pre-restore safety copy) + `docs/ARCHITECTURE.md` "Backups and restore". Drilled locally;
+  G-BACKUP stays UNVERIFIED pending a production-host drill.
+- **Mission Control**: `mc set-activity` command added; round-boundary evidence H-116 (verify +
+  E2E 146/146 on the rebuilt tree), B4 resolution H-117, narrative refresh H-118.
+- **Communication-style directive** recorded in `AGENTS.md` (user directive).
+- **CI**: the first remote push triggered workflow run #1; blocked account-side (Actions
+  billing) — re-run once cleared.
+
 ## 2026-11-25 (R60)
 
 - Design-system audit + library research round (user directive) → selection

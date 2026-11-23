@@ -18,6 +18,7 @@
  *   resolve-blocker --id B-x --note "..."
  *   set-gate --id G-xxx --status pass|fail|unverified|na --evidence "..."
  *   set-approval --decision granted|declined --note "..."
+ *   set-activity --text "..." [--since ISO]
  *   reconcile [--with-tests]
  *
  * Common flag: --file <path> — state-file override (default resolves to
@@ -92,6 +93,7 @@ commands:
   resolve-blocker --id B-x --note "..."
   set-gate --id G-xxx --status pass|fail|unverified|na --evidence "..."
   set-approval --decision granted|declined --note "..."
+  set-activity --text "..." [--since ISO]
   reconcile [--with-tests]`;
 
 function die(msg: string): never {
@@ -520,6 +522,31 @@ function cmdSetApproval(state: State, flags: Flags, file: string): void {
   console.log(`[mc] humanReleaseApproval ${from} -> ${mapped}; history ${entry.id} appended; state written to ${file}`);
 }
 
+/** Refresh the activity narrative (the 'activity' line of `mc show`). The narrative is a
+ *  summary, never evidence — the ledger (history + verification records) stays append-only. */
+function cmdSetActivity(state: State, flags: Flags, file: string): void {
+  const input = parseInput(
+    z.object({ text: z.string().min(1), since: z.string().min(1).optional() }),
+    { text: flags.text, since: flags.since }
+  );
+  const ts = nowIso();
+  state.activity.text = input.text;
+  // a new narrative starts now unless the caller pins its start explicitly
+  state.activity.since = input.since ?? ts;
+  stampOverall(state, ts);
+  const entry = appendHistory(state, {
+    ts,
+    actor: ACTOR,
+    type: "STATUS_CHANGE",
+    ref: "activity",
+    from: "previous narrative superseded (kept in git history)",
+    to: input.text.length > 200 ? `${input.text.slice(0, 197)}...` : input.text,
+    note: "activity narrative refreshed via 'mc set-activity'",
+  });
+  writeStateAtomic(file, state);
+  console.log(`c] activity updated; history ${entry.id} appended; state written to ${file}`);
+}
+
 function cmdReconcile(state: State, flags: Flags, file: string): void {
   console.log("[mc] reconcile: running 'bun run verify' ...");
   const verifyProc = Bun.spawnSync(["bun", "run", "verify"], {
@@ -632,6 +659,9 @@ function main(): void {
       break;
     case "set-approval":
       cmdSetApproval(state, flags, file);
+      break;
+    case "set-activity":
+      cmdSetActivity(state, flags, file);
       break;
     case "reconcile":
       cmdReconcile(state, flags, file);
