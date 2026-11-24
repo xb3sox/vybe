@@ -62,7 +62,6 @@ export const ThemeProvider = memo<ThemeProviderProps>(({ children }) => {
       defaultTheme={appConfig.theme.mode}
       enableSystem
       disableTransitionOnChange
-      scriptProps={{ type: "application/json" }}
     >
       {children}
     </NextThemeProvider>
