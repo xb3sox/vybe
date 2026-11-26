@@ -188,6 +188,14 @@ export function VybeApp() {
       useVybe.getState().startPasswordReset(resetToken);
       window.history.replaceState(null, "", window.location.pathname);
     }
+    // [R67] email-verification deep link: /?verify=<token> opens the auth
+    // modal straight into the verify step — same single-use strip as reset,
+    // so a refresh or shared URL can't replay the token.
+    const verifyToken = new URLSearchParams(window.location.search).get("verify");
+    if (verifyToken) {
+      useVybe.getState().startEmailVerify(verifyToken);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
     useVybe.getState().syncFromHash();
     (async () => {
       try {
@@ -197,6 +205,10 @@ export function VybeApp() {
           city: string | null; country: string | null; languages: string[];
           accountType: string; status: string; rating: number; reviewCount: number;
           responseRate: number; createdAt: string;
+          // [R67] verification/welcome milestones — null = not yet; both ride
+          // into setUser whole (SessionUser requires them, the login branch
+          // and the navbar nudge read them)
+          emailVerifiedAt: string | null; welcomeSeenAt: string | null;
         } | null>("/api/auth/me");
         if (me) {
           setUser(me);

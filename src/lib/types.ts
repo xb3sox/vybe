@@ -18,6 +18,12 @@ export interface SessionUser {
   reviewCount: number;
   responseRate: number;
   createdAt: string;
+  // [R67] email-verification + one-time-welcome milestones (null = not yet):
+  // register no longer signs the user in, so the login branch reads
+  // welcomeSeenAt for the moved welcome step and the navbar nudge reads
+  // emailVerifiedAt for the resend prompt
+  emailVerifiedAt: string | null;
+  welcomeSeenAt: string | null;
 }
 
 export interface HostSummary {

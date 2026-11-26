@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { verifyPassword, createSession } from "@/lib/auth";
+import { verifyPassword, createSession, hashPassword } from "@/lib/auth";
 import { ok, fail, handleError, rateLimit, clientIp } from "@/lib/api-helpers";
 
 const schema = z.object({
@@ -43,6 +43,24 @@ export async function POST(req: NextRequest) {
 
     const valid = await verifyPassword(password, user.passwordHash);
     if (!valid) return fail("Invalid email or password", 401);
+
+    // [R67/RV-M1] transparent cost upgrade: pre-R67 seed data was hashed at
+    // bcrypt cost 10 (~88ms) while the unknown-email dummy compare runs at
+    // cost 12 (~300ms) — a measured 3.4x account-existence timing oracle on
+    // the seeded cohort (the D-F4 note claimed parity but never held for
+    // seed rows). The plaintext password is in hand exactly here, so re-hash
+    // legacy sub-12 hashes on successful login; best-effort — a failed
+    // upgrade never blocks the sign-in (the next login retries).
+    if (user.passwordHash.startsWith("$2b$10$")) {
+      try {
+        await db.user.update({
+          where: { id: user.id },
+          data: { passwordHash: await hashPassword(password) },
+        });
+      } catch {
+        /* swallowed: parity fix retries on the next successful login */
+      }
+    }
 
     if (user.status === "SUSPENDED")
       return fail("Your account has been suspended. Contact support@vybe.io", 403);

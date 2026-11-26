@@ -15,7 +15,7 @@ import { useVybe } from "@/lib/store";
 import { post, patch } from "@/lib/api";
 import { CITIES, INTEREST_OPTIONS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { ChefHat, Heart, KeyRound, Mail, Lock, Shield, User, Eye, EyeOff } from "lucide-react";
+import { ChefHat, Heart, KeyRound, Mail, MailCheck, Lock, Shield, User, Eye, EyeOff } from "lucide-react";
 
 export function AuthModal() {
   // per-field selectors keep re-renders scoped to what the modal actually uses
@@ -26,11 +26,14 @@ export function AuthModal() {
   // [W1-5] password-reset flow: token handoff + the shared reset entrypoint
   const authResetToken = useVybe((s) => s.authResetToken);
   const startPasswordReset = useVybe((s) => s.startPasswordReset);
+  // [R67] email-verification flow: the /?verify= deep-link token rides in the
+  // store exactly like the reset token (the verify step consumes it once)
+  const authVerifyToken = useVybe((s) => s.authVerifyToken);
   const refreshUser = useVybe((s) => s.refreshUser);
   const refreshFavorites = useVybe((s) => s.refreshFavorites);
   const consumePendingAction = useVybe((s) => s.consumePendingAction);
   const navigate = useVybe((s) => s.navigate);
-  const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">("login");
+  const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset" | "verify">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,6 +42,13 @@ export function AuthModal() {
   // post-request confirmation panel
   const [resetToken, setResetToken] = useState("");
   const [forgotDone, setForgotDone] = useState<{ devToken?: string } | null>(null);
+  // [R67] register post-submit confirmation (anti-enumeration): register never
+  // signs the user in anymore, so this mirrors forgotDone — the same "check
+  // your inbox" panel renders whether the email was new or already known
+  const [registerDone, setRegisterDone] = useState<{ devUrl?: string } | null>(null);
+  // [R67] verify-step outcome: null = the one-time POST is still in flight,
+  // set = terminal result of consuming the /?verify= token
+  const [verifyResult, setVerifyResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [city, setCity] = useState<string>("Dubai");
   const [interests, setInterests] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -46,11 +56,13 @@ export function AuthModal() {
   const [showPassword, setShowPassword] = useState(false);
   // register-step consent gate (B1): registration cannot submit until agreed
   const [agreeTerms, setAgreeTerms] = useState(false);
-  // one-time welcome moment after a successful registration (B1): shown once
-  // per browser, tracked by the localStorage flag below. R29: the welcome
-  // step IS the personalization step now (interests + city moved out of the
-  // register form — signup asks for credentials only, personalization comes
-  // after the account exists, Airbnb-style progressive disclosure).
+  // one-time welcome moment (B1): R29 made it the personalization step
+  // (interests + city moved out of the register form — signup asks for
+  // credentials only, personalization comes after the account exists,
+  // Airbnb-style progressive disclosure). [R67] it now opens from the LOGIN
+  // branch on the first sign-in of a fresh account (register no longer signs
+  // anyone in) and is tracked account-side by welcomeSeenAt, replacing the
+  // old per-browser "vybe:welcomed:1" localStorage flag (orphaned by design).
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -72,6 +84,11 @@ export function AuthModal() {
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
   }, [authOpen]);
 
+  // [R67] one-shot guard for the verify POST below (reset on every modal
+  // open): re-renders and React dev double-effects must not re-consume the
+  // single-use token — a second POST would trip the just-used 409
+  const verifyFiredRef = useRef(false);
+
   useEffect(() => {
     if (authOpen) {
       setMode(authMode);
@@ -79,21 +96,59 @@ export function AuthModal() {
       setAgreeTerms(false);
       setWelcomeOpen(false);
       setForgotDone(null);
+      setRegisterDone(null);
+      setVerifyResult(null);
+      verifyFiredRef.current = false;
       // a deep-link / dev-shortcut reset arrives with the token in the store
       if (authMode === "reset" && authResetToken) setResetToken(authResetToken);
     }
   }, [authOpen, authMode, authResetToken]);
 
+  // [R67] /?verify= deep-link consumption: POST the one-time token exactly
+  // once per modal open. The terminal state stays local (verifyResult); the
+  // store token is left for closeAuth to clear. Declared after the authOpen
+  // effect so the ref reset always wins the race on the opening commit.
+  useEffect(() => {
+    if (mode !== "verify" || !authVerifyToken || verifyFiredRef.current) return;
+    verifyFiredRef.current = true;
+    (async () => {
+      try {
+        const res = await post<{ message: string }>("/api/auth/verify-email", {
+          token: authVerifyToken,
+        });
+        setVerifyResult({ ok: true, message: res.message });
+        // [R67/RV-N1] a SIGNED-IN user verifying via an emailed link gets the
+        // navbar nudge pill out of the store immediately — without this the
+        // pill lingers until the next reload and clicking it surfaces an
+        // honest-but-confusing "already verified" 400. getState() form so the
+        // effect needs no extra deps; signed-out verification is a no-op.
+        void useVybe.getState().refreshUser();
+      } catch (err) {
+        setVerifyResult({
+          ok: false,
+          message: err instanceof Error ? err.message : "Something went wrong",
+        });
+      }
+    })();
+  }, [mode, authVerifyToken]);
+
   // [R26 review W7] every mode transition re-renders the form: move focus
   // with it so keyboard/AT users land in the first field of the step they
   // chose instead of being dropped outside the form
-  const switchMode = (m: "login" | "register" | "forgot" | "reset") => {
+  const switchMode = (m: "login" | "register" | "forgot" | "reset" | "verify") => {
     setMode(m);
     setError(null);
     setForgotDone(null);
+    setRegisterDone(null);
+    setVerifyResult(null);
     requestAnimationFrame(() => {
       // [R45-A2] register's first field is the name input — focus it, not the
       // email input living two fields down
+      // [R67] the verify step has no form: land focus on its primary button
+      if (m === "verify") {
+        document.getElementById("auth-verify-back")?.focus();
+        return;
+      }
       document.getElementById(
         m === "register" ? "auth-name" : m === "reset" ? "auth-password" : "auth-email"
       )?.focus();
@@ -145,30 +200,36 @@ export function AuthModal() {
         await refreshUser();
         await refreshFavorites(); // sync the wishlist with this account's saved items
         toast.success("Welcome back");
+        // [R67] the one-time welcome step moved here from register (which no
+        // longer signs anyone in): the first login on a fresh account walks
+        // the personalization step. welcomeSeenAt is account-scoped on the
+        // server now (set by the welcome save below), replacing the old
+        // per-browser "vybe:welcomed:1" localStorage flag — that key is left
+        // orphaned by design and never read again.
+        if (!useVybe.getState().user?.welcomeSeenAt) {
+          setName(""); setEmail(""); setPassword("");
+          setWelcomeOpen(true);
+          return; // the welcome step's buttons own the close + navigation
+        }
       } else {
         // R29: credentials-only payload — city/interests move to the welcome
         // step (both are optional in the register API, defaults apply). The
         // register-time "I want to host too" toggle is gone: aspiring hosts
         // use the Become-a-host flow (hero link, host band, menus), the
         // standard marketplace pattern.
-        await post("/api/auth/register", { name, email, password });
-        await refreshUser();
-        await refreshFavorites();
-        toast.success("Welcome to VYBE, let's find your vibe");
-        // One-time welcome moment (B1): shown after the first successful
-        // registration on this browser, then remembered and skipped forever.
-        // Existing users signing in never see it (login branch above).
-        let showWelcome = true;
-        try {
-          showWelcome = !window.localStorage.getItem("vybe:welcomed:1");
-          if (showWelcome) window.localStorage.setItem("vybe:welcomed:1", "1");
-        } catch { /* storage unavailable: showing it is the safe default */ }
-        if (showWelcome) {
-          setName(""); setEmail(""); setPassword("");
-          setAgreeTerms(false);
-          setWelcomeOpen(true);
-          return; // the welcome step's buttons own the close + navigation
-        }
+        // [R67] anti-enumeration wire change: register NEVER signs the user
+        // in anymore — the API mints no session, so the client shows the
+        // same "check your inbox" step whether the email was newly
+        // registered or already known, and asks for nothing else. The dev
+        // shortcut (devVerifyUrl) appears only outside production and only
+        // for a genuinely new registration.
+        const res = await post<{ verificationSent: boolean; devVerifyUrl?: string }>(
+          "/api/auth/register",
+          { name, email, password }
+        );
+        setPassword("");
+        setRegisterDone({ devUrl: res.devVerifyUrl });
+        return; // the register-done panel owns the next step
       }
       // replay the gated action that opened this modal (J1-2) before close,
       // inside its own try/catch (consumePendingAction) so it can't break login
@@ -200,16 +261,34 @@ export function AuthModal() {
   // interests are optional data, so the signup flow never dead-ends on it.
   // (Both exits land on discover; the old "profile" target died with the
   // removed Complete-profile button.)
+  // [R67] welcomeDone:true stamps welcomeSeenAt server-side (the account-
+  // scoped replacement for the old per-browser localStorage flag) and the
+  // refreshUser() right after lands it in the store, so the login-branch
+  // banner logic above never re-triggers on the next sign-in.
   const finishWelcome = async (save = false) => {
+    // [R67/LaneB-flag] BOTH exits stamp welcomeDone: the flag is
+    // account-scoped (it replaced the old per-browser localStorage marker
+    // when the welcome step moved off the register path), so a Skip must
+    // persist too — otherwise skipping re-shows the step on every sign-in.
+    // A failed stamp degrades to a toast on the save path and to a quiet
+    // catch on the skip path (interests are optional data; the next login
+    // re-showing the step is the honest fallback, never a dead-end).
     if (save) {
       setSavingProfile(true);
       try {
-        await patch("/api/profile", { city, interests });
+        await patch("/api/profile", { city, interests, welcomeDone: true });
         await refreshUser();
       } catch {
         toast.error("Couldn't save your interests — you can set them later in your profile.");
       } finally {
         setSavingProfile(false);
+      }
+    } else {
+      try {
+        await patch("/api/profile", { welcomeDone: true });
+        await refreshUser();
+      } catch {
+        /* skip-stamp failed: re-seeing the step next login is the safe default */
       }
     }
     // [R30-6] consumePendingAction() already performs the gated navigation the
@@ -254,7 +333,10 @@ export function AuthModal() {
               </span>
               <DialogHeader className="space-y-0 text-start">
                 <DialogTitle className="font-display text-xl font-bold">
-                  {welcomeOpen && mode === "register"
+                  {/* [R67] welcomeOpen no longer implies register mode (the step
+                      moved to the login branch); verify/registerDone carry their
+                      own panel titles */}
+                  {welcomeOpen
                     ? "You're in."
                     : mode === "login"
                       ? "Welcome back"
@@ -262,12 +344,16 @@ export function AuthModal() {
                         ? forgotDone ? "Check your inbox" : "Reset your password"
                         : mode === "reset"
                           ? "Set a new password"
-                          : "Join VYBE"}
+                          : mode === "verify"
+                            ? verifyResult?.ok ? "Email verified" : "Verify your email"
+                            : registerDone
+                              ? "Check your inbox"
+                              : "Join VYBE"}
                 </DialogTitle>
               </DialogHeader>
             </div>
             <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {welcomeOpen && mode === "register" ? (
+              {welcomeOpen ? (
                 "Pick a few interests and we'll tailor your picks — change them anytime."
               ) : mode === "login" ? (
                 authReason || "Sign in to book experiences and meet people."
@@ -277,16 +363,25 @@ export function AuthModal() {
                   : "Enter your account's email — we'll send a reset link that expires in 30 minutes."
               ) : mode === "reset" ? (
                 "Pick a new password. This link works once — after this, sign in with the new password."
+              ) : mode === "verify" ? (
+                verifyResult?.ok
+                  ? "Your email is confirmed — sign in to continue."
+                  : "Checking your one-time verification link."
+              ) : registerDone ? (
+                "The link works once and expires in 24 hours."
               ) : (
                 "One account for bookings, wishlists and communities."
               )}
             </DialogDescription>
           </div>
 
-          {welcomeOpen && mode === "register" ? (
+          {welcomeOpen ? (
             /* R29: the welcome step IS the personalization step — interests
                 + city moved here from the register form, so signup asks for
-                credentials only and this screen stays skippable in one tap. */
+                credentials only and this screen stays skippable in one tap.
+                [R67] it now opens from the LOGIN branch (mode stays "login"):
+                register no longer signs anyone in, so the first login on a
+                fresh account is the one-time welcome moment. */
             <div className="space-y-5 px-6 pb-6 pt-5">
               <div className="space-y-2">
                 <Label className="flex items-center gap-1.5">
@@ -406,6 +501,110 @@ export function AuthModal() {
               >
                 Back to sign in
               </Button>
+            </div>
+          ) : mode === "register" && registerDone ? (
+            /* [R67] register confirmation (anti-enumeration): the same panel
+               renders whether the email was newly registered (link sent) or
+               already known (silent no-op) — the response shape is identical,
+               so nothing here leaks account existence. Mirrors the forgotDone
+               panel above; the form does not render while this is up. */
+            <div className="space-y-4 px-6 py-5" role="status">
+              <div className="rounded-2xl border border-border bg-muted/40 p-4">
+                <p className="text-sm font-bold">Check your inbox</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  If {email || "that email"} is new, we sent a verification link. It expires
+                  in 24 hours and works once. Already have an account? Sign in.
+                </p>
+              </div>
+              {registerDone.devUrl && (
+                <div className="rounded-xl border border-dashed border-primary/40 bg-accent/50 p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                    Dev environment — no email server wired
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    The link can&apos;t be emailed here, so verify with it below. This
+                    shortcut exists only outside production and performs the same
+                    full-page /?verify= trip the emailed link performs.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="flame"
+                    className="mt-2.5 h-11 w-full rounded-full"
+                    autoFocus={!!registerDone.devUrl}
+                    onClick={() => window.location.assign(registerDone.devUrl!)}
+                  >
+                    <Mail size={15} className="me-1.5" aria-hidden />
+                    Verify email now
+                  </Button>
+                </div>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full rounded-full"
+                autoFocus={!registerDone.devUrl}
+                onClick={() => switchMode("login")}
+              >
+                Back to sign in
+              </Button>
+            </div>
+          ) : mode === "verify" ? (
+            /* [R67] /?verify= token consumption — no form: the one-time POST
+               fires on mount (see the effect above) and this panel mirrors the
+               reset-step escape pattern ([W1-5] class): a failure never
+               dead-ends the user, it hands them back to sign-in with the
+               honest resend instructions. */
+            <div className="space-y-4 px-6 py-5">
+              {!verifyResult ? (
+                <div
+                  className="flex flex-col items-center gap-3 py-8"
+                  aria-busy="true"
+                  aria-live="polite"
+                >
+                  <Spinner size={24} />
+                  <p className="text-sm text-muted-foreground">Verifying your email…</p>
+                </div>
+              ) : verifyResult.ok ? (
+                <div className="space-y-4" role="status">
+                  <div className="rounded-2xl border border-border bg-muted/40 p-4">
+                    <p className="flex items-center gap-1.5 text-sm font-bold">
+                      <MailCheck size={15} className="text-primary" aria-hidden /> Email verified
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                      {verifyResult.message || "Your email is confirmed — sign in to continue."}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="flame"
+                    id="auth-verify-back"
+                    className="h-12 w-full rounded-full text-base"
+                    autoFocus
+                    onClick={() => switchMode("login")}
+                  >
+                    Back to sign in
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-4" role="alert">
+                  <p className="rounded-xl bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive-strong">
+                    {verifyResult.message}
+                  </p>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    If the link expired, sign in and use Resend verification email.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    id="auth-verify-back"
+                    className="h-11 w-full rounded-full"
+                    autoFocus
+                    onClick={() => switchMode("login")}
+                  >
+                    Back to sign in
+                  </Button>
+                </div>
+              )}
             </div>
           ) : (
           <form onSubmit={submit} className="space-y-4 px-6 py-5">

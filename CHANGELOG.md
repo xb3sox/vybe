@@ -10,6 +10,41 @@ entries are a 2026-11-17 docs backfill (those rounds landed with ledgers/commit
 messages but without this file's entries — closed as part of R26's docs
 reconciliation).
 
+
+## 2026-11-26 (R67)
+
+- **B1 — register anti-enumeration (resolved)**: the 409-on-taken-email +
+  session-on-success pair (two account-existence oracles: response diff and
+  cookie diff) replaced by a strictly shape-identical generic 201
+  `{verificationSent:true}` on both branches — DUMMY_HASH bcrypt timing
+  parity, branch-shared GC, P2002 race folded into the taken-email branch,
+  and register NEVER mints a session anymore. Every suite registration now
+  signs in explicitly (the approved Ask-First wire change).
+- **A5-H1 — email-verification journey + mailer seam**: `EmailVerificationToken`
+  (PasswordResetToken pattern: SHA-256 digest only, single-use atomic claim,
+  24h TTL, one live token per account) + `POST /api/auth/verify-email` (no
+  auto-login — a leaked link must not become a session) + session-gated
+  `resend` (5/15min) + `/?verify=` deep link + the "Check your inbox"
+  register confirmation + `src/lib/mailer.ts` (single transactional-email
+  choke point; dev log transport; SMTP provider account = documented ops
+  residual). `VYBE_DEV_RESET_TOKENS` is now the ONE dev-token surfacing gate
+  (reset + verify, R26 opt-in rationale carried over).
+- **Welcome step moved to first login**: account-scoped `welcomeSeenAt`
+  (PATCH `/api/profile {welcomeDone:true}`; both exits stamp it — skip
+  included) replaces the per-browser localStorage marker; migration
+  `4_r67_email_verification` grandfathers pre-R67 accounts.
+- **Unverified nudge**: quiet navbar "Verify email" pill (AlertDialog resend +
+  dev panel) for signed-in unverified users; soft verification — the account
+  stays fully usable.
+- **Reviewer-found, same-theme (pre-existing)**: login timing oracle via
+  cost-10 seed hashes (~88ms wrong-password vs ~300ms unknown-email) —
+  seed cost 12 + transparent cost-12 re-hash on successful login.
+- **Round note**: the first R67 attempt was destroyed by the second full
+  sandbox wipe (2026-11-26) before commit; re-executed from the remote.
+  Suite 146 → **150/150** (4-test verification journey); verify EXIT=0 ×2;
+  browser E2E golden paths zero errors. MC: B1 RESOLVED (H-120), MC-603
+  VERIFIED (V-45).
+
 ## 2026-11-23 (R66) — repo re-foundation
 
 - **Standalone repo**: the project tree re-founded as a clean standalone repo and pushed to

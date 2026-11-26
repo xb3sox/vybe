@@ -156,6 +156,15 @@ afterAll(async () => {
 });
 
 // ---------------------------------------------------- shared state helpers
+/** [R67/B1] register no longer mints a session — fixtures complete the
+ * sign-in step explicitly. Asserted helper so a silent login regression
+ * fails at its own line, not as a confusing 401 three calls later. */
+async function signIn(c: Client, email: string, password = "Password123!") {
+  const res = await c.post("/api/auth/login", { email, password });
+  expect(res.status).toBe(200);
+  return res;
+}
+
 async function registerClient(c: Client, role: "GUEST" | "HOST", name: string) {
   const email = uniqEmail(role.toLowerCase());
   const res = await c.post("/api/auth/register", {
@@ -165,6 +174,9 @@ async function registerClient(c: Client, role: "GUEST" | "HOST", name: string) {
     role,
   });
   expect(res.status).toBe(201);
+  // [R67/B1] the generic verification-sent 201 replaced the 409 + session
+  // pair (account-existence oracle) — sign in explicitly
+  await signIn(c, email);
   // [R62-E] register no longer accepts a role — hosts self-service via becomeHost
   if (role === "HOST") {
     const promote = await c.patch("/api/profile", { becomeHost: true });
@@ -356,24 +368,37 @@ describe("Auth journeys", () => {
       (await c.post("/api/auth/register", { name: "X", email: "not-an-email", password: "Password123!", role: "GUEST" })).status
     ).toBe(422);
     // [R62-E] the schema strips unknown keys, so role:"ADMIN" registers a plain GUEST
+    const escEmail = uniqEmail("admin");
     const esc = await c.post("/api/auth/register", {
       name: "Escalator",
-      email: uniqEmail("admin"),
+      email: escEmail,
       password: "Password123!",
       role: "ADMIN",
     });
     expect(esc.status).toBe(201);
+    // [R67/B1] register mints no session — sign in, then inspect the account
+    await signIn(c, escEmail);
     const me = await c.get("/api/auth/me");
     expect(me.json.data.role).toBe("GUEST");
     expect(me.json.data.isHost).toBe(false);
   });
 
-  test("duplicate email returns 409", async () => {
+  test("[R67/B1] duplicate email gets the IDENTICAL generic verification-sent 201 — no 409, no session, no takeover", async () => {
     const c = new Client("10.77.0.8");
     const email = uniqEmail("dup");
-    await c.post("/api/auth/register", { name: "Dup", email, password: "Password123!", role: "GUEST" });
-    const again = await c.post("/api/auth/register", { name: "Dup", email, password: "Password123!", role: "GUEST" });
-    expect(again.status).toBe(409);
+    const first = await c.post("/api/auth/register", { name: "Dup", email, password: "Password123!", role: "GUEST" });
+    expect(first.status).toBe(201);
+    expect(first.json.data.verificationSent).toBe(true);
+    const again = await c.post("/api/auth/register", { name: "Dup", email, password: "AttackerPass1!", role: "GUEST" });
+    // byte-identical generic shape — the pre-R67 409 was an account-existence oracle
+    expect(again.status).toBe(201);
+    expect(again.json.data).toEqual({ verificationSent: true });
+    // no session was minted on either path
+    expect((await c.get("/api/auth/me")).json.data).toBeNull();
+    // the attacker's password did NOT overwrite the account: the original still works…
+    expect((await c.post("/api/auth/login", { email, password: "Password123!" })).status).toBe(200);
+    // …and the attacker's guess does not
+    expect((await c.req("POST", "/api/auth/login", { email, password: "AttackerPass1!" })).status).toBe(401);
   });
 
   test("login: wrong password 401, correct password 200 with role", async () => {
@@ -396,6 +421,8 @@ describe("Auth journeys", () => {
     const c = new Client("10.77.0.10");
     const email = uniqEmail("logout");
     await c.post("/api/auth/register", { name: "Logout", email, password: "Password123!", role: "GUEST" });
+    // [R67/B1] register mints no session — sign in explicitly
+    await signIn(c, email);
     expect((await c.get("/api/auth/me")).json.data).not.toBeNull();
     const rawCookie = c.cookie; // keep the pre-logout token
     expect((await c.post("/api/auth/logout")).status).toBe(200);
@@ -429,6 +456,8 @@ describe("Password reset journey (W1-5: forgot → reset → relogin)", () => {
     const c = new Client("10.77.0.11");
     const email = uniqEmail("pwreset");
     await c.post("/api/auth/register", { name: "Resettable", email, password: "Password123!", role: "GUEST" });
+    // [R67/B1] register mints no session — sign in explicitly
+    await signIn(c, email);
 
     // the pre-reset session is live
     expect((await c.get("/api/auth/me")).json.data).not.toBeNull();
@@ -502,7 +531,9 @@ describe("Password reset journey (W1-5: forgot → reset → relogin)", () => {
     const c = new Client("10.77.0.13");
     const email = uniqEmail("susp-reset");
     const reg = await c.post("/api/auth/register", { name: "Susp Reset", email, password: "Password123!", role: "GUEST" });
-    const userId = reg.json.data.id;
+    expect(reg.status).toBe(201);
+    // [R67/B1] the register response no longer carries an id (generic shape) — read it from the DB
+    const userId = (await db.user.findUnique({ where: { email }, select: { id: true } }))!.id;
     const susp = await admin.patch(`/api/admin/users/${userId}`, { action: "suspend" });
     expect(susp.status).toBe(200);
     const forgot = await c.post("/api/auth/forgot-password", { email });
@@ -510,6 +541,84 @@ describe("Password reset journey (W1-5: forgot → reset → relogin)", () => {
     expect(forgot.json.data.devResetToken).toBeUndefined();
     // and even a leaked old token would have been superseded by nothing — the
     // suspended account simply has no live token row at all
+  });
+});
+
+describe("Email verification journey (R67: B1 anti-enumeration + A5-H1 seam)", () => {
+  test("register returns the generic verification-sent 201 with NO session; the dev URL completes verification", async () => {
+    const c = new Client("10.77.0.30");
+    const email = uniqEmail("verify");
+    const reg = await c.post("/api/auth/register", { name: "Verifiable", email, password: "Password123!", role: "GUEST" });
+    expect(reg.status).toBe(201);
+    expect(reg.json.data.verificationSent).toBe(true);
+    // [R67/B1] no session minted — neither the cookie presence nor /me may
+    // differ between the new-email and taken-email paths (the oracle)
+    expect((await c.get("/api/auth/me")).json.data).toBeNull();
+    // dev-only URL (the orchestrator opts in — it mirrors exactly what a real
+    // email delivery would reveal, nothing more; production omits the field)
+    const url = reg.json.data.devVerifyUrl as string | undefined;
+    expect(typeof url).toBe("string");
+    const token = new URL(url!).searchParams.get("verify")!;
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    const user = await db.user.findUnique({ where: { email }, select: { emailVerifiedAt: true, welcomeSeenAt: true } });
+    expect(user!.emailVerifiedAt).toBeNull();
+    expect(user!.welcomeSeenAt).toBeNull();
+    const ver = await c.post("/api/auth/verify-email", { token });
+    expect(ver.status).toBe(200);
+    // verification never auto-logins either — a leaked link must not become a session
+    expect((await c.get("/api/auth/me")).json.data).toBeNull();
+    expect((await db.user.findUnique({ where: { email } }))!.emailVerifiedAt).not.toBeNull();
+    // login works and /me carries the new fields
+    await signIn(c, email);
+    const me = await c.get("/api/auth/me");
+    expect(me.json.data.emailVerifiedAt).not.toBeNull();
+    expect(me.json.data.welcomeSeenAt).toBeNull();
+  });
+
+  test("verification token is single-use; forged and malformed tokens are rejected", async () => {
+    const c = new Client("10.77.0.31");
+    const email = uniqEmail("verify2");
+    const reg = await c.post("/api/auth/register", { name: "Once Only", email, password: "Password123!", role: "GUEST" });
+    const token = new URL(reg.json.data.devVerifyUrl as string).searchParams.get("verify")!;
+    expect((await c.post("/api/auth/verify-email", { token })).status).toBe(200);
+    const replay = await c.post("/api/auth/verify-email", { token });
+    expect([400, 409]).toContain(replay.status);
+    const forged = await c.post("/api/auth/verify-email", { token: "f".repeat(64) });
+    expect(forged.status).toBe(400);
+    const malformed = await c.post("/api/auth/verify-email", { token: "not-hex" });
+    expect(malformed.status).toBe(422);
+  });
+
+  test("resend: session-gated, supersedes the previous token, refuses verified accounts", async () => {
+    const c = new Client("10.77.0.32");
+    const email = uniqEmail("verify3");
+    const reg = await c.post("/api/auth/register", { name: "Resender", email, password: "Password123!", role: "GUEST" });
+    const firstToken = new URL(reg.json.data.devVerifyUrl as string).searchParams.get("verify")!;
+    // signed out → 401
+    expect((await c.post("/api/auth/verify-email/resend", {})).status).toBe(401);
+    await signIn(c, email);
+    const first = await c.post("/api/auth/verify-email/resend", {});
+    expect(first.status).toBe(200);
+    expect(first.json.data.verificationSent).toBe(true);
+    // the resent link supersedes the register-time link…
+    expect((await c.post("/api/auth/verify-email", { token: firstToken })).status).toBe(400);
+    const fresh = new URL(first.json.data.devVerifyUrl as string).searchParams.get("verify")!;
+    expect((await c.post("/api/auth/verify-email", { token: fresh })).status).toBe(200);
+    // …and once verified, resend must refuse
+    expect((await c.post("/api/auth/verify-email/resend", {})).status).toBe(400);
+  });
+
+  test("welcomeDone stamps the one-time welcome flag (the account-scoped R67 replacement for the localStorage marker)", async () => {
+    const c = new Client("10.77.0.33");
+    const email = uniqEmail("welcome");
+    await c.post("/api/auth/register", { name: "Welcomer", email, password: "Password123!", role: "GUEST" });
+    await signIn(c, email);
+    const me1 = await c.get("/api/auth/me");
+    expect(me1.json.data.welcomeSeenAt).toBeNull();
+    const patched = await c.patch("/api/profile", { welcomeDone: true });
+    expect(patched.status).toBe(200);
+    const me2 = await c.get("/api/auth/me");
+    expect(me2.json.data.welcomeSeenAt).not.toBeNull();
   });
 });
 
@@ -1007,6 +1116,7 @@ describe("Host lifecycle, payouts & admin moderation", () => {
     const email = uniqEmail("suspendme");
     const c = new Client("10.77.0.15");
     await c.post("/api/auth/register", { name: "Suspensible", email, password: "Password123!", role: "HOST" });
+    await signIn(c, email);
     // [R62-E] register ignores role — hosts self-service via becomeHost
     await c.patch("/api/profile", { becomeHost: true });
     const me: any = await c.get("/api/auth/me");
@@ -1390,6 +1500,7 @@ describe("Re-audit coverage: refunds, replay & demotion", () => {
     const c = new Client("10.77.0.20");
     const email = uniqEmail("demote");
     await c.post("/api/auth/register", { name: "Demotable", email, password: "Password123!", role: "HOST" });
+    await signIn(c, email);
     // [R62-E] register ignores role — hosts self-service via becomeHost
     await c.patch("/api/profile", { becomeHost: true });
     const me: any = await c.get("/api/auth/me");
@@ -1426,7 +1537,9 @@ describe("Audit round-2 coverage: gaps, guards & new invariants", () => {
 
   test("profile PATCH: fields update, name >50 rejected, becomeHost upgrades role", async () => {
     const c = new Client("10.78.0.1");
-    await c.post("/api/auth/register", { name: "Profiler", email: uniqEmail("prof"), password: "Password123!", role: "GUEST" });
+    const profEmail = uniqEmail("prof");
+    await c.post("/api/auth/register", { name: "Profiler", email: profEmail, password: "Password123!", role: "GUEST" });
+    await signIn(c, profEmail);
     const ok = await c.patch("/api/profile", { bio: "I love rooftop teas.", city: "Dubai", languages: ["English", "Arabic"] });
     expect(ok.status).toBe(200);
     expect(ok.json.data.updated).toBe(true);
@@ -1441,7 +1554,9 @@ describe("Audit round-2 coverage: gaps, guards & new invariants", () => {
 
   test("community create: 201 + membership, duplicate name 409, short name 422", async () => {
     const c = new Client("10.78.0.2");
-    await c.post("/api/auth/register", { name: "Founder", email: uniqEmail("founder"), password: "Password123!", role: "GUEST" });
+    const founderEmail = uniqEmail("founder");
+    await c.post("/api/auth/register", { name: "Founder", email: founderEmail, password: "Password123!", role: "GUEST" });
+    await signIn(c, founderEmail);
     const name = `QA Circle ${Date.now().toString(36)}`;
     const created = await c.post("/api/communities", {
       name,
@@ -1458,7 +1573,9 @@ describe("Audit round-2 coverage: gaps, guards & new invariants", () => {
     // Runs on a SECOND user because the create limiter is 3/user/60s and this
     // test's remaining assertions (dup 409 + short 422) need the first bucket.
     const k = new Client("10.78.0.2");
-    await k.post("/api/auth/register", { name: "Founder Two", email: uniqEmail("founder2"), password: "Password123!", role: "GUEST" });
+    const founder2Email = uniqEmail("founder2");
+    await k.post("/api/auth/register", { name: "Founder Two", email: founder2Email, password: "Password123!", role: "GUEST" });
+    await signIn(k, founder2Email);
     const keyName = `QA Keyed ${Date.now().toString(36)}`;
     const keyed = await k.post("/api/communities", {
       name: keyName,
@@ -1538,11 +1655,17 @@ describe("Audit round-2 coverage: gaps, guards & new invariants", () => {
   test("host payouts: GET overview, request → admin reject keeps balance, request → admin pay succeeds, overdraw pay 409", async () => {
     // fresh host + a completed booking to guarantee earnings
     const h = new Client("10.78.0.3");
-    await h.post("/api/auth/register", { name: "Earning Host", email: uniqEmail("earner"), password: "Password123!", role: "HOST" });
+    const earnerEmail = uniqEmail("earner");
+    await h.post("/api/auth/register", { name: "Earning Host", email: earnerEmail, password: "Password123!", role: "HOST" });
+    await signIn(h, earnerEmail);
     // [R62-E] register ignores role — hosts self-service via becomeHost
     await h.patch("/api/profile", { becomeHost: true });
     const listing = await createApprovedListing(h, { title: "Payout Earning Cruise", price: 30 });
-    const b = await book(guestB, listing.expId, listing.slotIds[0], 1);
+    // [R67] guestC books here: guestB's book: bucket (12/min) now carries 13
+    // suite bookings and R67's extra register+signIn fixtures shifted the
+    // pacing so this 12th-in-window booking hit the 429 wall — the payout
+    // flow under test has nothing to do with guestB specifically
+    const b = await book(guestC, listing.expId, listing.slotIds[0], 1);
     expect(b.status).toBe(201);
     await db.booking.update({ where: { id: b.json.data.id }, data: { status: "COMPLETED" } });
 
@@ -1633,7 +1756,9 @@ describe("Audit round-2 coverage: gaps, guards & new invariants", () => {
 
   test("post like/unlike round-trip keeps counter and rows in sync", async () => {
     const owner = new Client("10.78.0.5");
-    await owner.post("/api/auth/register", { name: "Club Owner", email: uniqEmail("club"), password: "Password123!", role: "GUEST" });
+    const clubEmail = uniqEmail("club");
+    await owner.post("/api/auth/register", { name: "Club Owner", email: clubEmail, password: "Password123!", role: "GUEST" });
+    await signIn(owner, clubEmail);
     const name = `Like Lab ${Date.now().toString(36)}`;
     const created = await owner.post("/api/communities", {
       name,
@@ -1682,7 +1807,9 @@ describe("Audit round-2 coverage: gaps, guards & new invariants", () => {
 
   test("demote → activate does NOT resurrect a former host's listings", async () => {
     const c = new Client("10.78.0.6");
-    await c.post("/api/auth/register", { name: "Re-Activatable", email: uniqEmail("react"), password: "Password123!", role: "HOST" });
+    const reactEmail = uniqEmail("react");
+    await c.post("/api/auth/register", { name: "Re-Activatable", email: reactEmail, password: "Password123!", role: "HOST" });
+    await signIn(c, reactEmail);
     // [R62-E] register ignores role — hosts self-service via becomeHost
     await c.patch("/api/profile", { becomeHost: true });
     const userId = await hostIdOf(c);
@@ -1700,7 +1827,9 @@ describe("Audit round-2 coverage: gaps, guards & new invariants", () => {
 
   test("first message via conversation create notifies the partner with a deep-link", async () => {
     const g = new Client("10.78.0.7");
-    await g.post("/api/auth/register", { name: "First Ping", email: uniqEmail("ping"), password: "Password123!", role: "GUEST" });
+    const pingEmail = uniqEmail("ping");
+    await g.post("/api/auth/register", { name: "First Ping", email: pingEmail, password: "Password123!", role: "GUEST" });
+    await signIn(g, pingEmail);
     const hostId = await hostIdOf(hostA);
     const res = await g.post("/api/conversations", { partnerId: hostId, firstMessage: "Deep-link probe hello!" });
     expect([200, 201]).toContain(res.status);
@@ -1714,7 +1843,9 @@ describe("Audit round-2 coverage: gaps, guards & new invariants", () => {
 
   test("DM dedupe race: 3 parallel conversation creates for the same pair share ONE conversation", async () => {
     const g = new Client("10.78.0.8");
-    await g.post("/api/auth/register", { name: "Racer", email: uniqEmail("racer"), password: "Password123!", role: "GUEST" });
+    const racerEmail = uniqEmail("racer");
+    await g.post("/api/auth/register", { name: "Racer", email: racerEmail, password: "Password123!", role: "GUEST" });
+    await signIn(g, racerEmail);
     const hostId = await hostIdOf(hostA);
     const results = await Promise.all([1, 2, 3].map(() => g.post("/api/conversations", { partnerId: hostId })));
     for (const r of results) expect([200, 201]).toContain(r.status);
@@ -1747,7 +1878,9 @@ describe("Audit round-2 coverage: gaps, guards & new invariants", () => {
 
   test("HTTP message send is rate-limited (31 rapid messages → 429)", async () => {
     const g = new Client("10.78.0.9");
-    await g.post("/api/auth/register", { name: "Flooder", email: uniqEmail("flood"), password: "Password123!", role: "GUEST" });
+    const floodEmail = uniqEmail("flood");
+    await g.post("/api/auth/register", { name: "Flooder", email: floodEmail, password: "Password123!", role: "GUEST" });
+    await signIn(g, floodEmail);
     const hostId = await hostIdOf(hostA);
     const conv = await g.post("/api/conversations", { partnerId: hostId });
     expect([200, 201]).toContain(conv.status);
@@ -1797,7 +1930,9 @@ describe("Round-4 audit coverage: new guards & previously untested surfaces", ()
 
   test("[A-F1] admin cannot approve a PENDING listing whose host is suspended", async () => {
     const h = new Client("10.79.0.1");
-    await h.post("/api/auth/register", { name: "Doomed Host", email: uniqEmail("doomhost"), password: "Password123!", role: "HOST" });
+    const doomEmail = uniqEmail("doomhost");
+    await h.post("/api/auth/register", { name: "Doomed Host", email: doomEmail, password: "Password123!", role: "HOST" });
+    await signIn(h, doomEmail);
     // [R62-E] register ignores role — hosts self-service via becomeHost
     await h.patch("/api/profile", { becomeHost: true });
     // create a listing while still active
@@ -1837,7 +1972,9 @@ describe("Round-4 audit coverage: new guards & previously untested surfaces", ()
 
   test("[E-F2] conversation cursor pagination pages back through history without gaps or duplicates", async () => {
     const g = new Client("10.79.0.2");
-    await g.post("/api/auth/register", { name: "Paging Guest", email: uniqEmail("pager"), password: "Password123!", role: "GUEST" });
+    const pagerEmail = uniqEmail("pager");
+    await g.post("/api/auth/register", { name: "Paging Guest", email: pagerEmail, password: "Password123!", role: "GUEST" });
+    await signIn(g, pagerEmail);
     const partnerId = await meIdOf(hostA);
     const conv = await g.post("/api/conversations", { partnerId });
     expect([200, 201]).toContain(conv.status);
@@ -1903,7 +2040,9 @@ describe("Round-4 audit coverage: new guards & previously untested surfaces", ()
 
   test("[A-F7] host cancels an entire future slot → bookings auto-cancelled with full refunds; replay 409", async () => {
     const h = new Client("10.79.0.3");
-    await h.post("/api/auth/register", { name: "Slot Cancel Host", email: uniqEmail("slotcancel"), password: "Password123!", role: "HOST" });
+    const slotcancelEmail = uniqEmail("slotcancel");
+    await h.post("/api/auth/register", { name: "Slot Cancel Host", email: slotcancelEmail, password: "Password123!", role: "HOST" });
+    await signIn(h, slotcancelEmail);
     // [R62-E] register ignores role — hosts self-service via becomeHost
     await h.patch("/api/profile", { becomeHost: true });
     const created = await h.post("/api/experiences", {
@@ -1980,7 +2119,9 @@ describe("Round-4 audit coverage: new guards & previously untested surfaces", ()
 
   test("[A-F8] cancellation is refused once the slot has started — guest AND host", async () => {
     const h = new Client("10.79.0.4");
-    await h.post("/api/auth/register", { name: "Started Slot Host", email: uniqEmail("startedslot"), password: "Password123!", role: "HOST" });
+    const startedEmail = uniqEmail("startedslot");
+    await h.post("/api/auth/register", { name: "Started Slot Host", email: startedEmail, password: "Password123!", role: "HOST" });
+    await signIn(h, startedEmail);
     // [R62-E] register ignores role — hosts self-service via becomeHost
     await h.patch("/api/profile", { becomeHost: true });
     const created = await h.post("/api/experiences", {
@@ -2043,7 +2184,9 @@ describe("Round-4 audit coverage: new guards & previously untested surfaces", ()
 
   test("[E-F7] admin promote_host upgrades a guest to host", async () => {
     const g = new Client("10.79.0.5");
-    await g.post("/api/auth/register", { name: "Future Host", email: uniqEmail("futurehost"), password: "Password123!", role: "GUEST" });
+    const futureEmail = uniqEmail("futurehost");
+    await g.post("/api/auth/register", { name: "Future Host", email: futureEmail, password: "Password123!", role: "GUEST" });
+    await signIn(g, futureEmail);
     const uid = await meIdOf(g);
     const res = await admin.patch(`/api/admin/users/${uid}`, { action: "promote_host" });
     expect(res.status).toBe(200);
@@ -2054,7 +2197,9 @@ describe("Round-4 audit coverage: new guards & previously untested surfaces", ()
 
   test("[E-F7] PATCH /api/notifications {type} marks only that type read", async () => {
     const receiver = new Client("10.79.0.6");
-    await receiver.post("/api/auth/register", { name: "Notif Receiver", email: uniqEmail("notifrecv"), password: "Password123!", role: "GUEST" });
+    const notifEmail = uniqEmail("notifrecv");
+    await receiver.post("/api/auth/register", { name: "Notif Receiver", email: notifEmail, password: "Password123!", role: "GUEST" });
+    await signIn(receiver, notifEmail);
     const recvId = await meIdOf(receiver);
     // hostA messages the receiver → MESSAGE notification (register already created an ADMIN welcome)
     const convo = await hostA.post("/api/conversations", { partnerId: recvId, firstMessage: "type-filter probe" });
@@ -2083,7 +2228,9 @@ describe("Round-4 audit coverage: new guards & previously untested surfaces", ()
 
   test("[E-F7] every 429 carries Retry-After (conversation-create limiter, 10/min)", async () => {
     const g = new Client("10.79.0.7");
-    await g.post("/api/auth/register", { name: "Conv Flooder", email: uniqEmail("convflood"), password: "Password123!", role: "GUEST" });
+    const convfloodEmail = uniqEmail("convflood");
+    await g.post("/api/auth/register", { name: "Conv Flooder", email: convfloodEmail, password: "Password123!", role: "GUEST" });
+    await signIn(g, convfloodEmail);
     const partnerId = await meIdOf(hostA);
     let got429: { status: number; headers: Headers } | null = null;
     for (let i = 0; i < 12; i++) {
@@ -2153,13 +2300,15 @@ describe("R5 regression fixes", () => {
 
   test("[R5-A-1] reject → suspend → activate must NOT resurrect a rejected listing; genuinely-approved ones DO restore", async () => {
     const c = new Client("10.77.0.21");
+    const resurEmail = uniqEmail("resurrect");
     const reg = await c.post("/api/auth/register", {
       name: "Resurrect Probe",
-      email: uniqEmail("resurrect"),
+      email: resurEmail,
       password: "Password123!",
       role: "HOST",
     });
     expect([200, 201]).toContain(reg.status);
+    await signIn(c, resurEmail);
     // [R62-E] register ignores role — hosts self-service via becomeHost
     await c.patch("/api/profile", { becomeHost: true });
     const userId = await meIdOf(c);
@@ -2189,13 +2338,15 @@ describe("R5 regression fixes", () => {
 
   test("[R5-D-3] demote_host blocks self-service becomeHost; admin promote lifts the gate", async () => {
     const c = new Client("10.77.0.22");
+    const demoteEmail = uniqEmail("demoteprobe");
     const reg = await c.post("/api/auth/register", {
       name: "Demote Probe",
-      email: uniqEmail("demoteprobe"),
+      email: demoteEmail,
       password: "Password123!",
       role: "HOST",
     });
     expect([200, 201]).toContain(reg.status);
+    await signIn(c, demoteEmail);
     // [R62-E] register ignores role — hosts self-service via becomeHost
     await c.patch("/api/profile", { becomeHost: true });
     const userId = await meIdOf(c);
@@ -2227,13 +2378,15 @@ describe("R5 regression fixes", () => {
 
   test("[R5-D-4] listing PATCH is rate-limited (15/min) and 429s carry Retry-After", async () => {
     const c = new Client("10.77.0.23");
+    const expfloodEmail = uniqEmail("expflood");
     const reg = await c.post("/api/auth/register", {
       name: "Exp Edit Flooder",
-      email: uniqEmail("expflood"),
+      email: expfloodEmail,
       password: "Password123!",
       role: "HOST",
     });
     expect([200, 201]).toContain(reg.status);
+    await signIn(c, expfloodEmail);
     // [R62-E] register ignores role — hosts self-service via becomeHost
     await c.patch("/api/profile", { becomeHost: true });
     const listing = await createApprovedListing(c, { title: "R5 Rate Limit Listing" });

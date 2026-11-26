@@ -49,9 +49,13 @@ interface VybeState {
   // [W1-5] "forgot" (email capture) and "reset" (new password, driven by a
   // single-use token) extend the same modal — the token itself rides in
   // authResetToken so the URL deep-link and the dev shortcut share one path.
-  authMode: "login" | "register" | "forgot" | "reset";
+  // [R67] "verify" joins the family the same way: the email-verification
+  // token rides in authVerifyToken (/?verify= deep link).
+  authMode: "login" | "register" | "forgot" | "reset" | "verify";
   authReason: string | null;
   authResetToken: string | null;
+  // [R67] single-use email-verification token (consumed by the verify step)
+  authVerifyToken: string | null;
   view: View;
   history: View[];
   bookingExpId: string | null;
@@ -75,6 +79,10 @@ interface VybeState {
   /** [W1-5] open the auth modal directly on the reset step with a token
    * (from the /?reset= deep link or the dev-only forgot-password shortcut) */
   startPasswordReset: (token: string) => void;
+  /** [R67] open the auth modal directly on the verify step with a single-use
+   * token (from the /?verify= deep link or the dev-only register/resend
+   * shortcut) — mirrors startPasswordReset exactly */
+  startEmailVerify: (token: string) => void;
   navigate: (v: View, pushHistory?: boolean) => void;
   goBack: () => void;
   syncFromHash: () => View;
@@ -239,6 +247,7 @@ export const useVybe = create<VybeState>((set, get) => ({
   authMode: "login",
   authReason: null,
   authResetToken: null,
+  authVerifyToken: null,
   view: { name: "discover" },
   history: [],
   bookingExpId: null,
@@ -258,10 +267,16 @@ export const useVybe = create<VybeState>((set, get) => ({
 
   openAuth: (mode = "login", reason = null) =>
     set({ authOpen: true, authMode: mode, authReason: reason }),
-  closeAuth: () => set({ authOpen: false, authReason: null, authResetToken: null, pendingAction: null }),
+  // [R67] closeAuth also drops the verify token — same single-use hygiene as
+  // the reset token above it
+  closeAuth: () =>
+    set({ authOpen: false, authReason: null, authResetToken: null, authVerifyToken: null, pendingAction: null }),
 
   startPasswordReset: (token) =>
     set({ authOpen: true, authMode: "reset", authReason: null, authResetToken: token }),
+
+  startEmailVerify: (token) =>
+    set({ authOpen: true, authMode: "verify", authReason: null, authVerifyToken: token }),
 
   navigate: (v, pushHistory = true) => {
     const { view, history } = get();

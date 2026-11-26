@@ -126,14 +126,19 @@ let xffSeq = 0;
 /** register a fresh user over HTTP; the Set-Cookie is the chat handshake credential */
 async function newChatUser(name: string): Promise<ChatUser> {
   const c = new Client(`10.78.0.${++xffSeq}`);
+  const email = uniqEmail("chat");
   const res = await c.post("/api/auth/register", {
     name,
-    email: uniqEmail("chat"),
+    email,
     password: "Password123!",
     role: "GUEST",
   });
   expect(res.status).toBe(201);
-  return { c, id: res.json.data.id as string, name, cookie: c.cookie! };
+  // [R67/B1] register mints no session and no longer returns the id —
+  // sign in (the cookie IS the handshake credential); login carries the id
+  const login = await c.post("/api/auth/login", { email, password: "Password123!" });
+  expect(login.status).toBe(200);
+  return { c, id: login.json.data.id as string, name, cookie: c.cookie! };
 }
 
 async function startConversation(a: ChatUser, b: ChatUser): Promise<string> {

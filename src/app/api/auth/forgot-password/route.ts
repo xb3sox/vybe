@@ -4,6 +4,9 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { hashResetToken } from "@/lib/auth";
 import { ok, fail, handleError, rateLimit, clientIp } from "@/lib/api-helpers";
+// [R67/RV-M5] the dev-token gate is owned by the mailer seam now (one gate
+// covering reset + verification surfacing) so the two routes cannot drift.
+import { devMailTokensEnabled } from "@/lib/mailer";
 
 // ---------- POST /api/auth/forgot-password ----------
 // [W1-5] requests a password-reset link. Anti-enumeration by design: the
@@ -34,8 +37,9 @@ export const RESET_TTL_MS = 30 * 60_000; // 30 minutes — mirrored in the UI co
 // reset tokens to any requester there. VYBE_DEV_RESET_TOKENS=1 is set only in
 // this sandbox's .env (and the test orchestrator's env) — absent anywhere
 // else, the field never exists in any response.
-const devResetTokensEnabled =
-  process.env.VYBE_DEV_RESET_TOKENS === "1" && process.env.NODE_ENV !== "production";
+// [R67/RV-M5] the gate itself now lives in the mailer seam (devMailTokensEnabled)
+// — same expression, single source of truth across reset + verification.
+const devResetTokensEnabled = devMailTokensEnabled();
 
 export async function POST(req: NextRequest) {
   try {

@@ -6,6 +6,11 @@ environmental operating protocol. Rule text: `docs/CONSTITUTION.md`. Status valu
 VERIFIED (evidence recorded) · STANDING (verified in prior rounds, evidence in ledgers) ·
 EXCEPTION (justified deviation, constitution §5).
 
+- **A5-H1 residual — no real email transport (R67)**: `src/lib/mailer.ts` is the single
+  choke point but its only transport is the dev log; the SMTP/provider account (external
+  credentials) is the remaining ops half. Until wired, all verification/reset "emails"
+  are observable only via the `VYBE_DEV_RESET_TOKENS=1` dev surfacing (sandbox/test only)
+  or the mailer's log line.
 ## Traceability matrix — five pillars
 
 | # | Pillar (philosophies) | Rules | Implementation (files) | Enforcement | Verification | Status |
@@ -117,10 +122,15 @@ reproduction command; N/A entries are honest, not gaps hidden.
 - **Sandbox filesystem rollbacks** can silently destroy uncommitted work and even recent
   commits (R19's original commits were lost this way; disclosed in its ledger). Mitigation:
   keep uncommitted windows short; commit as soon as gates pass.
-- **Rollbacks wipe everything outside the platform workspace (recurred 2026-11-23, R66)**: a
-  `/home/z` reset destroyed the standalone repo directory entirely. Standing mitigation: the
-  remote (`xb3sox/vybe`) is the durable copy — every green state is pushed immediately;
-  local trees are disposable and rebuildable from the remote.
+- **Rollbacks wipe everything outside the platform workspace (recurred 2026-11-23 R66;
+  recurred AGAIN 2026-11-26, R67)**: a `/home/z` reset destroyed the standalone repo
+  directory entirely — the second time it took the round's UNCOMMITTED work with it (the
+  first R67 attempt; re-executed from the remote the same day). Standing mitigation,
+  hardened: the remote (`xb3sox/vybe`) is the durable copy — every green state is pushed
+  immediately; local trees are disposable and rebuildable from the remote (clone +
+  device-flow token); the dev DB / uploads / .env survive in the protected platform
+  workspace and are copied forward on rebuild. Discipline: commit per lane, push per
+  commit — never hold a whole round uncommitted.
 - **Platform-injected `DATABASE_URL` overrides `.env` in child processes**: the sandbox driver
   exports a `DATABASE_URL` into every shell, pointing at the platform-managed workspace. The
   Prisma CLI and `next dev` resolve `process.env` ahead of `.env`, so in a second checkout the

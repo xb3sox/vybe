@@ -31,6 +31,15 @@ model User {
   reviewCount   Int      @default(0)
   responseRate  Int      @default(96)
   tokenVersion  Int      @default(0) // incremented on logout to revoke all sessions
+  // [R67/B1+A5-H1] soft email verification: null = unverified (quiet banner
+  // nudge only — the account stays fully usable; see DECISIONS). Set once by
+  // the atomic single-use claim in POST /api/auth/verify-email.
+  emailVerifiedAt DateTime?
+  // [R67] one-time welcome/personalization step moved from register-time to
+  // first-login (register no longer mints a session under the anti-enumeration
+  // wire change, so the account-scoped flag replaces the old per-browser
+  // localStorage marker). Set by PATCH /api/profile { welcomeDone: true }.
+  welcomeSeenAt   DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -56,6 +65,7 @@ model User {
   blocksReceived   BlockedUser[]  @relation("UserBlockedBy")
 
   resetTokens    PasswordResetToken[]
+  verificationTokens EmailVerificationToken[] // [R67] one live token per account (supersede on re-issue)
 
   // [A2-M4/R63] payout destination defaults captured at the host's last
   // payout request — payoutMethod echoes the POST /api/host/payouts enum;
@@ -73,6 +83,25 @@ model User {
 // leak cannot be replayed. Single-use (usedAt), 30-minute expiry, and one
 // live token per account: each new request deletes the previous.
 model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique // sha256 hex of the 64-hex-char raw token
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// [R67/B1+A5-H1] email-verification tokens — the PasswordResetToken pattern
+// verbatim (raw 256-bit hex token never stored, only its SHA-256 digest;
+// single-use usedAt; one live token per account, superseded on re-issue).
+// TTL is 24h (vs the reset token's 30 minutes): verification is a casual
+// account-setup step, not a security-critical rotation. Expires rows are
+// GC'd opportunistically on each mint.
+model EmailVerificationToken {
   id        String    @id @default(cuid())
   tokenHash String    @unique // sha256 hex of the 64-hex-char raw token
   userId    String

@@ -87,9 +87,14 @@ async function main() {
   await db.experience.deleteMany();
   await db.user.deleteMany();
 
-  const pwGuest = await bcrypt.hash("Demo123!", 10);
-  const pwHost = await bcrypt.hash("Host123!", 10);
-  const pwAdmin = await bcrypt.hash("Admin123!", 10);
+  // [R67/RV-M1] cost 12 (was 10): must match hashPassword + the login
+  // route's DUMMY_HASH — a cost-10 seed hash made wrong-password logins
+  // ~3.4x faster than unknown-email logins, a measured account-existence
+  // timing oracle on the seeded cohort. Existing cost-10 rows are upgraded
+  // transparently at each successful login (login/route.ts).
+  const pwGuest = await bcrypt.hash("Demo123!", 12);
+  const pwHost = await bcrypt.hash("Host123!", 12);
+  const pwAdmin = await bcrypt.hash("Admin123!", 12);
 
   // ================= USERS =================
   const admin = await db.user.create({

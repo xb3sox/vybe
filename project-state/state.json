@@ -8,12 +8,12 @@
   "overall": {
     "status": "IN_DEVELOPMENT",
     "humanReleaseApproval": "REQUIRED",
-    "updatedAt": "2026-11-23T06:00:35.673Z",
+    "updatedAt": "2026-11-26T06:57:54.701Z",
     "updatedBy": "agent/mc-cli"
   },
   "activity": {
-    "text": "R66 — repo re-foundation: the clean standalone repo (xb3sox/vybe) rebuilt after the 2026-11-23 sandbox filesystem wipe and pushed to GitHub over the 9-commit import history (1137364..aec8677); operational layer imported byte-exact from the R65 source HEAD 1a6ce16 (docs/scripts/tests/chat-service/CI workflow/lockfile), sandbox scaffolding excluded; gates re-proven on the rebuilt tree (verify exit 0 + E2E 146/146 — H-116); B4 RESOLVED (scripts/backup.ts + ARCHITECTURE 'Backups and restore' runbook, drilled locally — H-117); CI run #1 blocked account-side (GitHub Actions billing — owner action in Settings > Billing); open: B3 domain re-publish (owner) · B5 needs CI · B1 register 409 enumeration (Ask-First wire change).",
-    "since": "2026-11-23T05:41:05.276Z"
+    "text": "R67 — B1+A5-H1 bundle (the 2026-11-23 wipe's follow-on round, re-executed after the SECOND full sandbox wipe on 2026-11-26 destroyed the uncommitted first attempt; workspace rebuilt from the remote, dev DB + uploads recovered from the protected platform copy): register anti-enumeration wire change (generic shape-identical verification-sent 201, no session mint, no 409) + the full email-verification journey (EmailVerificationToken model + migration 4_r67 with the pre-R67 welcomeSeenAt grandfather backfill, atomic single-use claim, 24h TTL, one-live-token supersede, session-gated resend, /?verify= deep link) + the mailer seam (single transactional-email choke point, dev log transport; SMTP provider wiring stays the documented ops residual) + the welcome step moved to first login (account-scoped welcomeSeenAt replaces the per-browser localStorage marker) + reviewer-found pre-existing login timing oracle fixed (cost-10 seed hashes + transparent cost-12 re-hash on successful login). Register fixture churn: every suite registration now signs in explicitly. Gates: verify EXIT=0 x2 + suite 150/150 x2 + browser E2E golden paths (register->inbox panel->dev link->deep-link verify->sign-in->welcome; unverified pill->resend->verify->pill gone; duplicate email->identical generic panel; mobile 375 no overflow; zero page/console errors). Reviewer agent-87bda881 PASS WITH WARNINGS — all actionable findings landed in-cycle. Open: B3 domain re-publish (owner) · SMTP provider account (ops) · A5-M7 RTL (Ask-First) · UTC notification dates (documented design).",
+    "since": "2026-11-26T06:57:42.968Z"
   },
   "areas": [
     {
@@ -383,8 +383,10 @@
       "dependencies": [],
       "owner": "human",
       "order": 3,
-      "status": "BLOCKED",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        "V-45"
+      ],
       "remainingWork": "Needs the email-verification product decision (B1)"
     },
     {
@@ -1020,6 +1022,16 @@
       "environment": "sandbox",
       "evidenceRef": "R40 follow-through at b430f70; PROGRESS R40 ledger",
       "gate": "verify"
+    },
+    {
+      "id": "V-45",
+      "checkedWhat": "Register 409 enumeration closed end-to-end: shape-identical generic 201 on both branches (no 409, no session cookie, byte-equal body modulo the dev-only field that mirrors real email delivery per the R26 precedent); duplicate-email register leaves the original password intact (attacker write-through impossible); the email-verification product decision implemented as SOFT verification (account usable, quiet navbar nudge) with the mailer seam + dev surfacing; suite pins in tests/api.test.ts (generic-shape duplicate test + the 4-test verification journey) and browser E2E golden paths",
+      "result": "PASS",
+      "timestamp": "2026-11-26T06:57:54.632Z",
+      "commit": "1a1b293",
+      "environment": "isolated E2E :3100 + browser E2E via :3000",
+      "evidenceRef": "R67",
+      "gate": "test"
     }
   ],
   "blockers": [
@@ -1032,9 +1044,9 @@
       "owner": "human",
       "recommendedResolution": "Decide the email-verification flow; until then the 409 stays documented as accepted",
       "blocksProduction": false,
-      "status": "OPEN",
+      "status": "RESOLVED",
       "createdAt": "2026-11-15T18:20:00Z",
-      "updatedAt": "2026-11-15T18:20:00Z",
+      "updatedAt": "2026-11-26T06:57:42.878Z",
       "source": "docs/PROGRESS.md work items"
     },
     {
@@ -2258,14 +2270,62 @@
       "note": "activity narrative refreshed via 'mc set-activity'"
     },
     {
+      "id": "H-119",
       "ts": "2026-11-23T06:00:35.673Z",
       "actor": "agent/mc-cli",
       "type": "BLOCKER",
       "ref": "B5",
       "from": "OPEN",
       "to": "RESOLVED",
-      "note": "CLOSED by CI run 45119482832 on 2026-11-23 (R66): fresh-clone production build step GREEN alongside install (frozen lockfile + prisma generate), verify, and 146/146 E2E — all steps success in 2.8 min on ubuntu-latest. Ran via the user-directed temporary public flip (private-repo Actions billing block; see EVIDENCE hazards). Workflow hardened in the same round: bun pinned 1.3.14, permissions contents:read, actions SHA-pinned.",
-      "id": "H-119"
+      "note": "CLOSED by CI run 45119482832 on 2026-11-23 (R66): fresh-clone production build step GREEN alongside install (frozen lockfile + prisma generate), verify, and 146/146 E2E — all steps success in 2.8 min on ubuntu-latest. Ran via the user-directed temporary public flip (private-repo Actions billing block; see EVIDENCE hazards). Workflow hardened in the same round: bun pinned 1.3.14, permissions contents:read, actions SHA-pinned."
+    },
+    {
+      "id": "H-120",
+      "ts": "2026-11-26T06:57:42.878Z",
+      "actor": "agent/mc-cli",
+      "type": "BLOCKER",
+      "ref": "B1",
+      "from": "OPEN",
+      "to": "RESOLVED",
+      "note": "RESOLVED at R67: the register wire change landed — the 409 + session-on-success pair (two enumeration oracles) replaced by a strictly shape-identical generic 201 {verificationSent:true} on both branches with DUMMY_HASH bcrypt timing parity + branch-shared GC; register mints no session; the verification journey (EmailVerificationToken, single-use atomic claim, 24h TTL, one-live-token supersede, /?verify= deep link) and the mailer seam (dev log transport, VYBE_DEV_RESET_TOKENS dev surfacing per the R26 precedent) close the product decision. Reviewer agent-87bda881 PASS WITH WARNINGS, all findings landed in-cycle incl. the pre-existing login cost-10 seed-hash timing oracle (transparent cost-12 re-hash on successful login + seed cost fix). Tests: 150/150 x2 (api 130 incl. the 4-test verification journey + mc 12 + chat 8); verify EXIT=0 x2; browser E2E golden paths zero errors."
+    },
+    {
+      "id": "H-121",
+      "ts": "2026-11-26T06:57:42.968Z",
+      "actor": "agent/mc-cli",
+      "type": "STATUS_CHANGE",
+      "ref": "activity",
+      "from": "previous narrative superseded (kept in git history)",
+      "to": "R67 — B1+A5-H1 bundle (the 2026-11-23 wipe's follow-on round, re-executed after the SECOND full sandbox wipe on 2026-11-26 destroyed the uncommitted first attempt; workspace rebuilt from the remote...",
+      "note": "activity narrative refreshed via 'mc set-activity'"
+    },
+    {
+      "id": "H-122",
+      "ts": "2026-11-26T06:57:54.632Z",
+      "actor": "agent/mc-cli",
+      "type": "VERIFICATION",
+      "ref": "V-45",
+      "from": "BLOCKED",
+      "to": "VERIFIED",
+      "note": "pass on MC-603: Register 409 enumeration closed end-to-end: shape-identical generic 201 on both branches (no 409, no session cookie, byte-equal body modulo the dev-only field that mirrors real email delivery per the R26 precedent); duplicate-email register leaves the original password intact (attacker write-through impossible); the email-verification product decision implemented as SOFT verification (account usable, quiet navbar nudge) with the mailer seam + dev surfacing; suite pins in tests/api.test.ts (generic-shape duplicate test + the 4-test verification journey) and browser E2E golden paths (isolated E2E :3100 + browser E2E via :3000, R67)"
+    },
+    {
+      "id": "H-123",
+      "ts": "2026-11-26T06:57:54.701Z",
+      "actor": "agent/mc-cli",
+      "type": "STATUS_CHANGE",
+      "ref": "MC-603",
+      "from": "VERIFIED",
+      "to": "VERIFIED",
+      "note": "Verified at R67: the wire change + verification journey landed, B1 resolved (H-120), reviewer PASS WITH WARNINGS with all findings in-cycle"
+    },
+    {
+      "ts": "2026-11-26T07:01:13.291Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
+      "note": "reconcile: verify exit 0",
+      "id": "H-124"
     }
   ]
 }

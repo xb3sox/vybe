@@ -19,7 +19,28 @@ Two status vocabularies, never mixed (constitution §1):
 
 ## Project status (updated at each round close)
 
-- Milestone: Round 64 — REGISTER-DRAIN WAVE 2 (user "continue, check
+- Milestone: Round 67 — B1 + A5-H1 BUNDLE SHIPPED (register anti-enumeration
+  wire change + email-verification journey + mailer seam + the
+  reviewer-found login timing-oracle fix): the 409-on-taken-email +
+  session-on-success pair (two enumeration oracles) replaced by a strictly
+  shape-identical generic 201 on both branches; register mints no session;
+  EmailVerificationToken (single-use atomic claim, 24h TTL, one-live-token
+  supersede) + /?verify= deep link + session-gated resend + the
+  "Check your inbox" confirmation + a quiet navbar nudge pill for unverified
+  signed-in users (SOFT verification — the account stays fully usable);
+  welcome step moved to first login (account-scoped welcomeSeenAt, pre-R67
+  accounts grandfathered by the migration backfill); mailer seam = the single
+  transactional-email choke point (dev log transport; SMTP provider account
+  = documented ops residual). Reviewer agent-87bda881 PASS WITH WARNINGS —
+  all actionable findings landed in-cycle incl. the pre-existing cost-10
+  seed-hash login timing oracle (seed cost 12 + transparent re-hash on
+  successful login). Gates: verify EXIT=0 x2 + suite 150/150 x2 (the 4-test
+  verification journey added; every register fixture now signs in
+  explicitly) + browser E2E golden paths zero errors. Round note: the first
+  attempt was lost to the second full sandbox wipe (2026-11-26, uncommitted)
+  and re-executed from the remote. Previous: R66 (repo re-foundation). Next:
+  the drained register (RTL A5-M7 Ask-First, UTC dates = documented design,
+  cross-process rate-limit state = Redis/Later) — see `docs/ROADMAP.md` Next. (user "continue, check
   mission control for remaining work"): the two register heads from the
   Mission Control sweep executed in 2 parallel lanes on disjoint files —
   admin overview server-side pagination/search/status params (the R63
@@ -75,7 +96,7 @@ Two status vocabularies, never mixed (constitution §1):
 | R19 evidence-integrity repair | DONE | re-delivered `258f0d5` + `6d5e286` after the sandbox-rollback incident; reviewer PASS WITH WARNINGS, 0 blockers (agent-385c80e2); ledger + plan `docs/archive/rounds/R19.md` |
 | R20 homepage UX review round 2 | DONE | committed `9c1b5d3`; versioned audit replaced the lost chat-only R15 list (8 items implemented, 2 deferred); reviewer PASS, 0 blockers (agent-9327d1ba); ledger + plan `docs/archive/rounds/R20.md` |
 | Visual rhythm round: section-heading scale system (#5) + rail wayfinding (#8) | DONE | committed in R22 (ledger `docs/archive/rounds/R22.md`): RailSection.tsx SectionHead-based headers + all-viewport BrowseAllAction; FAQ/reviews/final-CTA wave in the same round; design review PASS WITH WARNINGS, 0 blockers (agent-fb5c4825) |
-| Register 409 enumeration | BLOCKED | needs the email-verification product decision (MC B1) |
+| Register 409 enumeration | DONE | R67: B1 + A5-H1 bundle — generic shape-identical register 201 (no session mint, no 409) + the email-verification journey + mailer seam; MC B1 RESOLVED (H-120), MC-603 VERIFIED (V-45); suite 150/150 x2 |
 | Dev-DB reseed (stale demo data predates communities) | DONE | R28: user-approved destructive refresh; seed counts verbatim in the R28 ledger; browser + API probes clean |
 | Published-domain re-registration | BLOCKED | platform-side action, not app work (MC B3) |
 | qa-artifacts eslint noise (3 warnings) | DONE | R28: `qa-artifacts/**` added to `eslint.config.mjs` ignores under the user's explicit approval; `bun run lint` fully clean (0 warnings) |
@@ -101,6 +122,108 @@ Two status vocabularies, never mixed (constitution §1):
 | R44 landing/detail UX simplification (user mandate; Airbnb-pattern, visual only) | DONE | this round; audit agents 936f3ace/1ac0c857; reviewer agent-e8706693 cycle-1 PASS WITH WARNINGS, 0 blockers (W1 CLS + W2 wording + N1/N3/N4/N5 fixed in-cycle; N2 dispositioned per house pattern); verify EXIT=0 (re-run by the reviewer) + suite 146/146 (re-run clean ×2 after one transient cold-boot fail); browser-verified desktop+mobile; fold measured: hero ~580→286px, first card row ~780→493px @1440×800; post-commit reconcile pending |
 | R45 application-wide UX simplification (user mandate; Airbnb-pattern, visual only) | DONE | committed `0c3ea51` + close-out `9954f8f`; ledger archived `docs/archive/rounds/R45.md` (R46 close); reviewer agent-83c600d3 PASS WITH WARNINGS, 0 blockers; gates EXIT=0 ×2 + 146/146; post-commit reconcile H-94 |
 | R46 booking journey polish + wishlist reachability (approved improvement plan; Airbnb-checkout patterns) | DONE | this round; implementers agent-e2d9246a/agent-d9785244; reviewer agent-042d92ea PASS WITH WARNINGS, 0 blockers (W1 fixed in-cycle, W2 discharged by the post-edit suite run); verify EXIT=0 ×2 + 146/146 post-last-edit; browser E2E golden path VYB-ZMCMFM + wishlist replay; REA MCP verification executed (decision 1b, evidence in ledger); post-commit reconcile pending |
+
+---
+
+## Round 67 — B1 + A5-H1 bundle (register anti-enumeration + email-verification journey + mailer seam) — ledger
+
+- Trigger: user "go" on the R66 disposition's recommended bundle (B1 register
+  409 enumeration — "Ask-First wire change" — bundled with A5-H1, the
+  email-verification product decision). **Round incident**: the first R67
+  attempt was destroyed by the SECOND full sandbox wipe (2026-11-26 — the
+  EVIDENCE hazard, hit again) with its work uncommitted; the workspace was
+  rebuilt from the remote (device-flow token; clone at 1a1b293), the dev DB +
+  uploads + .env recovered byte-exact from the protected platform copy
+  (my-project), and the round re-executed in full. Commit discipline
+  tightened accordingly (short windows, immediate push).
+- Phases: PLANNED · IMPLEMENTED · REVIEWED · FIXED · TESTED · VERIFIED.
+- Agents: lead (schema + migration + wire contract + dispatch + test update +
+  review fixes + docs + MC) → Lane-A engineer agent-a16a9e7a (API: mailer,
+  register rework, verify-email, resend, me/profile) · Lane-B engineer
+  agent-f9903c2e (client: store/types, AuthModal mode machine, welcome move,
+  VerifyEmailNotice, VybeApp deep link) → adversarial reviewer agent-87bda881
+  (PASS WITH WARNINGS — 0 CRITICAL, 1 pre-existing MAJOR + 5 MINOR + 4 NIT;
+  all actionable landed in-cycle). Lane discipline held: disjoint file sets.
+
+### What shipped
+
+- **Schema + migration 4_r67_email_verification**: `User.emailVerifiedAt` +
+  `User.welcomeSeenAt` (nullable) + the `EmailVerificationToken` model;
+  hand-written SQL mirroring db push (R63/R64 house pattern) + the pre-R67
+  `welcomeSeenAt` grandfather backfill (existing accounts never meet the
+  welcome step as a surprise). Dev-DB bookkeeping: `_prisma_migrations` was
+  found ABSENT entirely post-wipe — recreated prisma-identically for all five
+  migrations (R63-drift class, disclosed; `migrate status` green).
+- **B1 wire change** (`register/route.ts`): the strict generic response —
+  shape-identical 201 `{verificationSent:true}` on both branches, DUMMY_HASH
+  bcrypt parity, branch-shared expired-token GC (RV-M3 — the taken branch
+  performs no other writes), P2002 race → taken-branch semantics, NO
+  createSession. The register 409 test pin replaced by a STRONGER generic-
+  shape pin (byte-equal body, no cookie, no session, original password
+  survives, attacker password rejected).
+- **Verification journey**: `POST /api/auth/verify-email` (atomic single-use
+  claim mirroring reset-password; friendly 400s; NO session mint) ·
+  session-gated `POST /api/auth/verify-email/resend` (5/15min per user,
+  already-verified 400, supersede kills the previous link) · `/?verify=`
+  deep link (param stripped; one-shot POST effect) · me/profile serializers
+  (`emailVerifiedAt`, `welcomeSeenAt`, `welcomeDone`).
+- **Mailer seam** (`src/lib/mailer.ts`): the single transactional-email choke
+  point — `buildVerificationEmail` + `sendMail` (dev LOG transport, no new
+  dependency; SMTP/provider wiring documented as the ops residual).
+  `VYBE_DEV_RESET_TOKENS` re-purposed as the ONE dev-token surfacing gate;
+  forgot-password now imports the shared helper (RV-M5).
+- **Client**: AuthModal "Check your inbox" register confirmation (dev panel
+  navigates the REAL /?verify= deep link) · verify mode (pending/ok/error
+  panels with aria-live) · welcome step moved to first login — both exits
+  stamp `welcomeDone` (the Lane-B skip-stamp flag, fixed by the lead) ·
+  `VerifyEmailNotice` navbar pill (AlertDialog confirm + dev panel +
+  [R48-c] focus restore) · store "verify" mode + `startEmailVerify`.
+- **Reviewer fixes in-cycle**: RV-M1 the pre-existing login timing oracle
+  (cost-10 seed hashes ≈ 88ms vs unknown-email ≈ 300ms — the D-F4 parity
+  claim never held for seed rows): seed cost 12 + transparent cost-12 re-hash
+  on successful login (best-effort). RV-M2 account deletion now kills live
+  verification tokens (tombstone cannot be verified). RV-M3 GC parity.
+  RV-M5 shared dev gate. RV-N1 refreshUser after a signed-in verify so the
+  pill clears without a reload. RV-M4 grandfather backfill (above).
+- **Test-update round** (the sanctioned churn): every register fixture signs
+  in explicitly (`signIn` helper, asserted); the 3 sites reading
+  `reg.json.data.id` re-pinned (DB lookup / login payload); chat
+  `newChatUser` signs in + reads the id from login; the payout test's
+  booking moved to guestC (guestB's 12/min book: bucket now carries 13 suite
+  bookings — R67's extra logins shifted the pacing so the 12th-in-window
+  429'd; de-fragility, honestly commented).
+
+### Gates & evidence
+
+- `bun run verify` EXIT=0 ×2 (post-lanes, post-review-fixes; 255 tracked
+  files). Each lane agent also ran it green at land time.
+- Full suite **150/150 ×2** (api 130 + mc 12 + chat 8) — 146 → 150 with the
+  4-test "Email verification journey" (generic shape + dev URL completes
+  verification + no session anywhere on the register path; single-use +
+  forged + malformed; resend gating/supersede/refusal; welcomeDone stamp).
+  OOM discipline held (dev paused for each window, restarted after).
+- Browser E2E (agent-browser, 1280×800 + 375×812): register → "Check your
+  inbox" + dev "Verify email now" → real /?verify= deep-link → "Email
+  verified" → sign-in → welcome step (first login) → skip (no re-show on
+  second login); unverified pill → AlertDialog → Send link → dev panel →
+  verify → re-login pill GONE; duplicate-email register → IDENTICAL generic
+  panel (no 409, no "already exists"); mobile 375 no horizontal overflow;
+  zero page errors / zero console errors.
+- MC: B1 RESOLVED (H-120), activity H-121, MC-603 VERIFIED (V-45, H-122/123).
+
+### Dispositions (register items NOT executed, with reasons)
+
+- **SMTP/provider account**: external (ops) — the seam + all call sites are
+  in place; wiring a real transport is a credentials task, not code.
+- **Arabic/RTL (A5-M7)**: still Ask-First (next-intl + product scope).
+- **UTC-vs-local notification dates**: documented [A4-11] design — product
+  decision, unchanged.
+- **Cross-process rate-limit shared state**: the Redis/Later item, unchanged.
+- **B3 domain re-publish**: owner action, unchanged.
+- RV-N3 (AlertDialog footer 36px buttons): house-wide AlertDialog pattern —
+  not new to this round, left unchanged. RV-N2 (deep-link strip drops the
+  hash): mirrors the pre-existing /?reset= pattern exactly. RV-N4 (post-create
+  tokenHash P2002): 256-bit collision, unreachable.
 
 ---
 

@@ -39,6 +39,10 @@ export async function GET() {
       isHost: user.isHost,
       accountType: user.accountType,
       status: user.status,
+      // [R67] soft email verification + first-login welcome step (both null
+      // until set; Dates serialize to ISO strings automatically)
+      emailVerifiedAt: user.emailVerifiedAt,
+      welcomeSeenAt: user.welcomeSeenAt,
       rating: user.rating,
       reviewCount: user.reviewCount,
       responseRate: user.responseRate,

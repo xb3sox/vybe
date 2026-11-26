@@ -16,6 +16,7 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Logo, Avatar } from "./Brand";
 import { SearchBar } from "./SearchBar";
+import { VerifyEmailNotice } from "./VerifyEmailNotice";
 import { useVybe } from "@/lib/store";
 import { get, patch } from "@/lib/api";
 import { CATEGORIES, CITIES, NOTIFICATIONS_PAGE_SIZE } from "@/lib/constants";
@@ -142,6 +143,13 @@ export function Navbar() {
           </Button>
 
           {user && <NotificationBell />}
+
+          {/* [R67] quiet unverified-email nudge — the header control row is
+              where bell + avatar live on BOTH desktop and mobile (the bell has
+              no responsive carve-out and the mobile sheet carries no bell), so
+              this one mount after the bell, before the avatar, covers every
+              viewport; it renders nothing once the email is verified */}
+          {user && <VerifyEmailNotice />}
 
           {user ? (
             <DropdownMenu>

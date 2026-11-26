@@ -25,6 +25,11 @@ const schema = z.object({
   languages: z.array(z.string().max(30)).max(8).optional(),
   avatarColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   becomeHost: z.boolean().optional(),
+  // [R67] first-login welcome/personalization step: the client PATCHes
+  // { welcomeDone: true } once (register no longer mints a session under the
+  // [R67/B1] anti-enumeration wire change, so the old per-browser marker
+  // would not survive the register -> sign-in hop; this is account-scoped).
+  welcomeDone: z.boolean().optional(),
   // [R62-E] in-app password rotation. Both keys ride the same optional-shape
   // PATCH schema (the profile-field updates above must keep working without
   // them), and the pair check below rejects half-supplied requests before any
@@ -90,6 +95,10 @@ export async function PATCH(req: NextRequest) {
       data.isHost = true;
       if (user.role === "GUEST") data.role = "HOST";
     }
+    // [R67] welcome-step stamp — composes with the optional-shape PATCH above
+    // and works when ONLY welcomeDone is sent (data starts empty; this is the
+    // sole key in that case). Stamps once; a later `false` never un-sees it.
+    if (input.welcomeDone) data.welcomeSeenAt = new Date();
 
     // [R62-E] password rotation rides the same single update: new hash + the
     // [B-4] tokenVersion bump that revokes every OTHER session (same pattern
@@ -193,6 +202,9 @@ export async function DELETE(req: NextRequest) {
       await tx.notification.deleteMany({ where: { userId: user.id } });
       // any live password-reset link dies with the account
       await tx.passwordResetToken.deleteMany({ where: { userId: user.id } });
+      // [R67/RV-M2] live email-verification links die with it too — a stale
+      // emailed link must never stamp emailVerifiedAt onto a tombstone
+      await tx.emailVerificationToken.deleteMany({ where: { userId: user.id } });
       // live listings stop being bookable (admin-suspend pause pattern, minus
       // the pausedBySuspension restore marker: nothing may ever resurrect a
       // deleted account's listings). Reviews, messages, conversations and
