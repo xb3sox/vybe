@@ -17,18 +17,20 @@ name: CI
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   gates:
-    if: ${{ !github.event.pull_request.draft }}
+    # Title/body edits should neither start a runner nor cancel a real check.
+    if: >-
+      ${{ !github.event.pull_request.draft &&
+          (github.event.action != 'edited' || github.event.changes.base.ref.from != '') }}
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
