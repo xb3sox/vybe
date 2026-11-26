@@ -2320,12 +2320,20 @@
       "note": "Verified at R67: the wire change + verification journey landed, B1 resolved (H-120), reviewer PASS WITH WARNINGS with all findings in-cycle"
     },
     {
+      "id": "H-124",
       "ts": "2026-11-26T07:01:13.291Z",
       "actor": "agent/mc-cli",
       "type": "RECONCILE",
       "ref": "gates",
+      "note": "reconcile: verify exit 0"
+    },
+    {
+      "ts": "2026-11-26T07:02:08.097Z",
+      "actor": "agent/mc-cli",
+      "type": "RECONCILE",
+      "ref": "gates",
       "note": "reconcile: verify exit 0",
-      "id": "H-124"
+      "id": "H-125"
     }
   ]
 }
