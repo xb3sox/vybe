@@ -21,16 +21,18 @@ export const ContactForm = async (props: Props) => {
         {t("contact.email.body")}
       </Heading>
 
-      {Object.entries(props).map(([key, value]) => (
-        <Row key={key}>
-          <Column>
-            <strong>
-              {isKey(key, i18n, "common") ? t(`common:${key}`) : key}
-            </strong>
-            : {value}
-          </Column>
-        </Row>
-      ))}
+      {Object.entries(props)
+        .filter(([, value]) => Boolean(value))
+        .map(([key, value]) => (
+          <Row key={key}>
+            <Column>
+              <strong>
+                {isKey(key, i18n, "common") ? t(`common:${key}`) : key}
+              </strong>
+              : {value}
+            </Column>
+          </Row>
+        ))}
     </Layout>
   );
 };

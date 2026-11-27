@@ -197,50 +197,62 @@ export const I18nProvider = ({
   ns?: Namespace;
   resources?: Resource;
 }) => {
-  const [i18nClient, setI18nClient] = useState<i18n | null>(() => {
-    if (client) {
-      return client;
-    }
+  const [state, setState] = useState<{
+    locale?: string;
+    client: i18n | null;
+  }>(() => ({
+    locale,
+    client: resources
+      ? createI18nClientFromResources({
+          locale,
+          defaultLocale,
+          ns,
+          resources,
+        })
+      : client,
+  }));
 
-    if (!resources) {
-      return null;
-    }
+  const i18nClient = state.client;
+  let activeClient = i18nClient;
 
-    client = createI18nClientFromResources({
+  if (resources && (!activeClient || state.locale !== locale)) {
+    activeClient = createI18nClientFromResources({
       locale,
       defaultLocale,
       ns,
       resources,
     });
-    z.config(getValidationLocale(client.language)());
-    return client;
-  });
+    setState({ locale, client: activeClient });
+  }
 
   useEffect(() => {
-    if (i18nClient) {
+    if (resources || i18nClient) {
       return;
     }
 
     void (async () => {
-      setI18nClient(await getI18n({ locale, defaultLocale, ns }));
+      const instance = await getI18n({ locale, defaultLocale, ns });
+      setState({ locale, client: instance });
     })();
-  }, [i18nClient, locale, defaultLocale, ns]);
+  }, [resources, i18nClient, locale, defaultLocale, ns]);
 
   useEffect(() => {
-    if (i18nClient) {
-      void i18nClient.changeLanguage(locale);
-      z.config(getValidationLocale(locale)());
+    if (resources || !i18nClient) {
+      return;
     }
-  }, [locale, i18nClient]);
 
-  if (!i18nClient) {
+    void i18nClient.changeLanguage(locale);
+    z.config(getValidationLocale(locale)());
+  }, [resources, locale, i18nClient]);
+
+  if (!activeClient) {
     return null;
   }
 
-  z.config(getValidationLocale(i18nClient.language)());
+  z.config(getValidationLocale(activeClient.language)());
   dayjs.locale(locale);
 
-  return <I18nextProvider i18n={i18nClient}>{children}</I18nextProvider>;
+  return <I18nextProvider i18n={activeClient}>{children}</I18nextProvider>;
 };
 
 export type { ParseKeys as TranslationKey } from "i18next";

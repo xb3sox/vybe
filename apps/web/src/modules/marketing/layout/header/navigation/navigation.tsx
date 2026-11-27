@@ -75,7 +75,7 @@ export const Item = ({
           })}
           className={cn("group", props.className)}
         >
-          <div className="flex items-center gap-3 p-1 py-0.5 lg:py-1">
+          <div className="flex items-start gap-3 p-1 py-0.5 lg:py-1">
             <div className="bg-background flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors">
               <Icon className="text-muted-foreground group-hover:text-foreground size-5 shrink-0" />
             </div>
@@ -86,7 +86,7 @@ export const Item = ({
                   <Icons.ArrowUpRight className="-mt-1 ml-0.5 inline size-2.5" />
                 )}
               </span>
-              <p className="text-muted-foreground truncate text-sm leading-snug">
+              <p className="text-muted-foreground text-sm leading-snug text-pretty">
                 {t(description)}
               </p>
             </div>

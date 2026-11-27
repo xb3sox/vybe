@@ -9,8 +9,8 @@ import { getTranslation } from "~/lib/i18n";
 import env from "../../../../../env.config";
 import { contactFormSchema } from "../utils/schema";
 
-export const sendContactForm = async (data: unknown) => {
-  const { t } = await getTranslation({ ns: "common" });
+export const sendContactForm = async (data: unknown, locale: string) => {
+  const { t } = await getTranslation({ locale, ns: "common" });
 
   const parsed = contactFormSchema.safeParse(data);
   if (!parsed.success) {
