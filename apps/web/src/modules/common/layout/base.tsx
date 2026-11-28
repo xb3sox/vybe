@@ -1,6 +1,6 @@
 import { Geist_Mono, Geist, Source_Serif_4 } from "next/font/google";
 
-import { cn } from "@workspace/ui";
+import { cn, ThemeFont, THEME_RADIUS_VALUES } from "@workspace/ui";
 
 import { appConfig } from "~/config/app";
 
@@ -42,6 +42,11 @@ export const BaseLayout = ({ children, locale }: BaseLayoutProps) => {
         suppressHydrationWarning
         className="bg-background text-foreground flex min-h-screen flex-col font-sans antialiased"
       >
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var c=JSON.parse(localStorage.getItem("theme-config")).state.config;var d=document.documentElement;if(c.color)d.dataset.theme=c.color;var r=${JSON.stringify(THEME_RADIUS_VALUES)}[c.radius];if(r)d.style.setProperty("--radius",r);if(c.font&&c.font!=="${ThemeFont.SANS}")d.style.setProperty("--font-sans","var(--font-"+c.font+")")}catch(e){}})()`,
+          }}
+        />
         {children}
       </body>
     </html>
