@@ -46,6 +46,7 @@ export const strategy = {
     posthog.init(env.NEXT_PUBLIC_POSTHOG_KEY, {
       api_host: env.NEXT_PUBLIC_POSTHOG_HOST,
       capture_exceptions: exceptionAutocapture,
+      external_scripts_inject_target: "head",
     });
   },
   onRouterTransitionStart: () => {

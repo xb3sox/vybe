@@ -55,6 +55,7 @@ export default defineEnv({
    */
   env: {
     ...process.env,
+    NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_PRODUCT_NAME: process.env.NEXT_PUBLIC_PRODUCT_NAME,
     NEXT_PUBLIC_URL: process.env.NEXT_PUBLIC_URL,
     NEXT_PUBLIC_DEFAULT_LOCALE: process.env.NEXT_PUBLIC_DEFAULT_LOCALE,
