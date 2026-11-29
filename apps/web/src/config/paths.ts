@@ -23,7 +23,8 @@ const pathsConfig = {
     index: (slotId: string, guests: number) =>
       `/checkout?slot=${encodeURIComponent(slotId)}&guests=${guests}`,
     pay: (ref: string) => `/checkout/pay?ref=${encodeURIComponent(ref)}`,
-    return: (bookingId: string) => `/checkout/return?booking=${bookingId}`,
+    return: (bookingId: string, isAmend = false) =>
+      `/checkout/return?booking=${bookingId}${isAmend ? "&kind=amend" : ""}`,
   },
   messages: "/messages",
   wishlist: "/wishlist",

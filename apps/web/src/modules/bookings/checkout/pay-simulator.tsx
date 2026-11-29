@@ -24,12 +24,14 @@ type Method = (typeof METHODS)[number];
 export const PaySimulator = ({
   providerRef,
   bookingId,
+  isAmend,
   amountHalalas,
   currency,
   locale,
 }: {
   providerRef: string;
   bookingId: string;
+  isAmend: boolean;
   amountHalalas: number;
   currency: string;
   locale: string;
@@ -39,7 +41,8 @@ export const PaySimulator = ({
   const [method, setMethod] = useState<Method>("mada");
   const settle = useMutation({
     ...bookingsMutations.fakeSettle,
-    onSuccess: () => router.push(pathsConfig.checkout.return(bookingId)),
+    onSuccess: () =>
+      router.push(pathsConfig.checkout.return(bookingId, isAmend)),
   });
   const amount = formatMoney(amountHalalas, { locale, currency });
 

@@ -148,7 +148,7 @@ export const TripDetail = async ({
             >
               {[experience.district, experience.city]
                 .filter(Boolean)
-                .join("، ")}
+                .join(isAr ? "، " : ", ")}
               {meetingPoint && (
                 <span className="type-small text-muted-foreground block">
                   {t("trip.meetingPoint")}: {meetingPoint}

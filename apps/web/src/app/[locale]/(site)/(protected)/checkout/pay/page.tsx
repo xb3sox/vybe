@@ -61,6 +61,7 @@ export default async function PaySimulatorPage(props: {
           <PaySimulator
             providerRef={providerRef}
             bookingId={payment.bookingId}
+            isAmend={payment.isAmend}
             amountHalalas={payment.amountHalalas}
             currency={payment.currency}
             locale={locale}
