@@ -4,15 +4,13 @@
   "tasks": {
     "db:generate": {
       "interactive": true,
-      "cache": false,
-      "dependsOn": ["@workspace/auth#db:generate"]
+      "cache": false
     },
     "db:migrate": {
       "cache": false
     },
     "db:seed": {
-      "cache": false,
-      "dependsOn": ["@workspace/auth#db:seed"]
+      "cache": false
     },
     "db:setup": {}
   }
