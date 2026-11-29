@@ -75,3 +75,30 @@ export const extractOtp = (html: string) => {
   const match = html.match(/\b(\d{6})\b/);
   return match?.[1] ?? null;
 };
+
+/** Polls Mailpit until the newest message to `email` yields a result from `pick`. */
+const pollMail = async <T>(
+  email: string,
+  pick: (html: string) => T | null,
+  timeoutMs = 20_000,
+) => {
+  const deadline = Date.now() + timeoutMs;
+
+  while (Date.now() < deadline) {
+    const html = await waitForEmailHtml(email);
+    const value = html ? pick(html) : null;
+    if (value) return value;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+
+  throw new Error(`No matching email for ${email} within ${timeoutMs}ms`);
+};
+
+export const extractVerificationLink = (html: string) => {
+  const match = html.match(/href="([^"]*\/api\/auth\/verify-email[^"]*)"/);
+  return match?.[1] ? match[1].replaceAll("&amp;", "&") : null;
+};
+
+/** The e-mail confirmation link Vybe sent to a new account (read from Mailpit). */
+export const waitForVerificationLink = (email: string) =>
+  pollMail(email, extractVerificationLink);

@@ -25,8 +25,10 @@ export class LoginPage {
     ).toBeVisible();
   }
 
+  /** Tabs exist only while several sign-in methods are on; with password alone there is nothing to pick. */
   async selectTab(tab: keyof typeof LOGIN_TABS) {
-    await this.page.getByRole("tab", { name: LOGIN_TABS[tab] }).click();
+    const control = this.page.getByRole("tab", { name: LOGIN_TABS[tab] });
+    if ((await control.count()) > 0) await control.click();
   }
 
   async signIn(email: string, password: string) {
