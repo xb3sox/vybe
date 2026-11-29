@@ -15,6 +15,7 @@ import {
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { authClient } from "~/lib/auth/client";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 import {
@@ -34,8 +35,13 @@ export const NotificationBell = () => {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
 
-  const unread = useQuery(unreadCountQuery);
-  const recent = useQuery({ ...recentQuery, enabled: open });
+  const { data: session } = authClient.useSession();
+  const userId = session?.user.id ?? "";
+  const unread = useQuery({ ...unreadCountQuery(userId), enabled: !!userId });
+  const recent = useQuery({
+    ...recentQuery(userId),
+    enabled: open && !!userId,
+  });
   const count = unread.data?.count ?? 0;
 
   const markAll = useMutation({

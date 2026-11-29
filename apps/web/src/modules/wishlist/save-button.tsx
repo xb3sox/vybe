@@ -36,16 +36,21 @@ export const SaveButton = ({
   const { data: session, isPending } = authClient.useSession();
   const isSignedIn = Boolean(session?.user);
 
-  const { data } = useQuery({ ...wishlistIdsQuery, enabled: isSignedIn });
+  const userId = session?.user.id ?? "";
+  const idsKey = wishlistIdsKey(userId);
+  const { data } = useQuery({
+    ...wishlistIdsQuery(userId),
+    enabled: isSignedIn,
+  });
   const isSaved = data?.ids.includes(experienceId) ?? false;
 
   const toggle = useMutation({
     ...wishlistMutations.set,
     onMutate: async ({ saved }) => {
-      await queryClient.cancelQueries({ queryKey: wishlistIdsKey });
-      const previous = queryClient.getQueryData<Ids>(wishlistIdsKey);
+      await queryClient.cancelQueries({ queryKey: idsKey });
+      const previous = queryClient.getQueryData<Ids>(idsKey);
 
-      queryClient.setQueryData<Ids>(wishlistIdsKey, (current) => {
+      queryClient.setQueryData<Ids>(idsKey, (current) => {
         const others = (current?.ids ?? []).filter((id) => id !== experienceId);
 
         return { ids: saved ? [...others, experienceId] : others };
@@ -54,10 +59,10 @@ export const SaveButton = ({
       return { previous };
     },
     onError: (_error, _input, context) => {
-      queryClient.setQueryData(wishlistIdsKey, context?.previous);
+      queryClient.setQueryData(idsKey, context?.previous);
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: wishlistIdsKey });
+      await queryClient.invalidateQueries({ queryKey: idsKey });
       /* On the wishlist page itself an unsaved card should leave the grid. */
       if (pathname.endsWith(pathsConfig.wishlist)) router.refresh();
     },

@@ -36,7 +36,7 @@
     "unreplied": "Waiting for a reply",
     "waiting": "Reviews waiting for a reply: {{count}}",
     "on": "On {{title}}",
-    "guest": "Guest",
+    "guest": "Vybe guest",
     "empty": {
       "title": "No reviews yet",
       "body": "Reviews appear here after guests complete an experience."

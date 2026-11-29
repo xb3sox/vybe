@@ -19,7 +19,8 @@
     "next": "الصفحة التالية",
     "current": "الصفحة {{page}} من {{total}}",
     "avatar": "صورة {{name}}",
-    "metaDescription": "{{name}} على Vybe."
+    "metaDescription": "{{name}} على Vybe.",
+    "anonymous": "ضيف Vybe"
   },
   "edit": {
     "title": "الملف العام",

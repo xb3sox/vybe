@@ -1,5 +1,5 @@
-import { and, count, eq, sql } from "@workspace/db";
-import { experience, review } from "@workspace/db/schema";
+import { and, asc, count, eq, sql } from "@workspace/db";
+import { experience, review, user } from "@workspace/db/schema";
 
 import type { Tx } from "../notifications/notify";
 
@@ -15,6 +15,9 @@ export const lockExperience = async (tx: Tx, experienceId: string) => {
     .for("update");
 };
 
+/** Reviews by a suspended account are not public: rows, counts and ratings all skip them. */
+export const authorIsActive = sql`${user.banned} IS NOT TRUE`;
+
 /** Rating aggregate over VISIBLE reviews only. Call with the listing row locked. */
 export const refreshRating = async (tx: Tx, experienceId: string) => {
   const [stats] = await tx
@@ -23,8 +26,13 @@ export const refreshRating = async (tx: Tx, experienceId: string) => {
       total: count(),
     })
     .from(review)
+    .innerJoin(user, eq(user.id, review.authorId))
     .where(
-      and(eq(review.experienceId, experienceId), eq(review.hidden, false)),
+      and(
+        eq(review.experienceId, experienceId),
+        eq(review.hidden, false),
+        authorIsActive,
+      ),
     );
 
   await tx
@@ -34,4 +42,21 @@ export const refreshRating = async (tx: Tx, experienceId: string) => {
       reviewCount: stats?.total ?? 0,
     })
     .where(eq(experience.id, experienceId));
+};
+
+/**
+ * An author was suspended or restored: refresh every listing they reviewed. Listings are
+ * locked one at a time in id order (the listing-first lock order, deadlock-free).
+ */
+export const refreshAuthorRatings = async (tx: Tx, authorId: string) => {
+  const rows = await tx
+    .selectDistinct({ id: review.experienceId })
+    .from(review)
+    .where(eq(review.authorId, authorId))
+    .orderBy(asc(review.experienceId));
+
+  for (const { id } of rows) {
+    await lockExperience(tx, id);
+    await refreshRating(tx, id);
+  }
 };

@@ -60,7 +60,15 @@ const findOwner = async (
     const [row] = await tx
       .select({ ownerId: review.authorId })
       .from(review)
-      .where(and(eq(review.id, targetId), eq(review.hidden, false)));
+      .innerJoin(experience, eq(experience.id, review.experienceId))
+      .where(
+        and(
+          eq(review.id, targetId),
+          eq(review.hidden, false),
+          eq(experience.status, ExperienceStatus.APPROVED),
+          eq(experience.suspendedByAdmin, false),
+        ),
+      );
     return row;
   }
 

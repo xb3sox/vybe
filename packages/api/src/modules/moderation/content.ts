@@ -14,6 +14,7 @@ import {
   ReportTargetType,
 } from "@workspace/shared/constants";
 
+import { refreshRating } from "../reviews/aggregate";
 import { conflict, notFound, notifyUser, writeAudit } from "./audit";
 import { ContentKind } from "./schemas";
 
@@ -123,27 +124,6 @@ export const getContent = async ({
     page,
     perPage,
   };
-};
-
-/** Aggregates on the listing must ignore hidden reviews. */
-const refreshRating = async (tx: Tx, experienceId: string) => {
-  const [stats] = await tx
-    .select({
-      average: sql<number>`coalesce(avg(${review.rating}), 0)::real`,
-      total: count(),
-    })
-    .from(review)
-    .where(
-      and(eq(review.experienceId, experienceId), eq(review.hidden, false)),
-    );
-
-  await tx
-    .update(experience)
-    .set({
-      ratingAverage: stats?.average ?? 0,
-      reviewCount: stats?.total ?? 0,
-    })
-    .where(eq(experience.id, experienceId));
 };
 
 export interface HiddenChange {

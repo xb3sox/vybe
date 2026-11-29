@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { memo } from "react";
 import { Controller, useForm } from "react-hook-form";
 
-import { generateName, magicLinkLoginSchema } from "@workspace/auth";
+import { magicLinkLoginSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
 import { Button } from "@workspace/ui-web/button";
 import { Field, FieldLabel, FieldError } from "@workspace/ui-web/field";
@@ -27,6 +27,7 @@ interface MagicLinkLoginFormProps {
 export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(
   ({ redirectTo = pathsConfig.index, email }) => {
     const { t } = useTranslation(["common", "auth"]);
+    const { t: tProfile } = useTranslation("profile");
 
     const form = useForm({
       resolver: standardSchemaResolver(magicLinkLoginSchema),
@@ -64,7 +65,8 @@ export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(
               form.handleSubmit((data) =>
                 signIn.mutateAsync({
                   email: data.email,
-                  name: generateName(data.email),
+                  /* Never the email: the name is public. A neutral one until they pick their own. */
+                  name: tProfile("public.anonymous"),
                   callbackURL: redirectTo,
                   errorCallbackURL: pathsConfig.auth.error,
                 }),

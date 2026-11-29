@@ -163,10 +163,18 @@ export const setupEngagement = async (suffix: string) => {
     experienceId: string;
     status?: "COMPLETED" | "CONFIRMED" | "CANCELLED";
     completedDaysAgo?: number;
+    /** Session still running: it ends this many ms from now. */
+    endsInMs?: number;
   }) => {
     const slotId = `slot_${unique()}`;
     /* A distinct start per slot: (experience, start) is unique. */
-    const startsAt = new Date(Date.now() - 3 * DAY - (counter += 1) * 60_000);
+    const startsAt = new Date(
+      input.endsInMs === undefined
+        ? Date.now() -
+            Math.max(3, (input.completedDaysAgo ?? 0) + 1) * DAY -
+            (counter += 1) * 60_000
+        : Date.now() + input.endsInMs - 2 * HOUR - (counter += 1) * 1000,
+    );
     await db.insert(schema.availabilitySlot).values({
       id: slotId,
       experienceId: input.experienceId,

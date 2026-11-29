@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { UserRole } from "@workspace/auth";
@@ -26,10 +26,13 @@ import type { User } from "@workspace/auth";
 export const UserMenu = ({ user }: { user: User }) => {
   const { t } = useTranslation("shell");
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const signOut = useMutation({
     ...auth.mutations.signOut,
     onSuccess: () => {
+      /* Private data (notifications, wishlist hearts) must not outlive the session. */
+      queryClient.clear();
       router.replace(pathsConfig.index);
       router.refresh();
     },

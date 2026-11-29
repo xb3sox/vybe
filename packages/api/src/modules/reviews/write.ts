@@ -11,8 +11,12 @@ import { REVIEW_EDIT_WINDOW_HOURS, REVIEW_WINDOW_DAYS } from "./schema";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 
-export const reviewDeadline = (reference: Date) =>
-  new Date(reference.getTime() + REVIEW_WINDOW_DAYS * DAY_MS);
+/** The window starts at the later of the session end and the completion stamp. */
+export const reviewDeadline = (completedAt: Date | null, endsAt: Date) =>
+  new Date(
+    Math.max(completedAt?.getTime() ?? 0, endsAt.getTime()) +
+      REVIEW_WINDOW_DAYS * DAY_MS,
+  );
 
 export const editDeadline = (createdAt: Date) =>
   new Date(createdAt.getTime() + REVIEW_EDIT_WINDOW_HOURS * HOUR_MS);
@@ -54,10 +58,11 @@ export const createReview = ({
       .where(eq(booking.id, bookingId));
 
     if (!row || row.guestId !== userId) throw reviewError("notFound");
-    if (row.status !== BookingStatus.COMPLETED) {
+    /* A host can mark a session complete when it starts: no review until it has ended. */
+    if (row.status !== BookingStatus.COMPLETED || now < row.endsAt) {
       throw reviewError("notCompleted");
     }
-    if (now > reviewDeadline(row.completedAt ?? row.endsAt)) {
+    if (now > reviewDeadline(row.completedAt, row.endsAt)) {
       throw reviewError("windowClosed");
     }
 

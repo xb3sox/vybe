@@ -27,10 +27,11 @@ export const generateMetadata = async (
 
   if (!profile) return { robots: { index: false, follow: false } };
 
+  const name = profile.name || t("public.anonymous");
+
   return {
-    title: profile.name,
-    description:
-      profile.bio ?? t("public.metaDescription", { name: profile.name }),
+    title: name,
+    description: profile.bio ?? t("public.metaDescription", { name }),
     /* Profiles are for people we are dealing with, not for search engines. */
     robots: { index: false, follow: true },
   };

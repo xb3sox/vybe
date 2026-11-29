@@ -344,3 +344,48 @@ describe("public profile", () => {
     ).toBeNull();
   });
 });
+
+describe("report targets and names", () => {
+  it("does not accept a review on a listing that was taken down", async () => {
+    const reporter = await ctx.signIn();
+    const author = await ctx.signIn();
+    const listing = await ctx.createListing(host.id);
+    const booking = await ctx.createBooking({
+      guestId: author.id,
+      hostId: host.id,
+      experienceId: listing.experienceId,
+    });
+    const [row] = await ctx.db
+      .insert(ctx.schema.review)
+      .values({
+        bookingId: booking.id,
+        experienceId: listing.experienceId,
+        authorId: author.id,
+        rating: 2,
+        comment: "Not great, honestly speaking.",
+      })
+      .returning();
+    await ctx.db
+      .update(ctx.schema.experience)
+      .set({ suspendedByAdmin: true })
+      .where(ctx.orm.eq(ctx.schema.experience.id, listing.experienceId));
+
+    expect((await report(reporter, "REVIEW", row?.id ?? "")).status).toBe(404);
+  });
+
+  it("shows no name for an account named after its email", async () => {
+    const user = await ctx.signIn();
+    const row = await ctx.db.query.user.findFirst({
+      where: (u, { eq }) => eq(u.id, user.id),
+    });
+    await ctx.db
+      .update(ctx.schema.user)
+      .set({ name: row?.email.split("@")[0] ?? "" })
+      .where(ctx.orm.eq(ctx.schema.user.id, user.id));
+
+    const payload = await json<{ name: string }>(
+      await ctx.call(`/profile/${user.id}`, null),
+    );
+    expect(payload.name).toBe("");
+  });
+});

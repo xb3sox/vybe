@@ -19,7 +19,8 @@
     "next": "Next page",
     "current": "Page {{page}} of {{total}}",
     "avatar": "Photo of {{name}}",
-    "metaDescription": "{{name}} on Vybe."
+    "metaDescription": "{{name}} on Vybe.",
+    "anonymous": "Vybe guest"
   },
   "edit": {
     "title": "Public profile",

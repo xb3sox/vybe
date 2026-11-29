@@ -6,14 +6,15 @@ import { api } from "~/lib/api/client";
 
 const KEY = "wishlist";
 
-export const wishlistIdsKey = [KEY, "ids"] as const;
+export const wishlistIdsKey = (userId: string) => [KEY, userId, "ids"] as const;
 
 /** Ids of the signed-in user's saved listings; every heart on the page reads this one query. */
-export const wishlistIdsQuery = queryOptions({
-  queryKey: wishlistIdsKey,
-  queryFn: () => handle(api.wishlist.ids.$get)(),
-  staleTime: 60_000,
-});
+export const wishlistIdsQuery = (userId: string) =>
+  queryOptions({
+    queryKey: wishlistIdsKey(userId),
+    queryFn: () => handle(api.wishlist.ids.$get)(),
+    staleTime: 60_000,
+  });
 
 export const wishlistMutations = {
   set: mutationOptions({

@@ -377,3 +377,91 @@ describe("editing", () => {
     expect((await body(hidden)).code).toBe("reviews:error.hidden");
   });
 });
+
+describe("session timing and suspended authors", () => {
+  it("refuses a review while the session is still running", async () => {
+    const host = await ctx.signIn({ role: "HOST" });
+    const guest = await ctx.signIn();
+    const listing = await ctx.createListing(host.id);
+    const running = await ctx.createBooking({
+      guestId: guest.id,
+      hostId: host.id,
+      experienceId: listing.experienceId,
+      endsInMs: 60 * 60 * 1000,
+    });
+
+    const response = await review(guest, running.id);
+    expect(response.status).toBe(409);
+    expect((await body(response)).code).toBe("reviews:error.notCompleted");
+    const state = (await (
+      await ctx.call(`/reviews/booking/${running.id}`, guest)
+    ).json()) as { state: string };
+    expect(state.state).toBe("NOT_COMPLETED");
+  });
+
+  it("hides a suspended author's review everywhere and restores it", async () => {
+    const { host, guest, listing, booking } = await ctx.completedTrip();
+    const other = await ctx.signIn();
+    const otherBooking = await ctx.createBooking({
+      guestId: other.id,
+      hostId: host.id,
+      experienceId: listing.experienceId,
+    });
+    await review(guest, booking.id, 1);
+    await review(other, otherBooking.id, 5);
+    expect((await ctx.listingOf(listing.experienceId)).reviewCount).toBe(2);
+
+    const { suspendNonAdmin } = await import("../modules/moderation/suspend");
+    await ctx.db.transaction((tx) =>
+      suspendNonAdmin(tx, { userId: guest.id, reason: "abuse" }),
+    );
+
+    const after = await ctx.listingOf(listing.experienceId);
+    expect(after.reviewCount).toBe(1);
+    expect(after.ratingAverage).toBe(5);
+    const feed = (await (
+      await ctx.call(`/experiences/${listing.slug}/reviews`, null)
+    ).json()) as { items: unknown[]; total: number };
+    expect(feed.total).toBe(1);
+    const profile = (await (
+      await ctx.call(`/profile/${host.id}`, null)
+    ).json()) as {
+      rating: { count: number };
+      reviews: { total: number };
+    };
+    expect(profile.rating.count).toBe(1);
+    expect(profile.reviews.total).toBe(1);
+
+    const { unbanUser } = await import("../modules/admin/users/mutations");
+    await unbanUser({
+      userId: guest.id,
+      actor: { id: "admin_test", name: "A" },
+    });
+    await expectConsistent(listing.experienceId);
+    expect((await ctx.listingOf(listing.experienceId)).reviewCount).toBe(2);
+  });
+
+  it("never shows an email-derived name as a byline", async () => {
+    const { host, listing, booking } = await ctx.completedTrip();
+    const guest = await ctx.signIn({ name: "placeholder" });
+    const row = await ctx.db.query.user.findFirst({
+      where: (u, { eq }) => eq(u.id, guest.id),
+    });
+    await ctx.db
+      .update(ctx.schema.user)
+      .set({ name: row?.email.split("@")[0] ?? "" })
+      .where(ctx.orm.eq(ctx.schema.user.id, guest.id));
+    const mine = await ctx.createBooking({
+      guestId: guest.id,
+      hostId: host.id,
+      experienceId: listing.experienceId,
+    });
+    await review(guest, mine.id, 4);
+    void booking;
+
+    const feed = (await (
+      await ctx.call(`/experiences/${listing.slug}/reviews`, null)
+    ).json()) as { items: { author: { name: string } }[] };
+    expect(feed.items.map((item) => item.author.name)).toEqual([""]);
+  });
+});

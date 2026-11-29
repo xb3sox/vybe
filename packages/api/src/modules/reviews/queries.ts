@@ -3,6 +3,7 @@ import { booking, experience, review, user } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { BookingStatus } from "@workspace/shared/constants";
 
+import { publicName } from "../../lib/public-name";
 import { reviewError } from "./errors";
 import { ReviewState } from "./schema";
 import { editDeadline, reviewDeadline } from "./write";
@@ -52,7 +53,7 @@ export const getReviewState = async (
     return { state: ReviewState.REVIEWED, reviewableUntil: null, review: own };
   }
 
-  if (row.status !== BookingStatus.COMPLETED) {
+  if (row.status !== BookingStatus.COMPLETED || now < row.endsAt) {
     return {
       state: ReviewState.NOT_COMPLETED,
       reviewableUntil: null,
@@ -60,7 +61,7 @@ export const getReviewState = async (
     };
   }
 
-  const until = reviewDeadline(row.completedAt ?? row.endsAt);
+  const until = reviewDeadline(row.completedAt, row.endsAt);
 
   return {
     state: now > until ? ReviewState.WINDOW_CLOSED : ReviewState.ELIGIBLE,
@@ -91,6 +92,7 @@ export const listHostReviews = async (
         hostReply: review.hostReply,
         hostRepliedAt: review.hostRepliedAt,
         authorName: user.name,
+        authorEmail: user.email,
         authorDeletedAt: user.deletedAt,
         experienceId: experience.id,
         slug: experience.slug,
@@ -122,7 +124,9 @@ export const listHostReviews = async (
       rating: row.rating,
       comment: row.comment,
       createdAt: row.createdAt.toISOString(),
-      authorName: row.authorDeletedAt ? "" : firstName(row.authorName),
+      authorName: row.authorDeletedAt
+        ? ""
+        : firstName(publicName(row.authorName, row.authorEmail)),
       experience: {
         id: row.experienceId,
         slug: row.slug,

@@ -4,7 +4,9 @@ import { db } from "@workspace/db/server";
 import { HttpStatusCode, UserRole } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
 
+import { publicName } from "../../lib/public-name";
 import { isPublic, pick, selectCards, toCard } from "../experiences/queries";
+import { authorIsActive } from "../reviews/aggregate";
 import { PROFILE_LISTINGS_LIMIT, PROFILE_REVIEWS_PAGE_SIZE } from "./schema";
 
 import type { OwnProfileDto, PublicProfileDto } from "./schema";
@@ -28,6 +30,7 @@ export const getPublicProfile = async (
     .select({
       id: user.id,
       name: user.name,
+      email: user.email,
       image: user.image,
       bio: user.bio,
       role: user.role,
@@ -44,6 +47,7 @@ export const getPublicProfile = async (
     eq(experience.hostId, id),
     isPublic,
     eq(review.hidden, false),
+    authorIsActive,
   );
 
   const [listings, listingTotals, stats, reviews, reviewTotals] =
@@ -63,6 +67,7 @@ export const getPublicProfile = async (
         })
         .from(review)
         .innerJoin(experience, eq(experience.id, review.experienceId))
+        .innerJoin(user, eq(user.id, review.authorId))
         .where(received),
       db
         .select({
@@ -78,6 +83,7 @@ export const getPublicProfile = async (
         })
         .from(review)
         .innerJoin(experience, eq(experience.id, review.experienceId))
+        .innerJoin(user, eq(user.id, review.authorId))
         .where(received)
         .orderBy(desc(review.createdAt), desc(review.id))
         .limit(PROFILE_REVIEWS_PAGE_SIZE)
@@ -86,6 +92,7 @@ export const getPublicProfile = async (
         .select({ value: count() })
         .from(review)
         .innerJoin(experience, eq(experience.id, review.experienceId))
+        .innerJoin(user, eq(user.id, review.authorId))
         .where(received),
     ]);
 
@@ -93,7 +100,7 @@ export const getPublicProfile = async (
 
   return {
     id: row.id,
-    name: row.name,
+    name: publicName(row.name, row.email),
     image: row.image,
     bio: row.bio?.trim() || null,
     memberSince: row.createdAt.toISOString(),
@@ -144,6 +151,7 @@ const authorNames = async (ids: string[]) => {
     .select({
       id: user.id,
       name: user.name,
+      email: user.email,
       image: user.image,
       deletedAt: user.deletedAt,
     })
@@ -153,7 +161,11 @@ const authorNames = async (ids: string[]) => {
   return new Map(
     rows.map((row) => [
       row.id,
-      { name: row.name, image: row.image, deleted: row.deletedAt !== null },
+      {
+        name: publicName(row.name, row.email),
+        image: row.image,
+        deleted: row.deletedAt !== null,
+      },
     ]),
   );
 };

@@ -39,6 +39,8 @@ export const ProfileView = async ({
     getUi(locale),
   ]);
   const isOwner = viewerId === profile.id;
+  /* Never an email-derived name: the API sends "" for those. */
+  const name = profile.name || t("public.anonymous");
   const { reviews } = profile;
   const totalPages = Math.max(1, Math.ceil(reviews.total / reviews.pageSize));
   const base = pathsConfig.profile(profile.id);
@@ -48,13 +50,13 @@ export const ProfileView = async ({
       <header className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-center gap-4 sm:gap-6">
           <ProfileAvatar
-            name={profile.name}
+            name={name}
             image={profile.image}
-            alt={t("public.avatar", { name: profile.name })}
+            alt={t("public.avatar", { name })}
           />
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="type-h1 text-foreground text-balance">
-              <bdi>{profile.name}</bdi>
+              <bdi>{name}</bdi>
             </h1>
             <p className="type-small text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
               {profile.isHost && (
@@ -119,7 +121,7 @@ export const ProfileView = async ({
           <SectionHeading
             as="h2"
             headingId="listings"
-            title={t("public.listings", { name: profile.name })}
+            title={t("public.listings", { name })}
           />
           {profile.listings.length === 0 ? (
             <p className="type-body text-muted-foreground">
@@ -170,7 +172,7 @@ export const ProfileView = async ({
                 <li key={review.id}>
                   <article className="flex flex-col gap-2">
                     <p className="type-body text-foreground flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
-                      <bdi>{review.author.name || t("public.guest")}</bdi>
+                      <bdi>{review.author.name || t("public.anonymous")}</bdi>
                       <RatingStars
                         ui={ui}
                         rating={review.rating}
