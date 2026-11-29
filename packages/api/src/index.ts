@@ -11,11 +11,22 @@ import { matchesPattern } from "@workspace/shared/utils";
 
 import { localize, delay } from "./middleware";
 import { adminRouter } from "./modules/admin/router";
-import { aiRouter } from "./modules/ai/router";
 import { authRouter } from "./modules/auth/router";
-import { billingRouter } from "./modules/billing/router";
+import { bookingsRouter } from "./modules/bookings/router";
+import { communitiesRouter } from "./modules/communities/router";
+import { experiencesRouter } from "./modules/experiences/router";
+import { hostRouter } from "./modules/host/router";
+import { messagesRouter } from "./modules/messages/router";
+import { moderationRouter } from "./modules/moderation/router";
+import { notificationsRouter } from "./modules/notifications/router";
 import { organizationRouter } from "./modules/organization/router";
+import { paymentsRouter } from "./modules/payments/router";
+import { payoutsRouter } from "./modules/payouts/router";
+import { profileRouter } from "./modules/profile/router";
+import { reviewsRouter } from "./modules/reviews/router";
+import { uploadsRouter } from "./modules/uploads/router";
 import { userRouter } from "./modules/user/router";
+import { wishlistRouter } from "./modules/wishlist/router";
 import { monitor } from "./monitor";
 import { onError } from "./utils/on-error";
 
@@ -49,11 +60,23 @@ const appRouter = new Hono()
   .use(monitor.middleware)
   .route("/status", monitor.routes)
   .route("/admin", adminRouter)
-  .route("/ai", aiRouter)
   .route("/auth", authRouter)
-  .route("/billing", billingRouter)
   .route("/organizations", organizationRouter)
   .route("/user", userRouter)
+  /* Vybe feature modules — one router per feature, registered once here. */
+  .route("/experiences", experiencesRouter)
+  .route("/bookings", bookingsRouter)
+  .route("/payments", paymentsRouter)
+  .route("/reviews", reviewsRouter)
+  .route("/wishlist", wishlistRouter)
+  .route("/communities", communitiesRouter)
+  .route("/messages", messagesRouter)
+  .route("/notifications", notificationsRouter)
+  .route("/profile", profileRouter)
+  .route("/host", hostRouter)
+  .route("/payouts", payoutsRouter)
+  .route("/uploads", uploadsRouter)
+  .route("/moderation", moderationRouter)
   .onError(onError);
 
 type AppRouter = typeof appRouter;
