@@ -1,30 +1,492 @@
 {
   "index": {
     "title": "Host dashboard",
-    "description": "Today's bookings and what needs your attention."
+    "description": "Today's sessions and what needs you."
   },
-  "listings": {
-    "title": "Your listings",
-    "description": "Create and manage your experiences."
+  "becomeAHost": {
+    "title": "Become a host",
+    "description": "Share what you do well with small groups, and get paid in SAR."
   },
   "newListing": {
     "title": "New listing",
     "description": "Describe your experience in Arabic and English."
   },
+  "listings": {
+    "title": "Your listings",
+    "description": "Create, edit and schedule your experiences.",
+    "new": "New listing",
+    "edit": "Edit",
+    "continue": "Continue",
+    "view": "View page",
+    "addSessions": "Add sessions",
+    "pause": "Pause",
+    "resume": "Resume",
+    "delete": "Delete draft",
+    "deleteConfirm": "Delete this draft and its photos? This cannot be undone.",
+    "deleted": "Draft deleted.",
+    "paused": "Listing paused. Guests cannot book it now.",
+    "resumed": "Listing is live again.",
+    "sessions": "Upcoming sessions: {{count}}",
+    "draftNote": "Draft. Finish the steps, then send it for review.",
+    "pendingNote": "In review. We will notify you when it is approved.",
+    "rejectedNote": "Not approved yet. Edit it and send it again.",
+    "noSessionsNote": "Live, but guests cannot book: add a session.",
+    "empty": {
+      "title": "No listings yet",
+      "description": "Your first listing takes a few minutes. You can save it and come back."
+    }
+  },
+  "overview": {
+    "stats": "Summary",
+    "seats": "Booked: {{booked}} of {{capacity}}",
+    "availableHint": "Ready to pay out",
+    "upcomingHint": "From confirmed bookings",
+    "upcomingGuests": "Guests coming",
+    "bookingsCount": "Upcoming bookings: {{count}}",
+    "liveListings": "Live listings",
+    "listingsHint": "In review: {{pending}} · Drafts: {{draft}}",
+    "empty": {
+      "title": "Start with your first listing",
+      "description": "Add the basics, a price and a photo. We review it, then guests can book.",
+      "action": "Create a listing"
+    },
+    "actions": {
+      "title": "Needs you",
+      "complete": "Mark guests as attended. Bookings waiting: {{count}}",
+      "rejected": "\"{{title}}\" was not approved. See the note and edit it.",
+      "drafts": "Finish your drafts. Drafts: {{count}}",
+      "noSessions": "\"{{title}}\" has no upcoming sessions. Add one.",
+      "iban": "Add your IBAN to receive your earnings."
+    },
+    "today": {
+      "title": "Today",
+      "empty": "No sessions today."
+    },
+    "next": {
+      "title": "Coming up",
+      "empty": "No sessions in the next two weeks.",
+      "open": "Open calendar"
+    }
+  },
+  "wizard": {
+    "editTitle": "Edit listing",
+    "arabic": "Arabic",
+    "english": "English",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Send for review",
+    "saveAndReview": "Save and send for review",
+    "submitted": "Sent for review. We will notify you.",
+    "saved": "Saved. We review changes before guests see them.",
+    "saveFailed": "We could not save your changes. Check your connection and try again.",
+    "reviewAgain": "This listing was already sent. Your changes are saved at the last step and reviewed again before guests see them.",
+    "progress": "Step {{step}} of {{total}}: {{name}}",
+    "stepsLabel": "Steps",
+    "steps": {
+      "basics": "Basics",
+      "details": "Details",
+      "pricing": "Price and group",
+      "photos": "Photos",
+      "review": "Review"
+    },
+    "save": {
+      "idle": "Saves as you type",
+      "manual": "Saved at the last step",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "error": "Not saved"
+    },
+    "basics": {
+      "title": "Title",
+      "titleHint": "Say what it is and where. Example: Arabic coffee tasting in Diriyah.",
+      "tagline": "Short line (optional)",
+      "taglineHint": "One sentence guests see under the title.",
+      "category": "Category",
+      "city": "City"
+    },
+    "details": {
+      "description": "Description",
+      "descriptionHint": "What will guests do, step by step? Who is it good for?",
+      "district": "District (optional)",
+      "districtHint": "Shown on the listing, so guests know the area.",
+      "meetingPoint": "Exact meeting point",
+      "meetingPointHint": "Private: only guests with a confirmed booking see it.",
+      "included": "What is included (optional)",
+      "includedHint": "One item per line, the same items in both languages.",
+      "addLine": "Add item",
+      "removeLine": "Remove item {{line}}",
+      "lineLabel": "Item {{line}}",
+      "audience": "Who is it for (optional)",
+      "audienceHint": "Leave empty if everyone is welcome."
+    },
+    "pricing": {
+      "price": "Price per person",
+      "priceHint": "In whole riyals. 0 means free. Otherwise at least SAR 10.",
+      "sar": "SAR",
+      "guestPays": "Guest pays, per person",
+      "youEarn": "You earn, per person",
+      "feeNote": "The guest total includes the service fee and VAT. Your earning is the price minus Vybe's host fee.",
+      "duration": "Duration",
+      "minGuests": "Smallest group",
+      "maxGuests": "Largest group",
+      "range": "From {{min}} to {{max}}",
+      "policyTitle": "Cancellation: flexible",
+      "policyBody": "Guests get a full refund up to 24 hours before the start, and half of the price inside 24 hours. If you cancel, guests are always refunded in full."
+    },
+    "photos": {
+      "title": "Photos",
+      "hint": "Real photos of this experience. The first one is the cover. Up to {{max}}.",
+      "add": "Add photos",
+      "full": "You reached {{max}} photos",
+      "uploading": "Uploading…",
+      "cover": "Cover",
+      "makeCover": "Make cover",
+      "remove": "Remove photo {{index}}",
+      "alt": "Photo {{index}}",
+      "tooMany": "A listing can have up to {{max}} photos.",
+      "rules": "JPG, PNG or WebP, up to 5 MB each. We remove location data from every photo."
+    },
+    "review": {
+      "ready": "Everything is here. Send it for review.",
+      "missing": "Still missing",
+      "rejected": "Note from the review team",
+      "edit": "Edit",
+      "complete": "Complete",
+      "free": "Free",
+      "group": "Group size",
+      "characters": "Arabic: {{ar}} characters · English: {{en}} characters"
+    },
+    "errors": {
+      "titleAr": "Add an Arabic title (at least 4 characters).",
+      "titleEn": "Add an English title (at least 4 characters).",
+      "taglineAr": "The Arabic short line is too long.",
+      "taglineEn": "The English short line is too long.",
+      "descriptionAr": "Write the Arabic description (at least 40 characters).",
+      "descriptionEn": "Write the English description (at least 40 characters).",
+      "category": "Choose a category.",
+      "city": "Choose a city.",
+      "district": "The district is too long.",
+      "meetingPointAr": "Add the meeting point in Arabic.",
+      "meetingPointEn": "Add the meeting point in English.",
+      "durationMinutes": "Choose a duration.",
+      "minGuests": "Set the smallest group.",
+      "maxGuests": "The largest group cannot be smaller than the smallest.",
+      "priceHalalas": "Set a price of at least SAR 10, or 0 for free.",
+      "includedAr": "Check the Arabic list of included items.",
+      "includedEn": "List the same number of included items in both languages.",
+      "audience": "Choose up to 4 audience tags.",
+      "cancellationPolicy": "Choose a cancellation policy.",
+      "images": "Add at least one photo."
+    },
+    "categories": {
+      "DESERT": "Desert",
+      "HERITAGE": "Heritage",
+      "FOOD": "Food",
+      "ADVENTURE": "Adventure",
+      "NATURE": "Nature",
+      "SEA": "Sea",
+      "ARTS": "Arts",
+      "WORKSHOP": "Workshops",
+      "WELLNESS": "Wellness",
+      "SPORTS": "Sports",
+      "FAMILY": "Family"
+    },
+    "audience": {
+      "EVERYONE": "Everyone",
+      "FAMILIES": "Families",
+      "WOMEN_ONLY": "Women only",
+      "MEN_ONLY": "Men only",
+      "KIDS": "Good for children",
+      "COUPLES": "Couples",
+      "GROUPS": "Private groups"
+    }
+  },
   "calendar": {
     "title": "Calendar",
-    "description": "Manage your availability and sessions."
+    "description": "Add sessions and manage seats. Times are in the listing's local time (Riyadh).",
+    "grid": "Next four weeks",
+    "range": "{{from}} to {{to}}",
+    "previous": "Previous four weeks",
+    "next": "Next four weeks",
+    "weekend": "Weekend",
+    "weekendLegend": "Friday and Saturday (weekend)",
+    "full": "Full",
+    "cancelled": "Cancelled. {{reason}}",
+    "empty": {
+      "title": "No sessions in these weeks",
+      "description": "Add a session so guests can book. Create a listing first if you have none."
+    },
+    "add": {
+      "open": "Add sessions",
+      "title": "Add sessions",
+      "description": "One session, or the same time on the days you choose.",
+      "listing": "Listing",
+      "date": "Date",
+      "time": "Start time",
+      "timeHint": "Riyadh time",
+      "capacity": "Seats",
+      "capacityHint": "How many guests in total, up to {{max}}.",
+      "repeat": "Repeat on several days",
+      "weekdays": "On these days",
+      "until": "Until",
+      "summary": "Sessions to add: {{count}}",
+      "invalid": "Check the date, time, seats and days.",
+      "tooMany": "That is more than {{max}} sessions. Choose a closer end date.",
+      "submit": "Add",
+      "close": "Close",
+      "done": "Sessions added: {{count}}",
+      "doneSkipped": "Sessions added: {{count}}. Skipped (past or already there): {{skipped}}"
+    },
+    "capacity": {
+      "open": "Change seats",
+      "title": "Change seats",
+      "description": "Seats already taken: {{booked}}. You cannot go below that.",
+      "range": "Enter a number from {{min}} to {{max}}.",
+      "save": "Save",
+      "done": "Seats updated."
+    },
+    "cancel": {
+      "open": "Cancel session",
+      "title": "Cancel this session?",
+      "description": "Seats booked: {{booked}}. Every guest is refunded in full and notified. This cannot be undone.",
+      "descriptionEmpty": "Nobody has booked yet. The session is removed from sale. This cannot be undone.",
+      "reason": "Reason",
+      "reasonHint": "At least 5 characters. Kept for our records.",
+      "confirm": "Cancel session",
+      "keep": "Keep it",
+      "done": "Session cancelled. Bookings refunded: {{count}} ({{amount}}).",
+      "doneEmpty": "Session cancelled."
+    }
   },
   "bookings": {
     "title": "Bookings",
-    "description": "Guests booked on your experiences."
+    "description": "Guests booked on your experiences.",
+    "tabsLabel": "Filter bookings",
+    "tabs": {
+      "upcoming": "Upcoming",
+      "toComplete": "To confirm",
+      "past": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "guest": "Guest",
+    "party": "{{name}} · Guests: {{count}}",
+    "back": "All bookings",
+    "empty": {
+      "upcoming": {
+        "title": "No upcoming bookings",
+        "description": "New bookings show up here as soon as a guest pays."
+      },
+      "toComplete": {
+        "title": "Nothing to confirm",
+        "description": "After a session starts, mark your guests as attended here."
+      },
+      "past": {
+        "title": "No completed bookings yet",
+        "description": "Completed bookings and what you earned appear here."
+      },
+      "cancelled": {
+        "title": "No cancelled bookings",
+        "description": "Bookings cancelled by you or by guests appear here."
+      }
+    },
+    "detail": {
+      "title": "Booking",
+      "guest": "Guest",
+      "guests": "Party size",
+      "when": "When",
+      "code": "Booking code",
+      "privacy": "To protect guests, we show their first name only. Message them through Vybe.",
+      "money": "Your earning",
+      "price": "Price of the seats",
+      "fee": "Vybe host fee",
+      "willEarn": "You will earn",
+      "earned": "You earned",
+      "payableHint": "Becomes payable after the session, once you mark the guest as attended.",
+      "completeHint": "The session has started. Mark the guest as attended to add this to your balance.",
+      "refunded": "Cancelled. Refunded to the guest: {{amount}}.",
+      "reason": "Reason: {{reason}}"
+    },
+    "complete": {
+      "action": "Mark as attended",
+      "done": "Marked as attended. Added to your balance: {{amount}}."
+    },
+    "cancel": {
+      "open": "Cancel booking",
+      "title": "Cancel this booking?",
+      "description": "The guest is refunded in full and notified. This cannot be undone.",
+      "reason": "Reason for the guest",
+      "reasonHint": "At least 5 characters.",
+      "confirm": "Cancel booking",
+      "keep": "Keep it",
+      "done": "Booking cancelled. Refund: {{amount}}."
+    }
   },
   "earnings": {
     "title": "Earnings",
-    "description": "Your balance and payouts in SAR."
+    "description": "Your balance and payouts in SAR.",
+    "balance": "Balance",
+    "available": "Available",
+    "availableHint": "From completed bookings",
+    "reserved": "Payout in progress",
+    "reservedHint": "Requested, not sent yet",
+    "upcoming": "Upcoming",
+    "upcomingHint": "Estimate, after sessions complete",
+    "paidOut": "Paid out",
+    "paidOutHint": "Sent to your bank so far",
+    "feeNote": "Earnings are the price of the seats minus Vybe's {{percent}} host fee. A booking becomes payable once it is completed.",
+    "request": {
+      "title": "Request a payout",
+      "amount": "Amount in SAR",
+      "hint": "From {{min}} to {{max}}.",
+      "range": "Enter an amount from {{min}} to {{max}}.",
+      "submit": "Request {{amount}}",
+      "done": "Payout requested: {{amount}}. We review it and send it to your bank.",
+      "open": "You have a payout in progress. You can ask for the next one when it is done.",
+      "needIban": "Add your IBAN first, then you can request a payout.",
+      "belowMinimum": "You can request a payout once your available balance reaches {{min}}.",
+      "note": "One request at a time. Our team reviews each payout before the bank transfer."
+    },
+    "destination": {
+      "title": "Bank account",
+      "holder": "Account holder name",
+      "holderHint": "As written at your bank.",
+      "holderError": "Enter the account holder name.",
+      "iban": "Saudi IBAN",
+      "ibanHint": "Starts with SA, 24 characters.",
+      "ibanError": "This is not a valid Saudi IBAN. Check the number.",
+      "save": "Save IBAN",
+      "saved": "IBAN saved.",
+      "change": "Change",
+      "cancel": "Cancel",
+      "privacy": "We store your IBAN encrypted and only ever show its last 4 digits."
+    },
+    "history": {
+      "title": "Payouts",
+      "empty": "No payouts yet."
+    },
+    "list": {
+      "title": "Recent earnings",
+      "description": "One line per completed booking.",
+      "empty": "No earnings yet. They appear after your first completed booking.",
+      "guests": "Guests: {{count}}"
+    }
   },
-  "becomeAHost": {
-    "title": "Become a host",
-    "description": "Share what you love and earn with Vybe."
+  "become": {
+    "hero": {
+      "title": "Host what you love, in your city",
+      "lead": "List an experience for free, set your own price and dates, and welcome small groups. Vybe keeps a {{percent}} fee only when you are booked.",
+      "cta": "Start hosting"
+    },
+    "calc": {
+      "title": "See what you could earn",
+      "description": "Use your own numbers. Nothing here is a promise.",
+      "price": "Price per guest (SAR)",
+      "guests": "Guests per session",
+      "sessions": "Sessions per month",
+      "gross": "Price × guests × sessions",
+      "fee": "Vybe host fee ({{percent}})",
+      "net": "You earn per month",
+      "note": "An estimate from your numbers, not a promise. It assumes every seat is booked and no session is cancelled."
+    },
+    "facts": {
+      "title": "The plain facts",
+      "fee": {
+        "title": "Free to list, {{percent}} when booked",
+        "body": "No listing or monthly fees. You keep the price you set minus a {{percent}} host fee. Guests pay a {{guestFee}} service fee on top, shown before they pay."
+      },
+      "control": {
+        "title": "Your price, your dates",
+        "body": "You choose the price, the group size and every session. Pause your listing whenever you need to."
+      },
+      "payout": {
+        "title": "Paid to your Saudi IBAN",
+        "body": "A booking becomes payable after the session is completed. You request a payout, our team reviews it and sends a bank transfer."
+      },
+      "review": {
+        "title": "Every listing is reviewed",
+        "body": "We check each listing before guests see it, and again when you change it. If you cancel a session, guests are refunded in full."
+      }
+    },
+    "steps": {
+      "title": "How it works",
+      "profile": {
+        "title": "Tell us who you are",
+        "body": "Your name, city and a phone number we can reach you on."
+      },
+      "listing": {
+        "title": "Create your listing",
+        "body": "Title, description, price and photos, in Arabic and English. It saves as you go."
+      },
+      "sessions": {
+        "title": "Add your dates",
+        "body": "Add sessions to your calendar. Once we approve the listing, guests can book."
+      }
+    },
+    "start": {
+      "title": "Start hosting",
+      "description": "It takes a minute. You can edit everything later.",
+      "signedOut": "Create a Vybe account or sign in, then come back to this page.",
+      "register": "Create an account",
+      "login": "Sign in",
+      "alreadyHost": "You are already a host.",
+      "openDashboard": "Open the host dashboard",
+      "revoked": "Hosting is not available on this account. Contact us if you think this is a mistake.",
+      "contact": "Contact us",
+      "unverified": "Confirm your email first. Open the link we sent you, then come back.",
+      "openAccount": "Open my account"
+    },
+    "form": {
+      "displayName": "Name guests will see",
+      "displayNameHint": "Your name or the name you host under.",
+      "city": "City",
+      "phone": "Mobile number",
+      "phoneHint": "Saudi mobile, for example 05X XXX XXXX. Never shown to guests.",
+      "bioAr": "About you, in Arabic (optional)",
+      "bioEn": "About you, in English (optional)",
+      "bioHint": "A few lines about what you do. Guests see it on your listings.",
+      "submit": "Become a host",
+      "privacy": "We use your phone number only to reach you about your bookings.",
+      "errors": {
+        "displayName": "Enter a name (at least 2 characters).",
+        "phone": "Enter a Saudi mobile number, for example 0551234567.",
+        "city": "Choose a city.",
+        "bioAr": "The Arabic text is too long.",
+        "bioEn": "The English text is too long."
+      }
+    }
+  },
+  "error": {
+    "notFound": "We could not find that. It may have been removed.",
+    "alreadyHost": "This account is already a host.",
+    "hostRevoked": "Hosting is not available on this account. Contact us for help.",
+    "staleVersion": "This was changed somewhere else. Reload the page and try again.",
+    "listingIncomplete": "Some required details are missing. Complete every step first.",
+    "listingLocked": "This listing is locked by our team. Contact us for help.",
+    "listingArchived": "This listing is archived and cannot be changed.",
+    "listingNotPausable": "Only a live listing can be paused, and only a paused one resumed.",
+    "listingHasBookings": "This listing has upcoming bookings. Cancel those sessions first, then pause it.",
+    "listingNotDeletable": "Only a draft that was never sent for review can be deleted.",
+    "alreadyInReview": "This listing is already in review.",
+    "tooManyPhotos": "A listing can have up to 8 photos.",
+    "slotInPast": "Choose a date and time in the future.",
+    "slotTooFar": "Sessions can be added up to one year ahead.",
+    "tooManySlots": "That is too many sessions at once. Choose a closer end date.",
+    "slotExists": "You already have a session at that time.",
+    "slotStarted": "This session has already started and cannot be changed.",
+    "slotCancelled": "This session is already cancelled.",
+    "capacityBelowBooked": "Seats cannot go below the number already booked.",
+    "payoutBelowMinimum": "The minimum payout is SAR 50.",
+    "payoutExceedsBalance": "That is more than your available balance.",
+    "payoutOpen": "You already have a payout in progress.",
+    "payoutNoDestination": "Add your IBAN before requesting a payout.",
+    "idempotencyConflict": "This request was already sent with a different amount. Reload the page and try again.",
+    "uploadMissing": "Choose a photo to upload.",
+    "uploadTooLarge": "Photos must be 5 MB or smaller.",
+    "uploadType": "Only JPG, PNG or WebP photos are accepted.",
+    "uploadUnreadable": "We could not read that photo. Try another one.",
+    "uploadNotFound": "That photo is no longer available. Upload it again.",
+    "uploadLimit": "You have many unused photos. Save your listing or wait a little, then try again.",
+    "uploadFailed": "The upload did not go through. Check your connection and try again.",
+    "storageUnavailable": "Photos are not available right now. Try again in a moment."
   }
 }
