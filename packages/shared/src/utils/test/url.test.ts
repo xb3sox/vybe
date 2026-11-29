@@ -27,6 +27,11 @@ describe("toInternalPath", () => {
     ["https://internal.invalid@evil.com", undefined],
     ["https://internal.invalid.evil.com", undefined],
     ["https://evil.com/path", undefined],
+    /* Security pass: whitespace and backslash tricks browsers normalise away. */
+    ["/\t/evil.com", undefined],
+    ["\\\\evil.com", undefined],
+    [" //evil.com", undefined],
+    ["/\n/evil.com", undefined],
   ])("should return %s for %j", (url, expected) => {
     expect(toInternalPath(url)).toBe(expected);
   });
