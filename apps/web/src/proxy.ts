@@ -34,7 +34,8 @@ export const proxy = (request: NextRequest) => {
       env.NEXT_PUBLIC_POSTHOG_HOST,
       env.NEXT_PUBLIC_POSTHOG_KEY,
     ),
-    upgradeInsecureRequests: env.NODE_ENV === "production",
+    /* Only when the site is served over https: on a local http build it would break every fetch. */
+    upgradeInsecureRequests: env.NEXT_PUBLIC_URL.startsWith("https://"),
   });
 
   const headers = new Headers(request.headers);

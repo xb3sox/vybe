@@ -131,3 +131,19 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 - ❌ Seed guard has no automated test.
 - 🟡 Session cookie cache (5 min) means a revoked session can still *display* as signed in for up to 5 minutes; every
   access decision reads the database, so it cannot act.
+
+## Browser walk (production build, `NODE_ENV=test pnpm --filter web start`, port 3202, 2026-11-29)
+
+- Headers on `/`: CSP with a fresh nonce, `frame-ancestors 'none'`, nosniff, Referrer-Policy, X-Frame-Options DENY,
+  Permissions-Policy, COOP; `/_next/image?url=https://example.com/a.png&w=64&q=75` → **400**.
+- Pages walked with zero CSP violations in the console: home (ar + en), search, listing detail, checkout (guest count
+  changes = client JS runs), messages, host listing wizard, account settings (ar + en), admin overview, admin user page.
+  Every inline script carried the nonce (77/77); the theme script ran.
+- Found and fixed during the walk: `upgrade-insecure-requests` broke every client fetch on a local http build; it is now
+  sent only when `NEXT_PUBLIC_URL` is https.
+- Admin 2FA: the seeded admin got 403 `adminTwoFactorRequired` from the API and `/admin` redirected to Account ›
+  Security with the notice; after enrolling TOTP (QR + code + recovery codes) `/admin` opened.
+- Deletion: admin deleted a seeded member from the user page (tombstone shown, `user.delete` audit row); a member
+  deleted their own account in Arabic (password dialog → signed out → old credentials refused with 401). The guest with
+  an upcoming booking saw the translated blocker instead of the button. Export: wrong password → 403 translated,
+  right password → JSON attachment with the guest's own data.
