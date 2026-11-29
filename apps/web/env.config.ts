@@ -21,6 +21,8 @@ export default defineEnv({
    */
   server: {
     CONTACT_EMAIL: z.email(),
+    /** Inbox of the public contact page. Falls back to CONTACT_EMAIL. */
+    SUPPORT_EMAIL: z.email().optional(),
   },
 
   /**

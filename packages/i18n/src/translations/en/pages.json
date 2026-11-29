@@ -1,14 +1,299 @@
 {
   "howItWorks": {
     "title": "How Vybe works",
-    "description": "From discovery to booking in a few steps."
+    "seoTitle": "How Vybe works: find, book, go",
+    "description": "How booking and hosting work on Vybe, with the service fee, the refund rules and host payouts stated plainly, in SAR.",
+    "intro": "Vybe is where people in Saudi Arabia and the Gulf book small-group experiences run by locals. Here is every step, and every riyal.",
+    "guests": {
+      "title": "For guests",
+      "description": "Four steps from an idea to a good memory.",
+      "steps": {
+        "discover": {
+          "title": "Discover",
+          "body": "Search by city, date, group size or interest. Each listing shows the price per person, what is included, the district, the group limit and the host."
+        },
+        "book": {
+          "title": "Book",
+          "body": "Pick a date and the number of guests. You see the price, the {{fee}} service fee and the total before you pay. Your seats are held for {{hold}} minutes while you pay with mada, Apple Pay, STC Pay or a card."
+        },
+        "go": {
+          "title": "Go",
+          "body": "Your confirmed booking is in Trips, with the exact meeting point. We email your confirmation and a reminder 24 hours before the start. Message the host if you have a question, then show up and meet your group."
+        },
+        "review": {
+          "title": "Review",
+          "body": "After the experience you have {{reviewDays}} days to rate it and write a review. Only guests with a completed booking can review, so every rating is real."
+        }
+      }
+    },
+    "hosts": {
+      "title": "For hosts",
+      "description": "Share what you do well. You set the price, the group size and the dates.",
+      "steps": {
+        "list": {
+          "title": "List",
+          "body": "Create a host profile with a verified email, then describe your experience: photos, what is included, the price per person, the group size and the meeting point. Listing is free."
+        },
+        "approve": {
+          "title": "Get approved",
+          "body": "Our team reviews every listing before it goes live. If something needs fixing, you edit and submit again. Changes to a live listing are reviewed too."
+        },
+        "host": {
+          "title": "Host",
+          "body": "Open your dates and guests book. You see every booking in your dashboard and can message your guests. If you have to cancel, your guests are refunded in full."
+        },
+        "paid": {
+          "title": "Get paid",
+          "body": "When an experience is completed, your share moves to your available balance. Request a payout of {{minPayout}} or more to your Saudi IBAN; our team reviews it and sends it by bank transfer."
+        }
+      }
+    },
+    "money": {
+      "title": "The money, plainly",
+      "description": "One example with real numbers. The same maths runs at checkout.",
+      "example": "Example: {{price}} per person, {{guests}} guests",
+      "guestSide": "What the guest pays",
+      "hostSide": "What the host receives",
+      "rows": {
+        "subtotal": "{{price}} × {{guests}} guests",
+        "fee": "Service fee ({{fee}})",
+        "total": "Total",
+        "vat": "Of which VAT ({{vat}}, included)",
+        "hostFee": "Vybe fee ({{hostFee}} of the price)",
+        "hostGets": "Host payout"
+      },
+      "note": "Prices include {{vat}} VAT; it is a line inside the total, never added on top. Guests pay a {{fee}} service fee on top of the price, and Vybe keeps {{hostFee}} of the price from the host. Hosts are responsible for their own taxes."
+    },
+    "refunds": {
+      "title": "If plans change",
+      "description": "One rule for every experience, counted from the start time.",
+      "tiers": {
+        "full": {
+          "when": "{{hours}} hours or more before the start",
+          "what": "Full refund, service fee included."
+        },
+        "half": {
+          "when": "Less than {{hours}} hours before the start",
+          "what": "Half of the price. The service fee is not refunded."
+        },
+        "none": {
+          "when": "Once the experience has started",
+          "what": "No refund, and the booking can no longer be cancelled."
+        }
+      },
+      "exampleLabel": "In the example above",
+      "hostCancel": "If the host or Vybe cancels, you get a full refund whenever it happens.",
+      "amend": "You can change the number of guests before the start. Fewer guests: the difference is refunded in full. More guests: you pay the difference.",
+      "method": "Refunds go back to the payment method you used. How fast it shows up depends on your bank.",
+      "policy": "Read the full refund policy"
+    },
+    "cta": {
+      "title": "Find something to do this weekend.",
+      "body": "Friday and Saturday fill up first.",
+      "browse": "Browse experiences",
+      "host": "Start hosting"
+    }
   },
   "trust": {
-    "title": "Trust & safety",
-    "description": "How we keep guests and hosts safe."
+    "title": "Trust and safety",
+    "seoTitle": "Trust and safety: what we do, and what we do not yet",
+    "description": "What Vybe does today to keep bookings safe: reviewed listings, payments through Moyasar, clear refunds, reporting and blocking. And what it does not do yet.",
+    "intro": "We would rather tell you exactly what we do than promise everything. This is what protects you on Vybe today, and what is not here yet.",
+    "today": {
+      "title": "What we do today",
+      "description": "Each line below is how the product works right now.",
+      "items": {
+        "accounts": {
+          "title": "Email-verified accounts",
+          "body": "Nobody can book, message, review or host without confirming their email address first."
+        },
+        "listings": {
+          "title": "Every listing is reviewed",
+          "body": "Our team reads each experience before it is published, and again when a live listing is edited."
+        },
+        "payments": {
+          "title": "Payments through Moyasar",
+          "body": "You pay on Moyasar's secure page with mada, Apple Pay, STC Pay or a card. Vybe never sees or stores your card details."
+        },
+        "prices": {
+          "title": "The full price before you pay",
+          "body": "Prices are in SAR and include VAT. The service fee and the total are shown before payment."
+        },
+        "refunds": {
+          "title": "One clear refund rule",
+          "body": "Full refund up to {{hours}} hours before the start. If the host cancels, a full refund at any time."
+        },
+        "reviews": {
+          "title": "Reviews from real bookings",
+          "body": "Only a guest with a completed booking can review it, once, within {{reviewDays}} days."
+        },
+        "reporting": {
+          "title": "Report and block",
+          "body": "Report a listing, profile, review, community post or message. Our team reviews reports and can remove content, warn or suspend accounts. You can also block anyone from messaging you."
+        },
+        "meetingPoint": {
+          "title": "Meeting point stays private",
+          "body": "A listing shows only the city and district. The exact meeting point is shared with guests once their booking is confirmed."
+        },
+        "photos": {
+          "title": "Photo metadata removed",
+          "body": "Every uploaded photo is re-encoded, which strips hidden data such as the location where it was taken."
+        },
+        "bank": {
+          "title": "Host bank details encrypted",
+          "body": "Host IBANs are stored encrypted, and every payout is reviewed by our team before it is sent."
+        }
+      }
+    },
+    "notYet": {
+      "title": "What we do not do yet",
+      "description": "Better you hear it from us.",
+      "items": {
+        "hostId": {
+          "title": "No host ID verification yet",
+          "body": "Hosts have a verified email and a reviewed listing. We do not check national IDs or licences today, so read the reviews and ask the host anything you need."
+        },
+        "insurance": {
+          "title": "No insurance",
+          "body": "Vybe does not provide insurance for guests or hosts. Each host is responsible for running their experience safely."
+        },
+        "attendance": {
+          "title": "No checks on who attends",
+          "body": "Labels such as women only or family-friendly are set and run by the host. Vybe does not verify guests at the door."
+        },
+        "deletion": {
+          "title": "No one-tap account deletion yet",
+          "body": "To delete your account or get a copy of your data, write to us through the contact page and we will handle it."
+        }
+      }
+    },
+    "guidelines": {
+      "title": "Community guidelines",
+      "description": "The same rules for guests and hosts.",
+      "items": {
+        "respect": "Treat people with respect. No harassment, hate or pressure, in person or in messages.",
+        "culture": "Keep it appropriate for the Kingdom and the Gulf. No alcohol, no nightlife, nothing that breaks local law or custom.",
+        "family": "Say clearly who an experience is for. Hosts can mark experiences as family-friendly, women only, men only or for children, and guests should book the ones that fit them.",
+        "honest": "Be honest. Real photos, a true description, the real price. No fake reviews.",
+        "onPlatform": "Keep bookings, payments and messages on Vybe. That is where the refund rules and our support can help you.",
+        "safe": "Hosts hold the permits their activity needs and keep groups within the limit they set."
+      }
+    },
+    "tips": {
+      "title": "A few sensible habits",
+      "guests": {
+        "title": "For guests",
+        "items": {
+          "a": "Read the listing and the reviews before you book.",
+          "b": "Tell a friend or family member where you are going.",
+          "c": "Never pay a host outside Vybe.",
+          "d": "Report anything that feels wrong."
+        }
+      },
+      "hosts": {
+        "title": "For hosts",
+        "items": {
+          "a": "Describe the experience exactly as it is.",
+          "b": "Choose a meeting point that is public and easy to find.",
+          "c": "Reply to guest messages before the day.",
+          "d": "Cancel early if you must, so guests can plan again."
+        }
+      }
+    },
+    "help": {
+      "title": "Something wrong right now?",
+      "body": "In an emergency, call your local emergency services first. For anything else, use Report on the page in question or write to us.",
+      "contact": "Contact support",
+      "faq": "Read the help centre"
+    }
   },
-  "help": {
-    "title": "Help centre",
-    "description": "Answers to common questions."
+  "contact": {
+    "title": "Contact us",
+    "seoTitle": "Contact support",
+    "description": "Write to the Vybe team about a booking, a payment, hosting or your account. We answer in Arabic and English.",
+    "intro": "Tell us what happened and we will get back to you by email, in Arabic or English.",
+    "form": {
+      "label": "Contact form",
+      "name": "Your name",
+      "email": "Email address",
+      "emailHint": "We reply to this address.",
+      "topic": "What is it about?",
+      "topics": {
+        "booking": "A booking",
+        "payment": "A payment or refund",
+        "hosting": "Hosting",
+        "account": "My account or my data",
+        "safety": "A safety concern",
+        "other": "Something else"
+      },
+      "message": "Message",
+      "messageHint": "Include the experience name and date if it is about a booking. Never send card details.",
+      "website": "Leave this field empty",
+      "submit": "Send message",
+      "sending": "Sending",
+      "success": {
+        "title": "Message sent",
+        "body": "Thank you. We will reply to the email address you gave us.",
+        "again": "Send another message"
+      },
+      "error": {
+        "invalid": "Check the form. Your name needs at least 2 characters, your message at least 10, and the email must be valid.",
+        "rate": "You have sent several messages in a short time. Please wait an hour and try again.",
+        "general": "We could not send your message. Please try again in a moment."
+      }
+    },
+    "aside": {
+      "helpTitle": "A quick answer might be waiting",
+      "helpBody": "Refund rules, payment methods, payouts and account questions are in the help centre.",
+      "helpLink": "Open the help centre",
+      "safetyTitle": "Is someone in danger?",
+      "safetyBody": "Call your local emergency services first. Then tell us, so we can act on the account.",
+      "reportTitle": "Reporting something on Vybe",
+      "reportBody": "The fastest way is the Report button on the listing, profile, review or message itself."
+    }
+  },
+  "consent": {
+    "label": "Cookie choice",
+    "body": "Vybe uses essential cookies to keep you signed in and remember your language. With your permission we would also measure how the site is used.",
+    "accept": "Allow analytics",
+    "decline": "Essential only",
+    "link": "Cookie notice",
+    "change": "Change my cookie choice"
+  },
+  "legal": {
+    "draft": {
+      "title": "Draft, pending legal review",
+      "body": "This text describes how Vybe works today. It has not been reviewed by a lawyer yet and is not final. Items in [square brackets] are still to be completed."
+    },
+    "toc": "Contents",
+    "updated": "Last updated: {{date}}",
+    "others": "Other policies",
+    "questions": "Questions about this page?",
+    "contact": "Contact us"
+  },
+  "home": {
+    "steps": {
+      "title": "How it works",
+      "link": "See the full guide",
+      "discover": {
+        "title": "Find",
+        "body": "Pick a city, a date and something you like."
+      },
+      "book": {
+        "title": "Book",
+        "body": "Reserve your seats and see the total before you pay."
+      },
+      "go": {
+        "title": "Meet",
+        "body": "Show up, meet your group, and review it afterwards."
+      }
+    },
+    "invite": {
+      "title": "Better with company",
+      "body": "Send Vybe to the friend who always asks where everyone is going this weekend.",
+      "cta": "Invite on WhatsApp",
+      "message": "Let's find something to do this weekend on Vybe:"
+    },
+    "payments": "Pay with mada, Apple Pay, STC Pay or a card, through Moyasar."
   }
 }

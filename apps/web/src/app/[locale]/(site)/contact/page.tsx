@@ -1,30 +1,13 @@
-import { getTranslation } from "~/lib/i18n";
-import { getMetadata } from "~/lib/metadata";
-import { ContactForm } from "~/modules/common/contact/contact-form";
-import {
-  Section,
-  SectionBadge,
-  SectionDescription,
-  SectionHeader,
-  SectionTitle,
-} from "~/modules/common/layout/section";
+import { pathsConfig } from "~/config/paths";
+import { getLocale } from "~/lib/i18n";
+import { ContactView } from "~/modules/pages/contact/contact-view";
+import { getStaticMetadata } from "~/modules/pages/lib/metadata";
 
-export const generateMetadata = getMetadata({
-  title: "marketing:contact.label",
-  description: "marketing:contact.description",
-});
+export const generateMetadata = getStaticMetadata(
+  "contact",
+  pathsConfig.marketing.contact,
+);
 
 export default async function ContactPage() {
-  const { t } = await getTranslation({ ns: "marketing" });
-  return (
-    <Section>
-      <SectionHeader>
-        <SectionBadge>{t("contact.label")}</SectionBadge>
-        <SectionTitle>{t("contact.title")}</SectionTitle>
-        <SectionDescription>{t("contact.description")}</SectionDescription>
-      </SectionHeader>
-
-      <ContactForm />
-    </Section>
-  );
+  return <ContactView locale={await getLocale()} />;
 }

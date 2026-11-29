@@ -16,6 +16,7 @@ import {
 import { getGulfWeekend, toLocalDay } from "~/modules/experiences/lib/dates";
 import { localePath } from "~/modules/experiences/lib/links";
 
+import { InviteBand, StepsStrip, TrustBand } from "./bands";
 import { Hero } from "./hero";
 import {
   CategoryRail,
@@ -23,7 +24,6 @@ import {
   HostBand,
   RailSection,
   searchHref,
-  TrustBand,
 } from "./sections";
 
 const RAIL_SIZE = 4;
@@ -39,26 +39,36 @@ export const HomeView = async ({ locale }: { readonly locale: string }) => {
     to: toLocalDay(new Date(now.getTime() + UPCOMING_DAYS * DAY_MS)),
   };
 
-  const [{ t }, { t: tx }, ui, facets, popular, thisWeekend, soon, rated] =
-    await Promise.all([
-      getTranslation({ ns: "home", locale }),
-      getTranslation({ ns: "experiences", locale }),
-      getUi(locale),
-      getSearchFacets(locale),
-      searchExperiences({ pageSize: RAIL_SIZE * 3 }, locale),
-      searchExperiences(
-        { date: weekend.from, dateTo: weekend.to, pageSize: RAIL_SIZE },
-        locale,
-      ),
-      searchExperiences(
-        { date: upcoming.date, dateTo: upcoming.to, pageSize: RAIL_SIZE },
-        locale,
-      ),
-      searchExperiences(
-        { sort: ExperienceSort.RATING, pageSize: RAIL_SIZE },
-        locale,
-      ),
-    ]);
+  const [
+    { t },
+    { t: tx },
+    { t: tp },
+    ui,
+    facets,
+    popular,
+    thisWeekend,
+    soon,
+    rated,
+  ] = await Promise.all([
+    getTranslation({ ns: "home", locale }),
+    getTranslation({ ns: "experiences", locale }),
+    getTranslation({ ns: "pages", locale }),
+    getUi(locale),
+    getSearchFacets(locale),
+    searchExperiences({ pageSize: RAIL_SIZE * 3 }, locale),
+    searchExperiences(
+      { date: weekend.from, dateTo: weekend.to, pageSize: RAIL_SIZE },
+      locale,
+    ),
+    searchExperiences(
+      { date: upcoming.date, dateTo: upcoming.to, pageSize: RAIL_SIZE },
+      locale,
+    ),
+    searchExperiences(
+      { sort: ExperienceSort.RATING, pageSize: RAIL_SIZE },
+      locale,
+    ),
+  ]);
 
   /* A rating means something from three reviews up; below that the rail hides. */
   const topRated = rated.items.filter(
@@ -82,6 +92,7 @@ export const HomeView = async ({ locale }: { readonly locale: string }) => {
         ui={ui}
         cities={facets.cities}
         featured={popular.items.slice(0, 2)}
+        payments={tp("home.payments")}
       />
       <PageContainer>
         {facets.total === 0 ? (
@@ -157,9 +168,11 @@ export const HomeView = async ({ locale }: { readonly locale: string }) => {
             />
           </>
         )}
+        <StepsStrip t={tp} locale={locale} />
         <CommunitiesRail locale={locale} />
+        <TrustBand t={t} locale={locale} payments={tp("home.payments")} />
         <HostBand t={t} locale={locale} />
-        <TrustBand t={t} locale={locale} />
+        <InviteBand t={tp} locale={locale} />
       </PageContainer>
     </>
   );

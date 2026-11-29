@@ -4,9 +4,10 @@ import { buttonVariants } from "@workspace/ui-web/button";
 
 import { pathsConfig } from "~/config/paths";
 import { getSession } from "~/lib/auth/server";
-import { getTranslation } from "~/lib/i18n";
+import { getLocale, getTranslation } from "~/lib/i18n";
 import { Logo } from "~/modules/common/components/logo";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { localePath } from "~/modules/experiences/lib/links";
 import { MessagesLink } from "~/modules/messages/unread-badge";
 import { NotificationBell } from "~/modules/notifications/bell";
 
@@ -19,8 +20,9 @@ import { UserMenu } from "./user-menu";
  * Primary mobile navigation lives in `BottomTabBar`; the section links hide under `md`.
  */
 export const SiteHeader = async () => {
+  const locale = await getLocale();
   const [{ t }, session] = await Promise.all([
-    getTranslation({ ns: "shell" }),
+    getTranslation({ ns: "shell", locale }),
     getSession(),
   ]);
   const user = session?.user;
@@ -35,7 +37,7 @@ export const SiteHeader = async () => {
     <header className="bg-background/90 border-border/70 sticky inset-x-0 top-(--banner-height,0px) z-40 w-full border-b backdrop-blur-md">
       <div className="mx-auto grid h-16 w-full max-w-[1280px] grid-cols-[auto_1fr_auto] items-center gap-3 px-4 sm:px-6 md:h-[4.5rem] md:grid-cols-[1fr_auto_1fr] lg:px-8">
         <TurboLink
-          href={pathsConfig.index}
+          href={localePath(locale, pathsConfig.index)}
           aria-label={t("brand.home")}
           className="flex w-fit items-center rounded-lg"
         >
@@ -46,11 +48,12 @@ export const SiteHeader = async () => {
 
         <div className="col-start-3 flex items-center justify-end gap-1 md:gap-2">
           <TurboLink
-            href={
+            href={localePath(
+              locale,
               isHost
                 ? pathsConfig.host.index
-                : pathsConfig.marketing.becomeAHost
-            }
+                : pathsConfig.marketing.becomeAHost,
+            )}
             className={cn(
               buttonVariants({ variant: "ghost", size: "sm" }),
               "hidden rounded-full lg:inline-flex",
@@ -65,7 +68,7 @@ export const SiteHeader = async () => {
             <UserMenu user={user} />
           ) : (
             <TurboLink
-              href={pathsConfig.auth.login}
+              href={localePath(locale, pathsConfig.auth.login)}
               className={cn(
                 buttonVariants({ size: "sm" }),
                 "rounded-full px-4",
