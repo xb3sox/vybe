@@ -12,8 +12,10 @@ import { PriceTag } from "~/modules/common/components/price-tag";
 import { RatingStars } from "~/modules/common/components/rating-stars";
 import { getUi } from "~/modules/common/components/ui.server";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { ReportButton } from "~/modules/profile/report/report-button";
+import { SaveButton } from "~/modules/wishlist/save-button";
 
-import { getAudienceBadge, SaveLink } from "../components/experience-item";
+import { getAudienceBadge } from "../components/experience-item";
 import { ExperienceRail } from "../components/experience-rail";
 import { absoluteUrl, localePath } from "../lib/links";
 import { toQueryString } from "../lib/search-params";
@@ -151,10 +153,15 @@ export const ExperienceView = async ({
               >
                 <Icons.MessageCircle aria-hidden className="size-4" />
               </a>
-              <SaveLink
-                locale={locale}
-                label={t("card.save", { title: experience.title })}
+              <SaveButton
+                experienceId={experience.id}
+                title={experience.title}
                 className="bg-background border shadow-none"
+              />
+              <ReportButton
+                targetType="EXPERIENCE"
+                targetId={experience.id}
+                iconOnly
               />
             </div>
           </div>

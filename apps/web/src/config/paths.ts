@@ -27,6 +27,7 @@ const pathsConfig = {
     `/checkout/return?booking=${bookingId}${isAmend ? "&kind=amend" : ""}`,
   messages: "/messages",
   wishlist: "/wishlist",
+  notifications: "/notifications",
   profile: (id: string) => `/profile/${id}`,
   account: {
     index: ACCOUNT_PREFIX,
@@ -41,6 +42,7 @@ const pathsConfig = {
     },
     calendar: `${HOST_PREFIX}/calendar`,
     bookings: `${HOST_PREFIX}/bookings`,
+    reviews: `${HOST_PREFIX}/reviews`,
     booking: (id: string) => `${HOST_PREFIX}/bookings/${id}`,
     earnings: `${HOST_PREFIX}/earnings`,
   },

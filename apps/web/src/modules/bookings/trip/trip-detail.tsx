@@ -8,6 +8,7 @@ import { PageHeader } from "~/modules/common/components/headings";
 import { ImagePlaceholder } from "~/modules/common/components/image-placeholder";
 import { StatusBadge } from "~/modules/common/components/status-badge";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { TripReviewSection } from "~/modules/reviews/trip-review-section";
 
 import { Receipt } from "../receipt";
 import { AmendDialog } from "./amend-dialog";
@@ -223,6 +224,14 @@ export const TripDetail = async ({
               </>
             )}
           </div>
+
+          {(isConfirmed || booking.status === BookingStatus.COMPLETED) && (
+            <TripReviewSection
+              bookingId={booking.id}
+              title={isAr ? booking.titleAr : booking.titleEn}
+              ui={ui}
+            />
+          )}
         </div>
 
         <Receipt trip={trip} locale={locale} />

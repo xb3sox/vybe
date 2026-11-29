@@ -20,6 +20,7 @@ export default async function HostLayout(props: { children: React.ReactNode }) {
     { href: pathsConfig.host.listings.index, label: t("host.listings") },
     { href: pathsConfig.host.calendar, label: t("host.calendar") },
     { href: pathsConfig.host.bookings, label: t("host.bookings") },
+    { href: pathsConfig.host.reviews, label: t("host.reviews") },
     { href: pathsConfig.host.earnings, label: t("host.earnings") },
   ];
 

@@ -1,12 +1,10 @@
 import Image from "next/image";
 
 import { AudienceTag } from "@workspace/shared/constants";
-import { cn } from "@workspace/ui";
-import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
 import { ExperienceCard } from "~/modules/common/components/experience-card";
-import { TurboLink } from "~/modules/common/turbo-link";
+import { SaveButton } from "~/modules/wishlist/save-button";
 
 import { getExperienceImageUrl, localePath } from "../lib/links";
 
@@ -78,37 +76,8 @@ export const ExperienceItem = ({
         ) : undefined
       }
       action={
-        <SaveLink
-          locale={ui.locale}
-          label={t("card.save", { title: experience.title })}
-        />
+        <SaveButton experienceId={experience.id} title={experience.title} />
       }
     />
   );
 };
-
-/**
- * Wishlist heart. Saving is the Wishlist feature's job; until it lands this
- * takes the guest to their wishlist (which asks them to sign in first).
- */
-export const SaveLink = ({
-  locale,
-  label,
-  className,
-}: {
-  readonly locale: string;
-  readonly label: string;
-  readonly className?: string;
-}) => (
-  <TurboLink
-    href={localePath(locale, pathsConfig.wishlist)}
-    aria-label={label}
-    rel="nofollow"
-    className={cn(
-      "bg-card/90 text-foreground hover:text-primary grid size-11 place-items-center rounded-full shadow-sm backdrop-blur-sm transition-colors duration-150",
-      className,
-    )}
-  >
-    <Icons.Heart aria-hidden className="size-5" />
-  </TurboLink>
-);

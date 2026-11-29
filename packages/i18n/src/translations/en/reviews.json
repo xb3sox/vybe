@@ -1,3 +1,71 @@
 {
-  "title": "Reviews"
+  "title": "Reviews",
+  "description": "Reviews from guests and your replies.",
+  "stars": "{{count}} out of 5 stars",
+  "form": {
+    "title": "How was {{title}}?",
+    "description": "Your honest review helps other guests choose. It appears with your first name.",
+    "rating": "Your rating",
+    "ratingOption": "{{count}} out of 5",
+    "comment": "Your review",
+    "placeholder": "What did you enjoy? What should other guests know?",
+    "hint": "Plain text, {{min}} to {{max}} characters.",
+    "counter": "{{count}} / {{max}}",
+    "submit": "Post review",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "edit": "Edit review",
+    "posted": "Thank you. Your review is live.",
+    "updated": "Your review was updated.",
+    "ratingRequired": "Choose a rating from 1 to 5."
+  },
+  "state": {
+    "notCompleted": "You can review this experience once it has taken place.",
+    "windowClosed": "The review period for this experience has ended.",
+    "reviewableUntil": "You can review it until {{date}}.",
+    "editableUntil": "You can edit your review until {{date}}.",
+    "hidden": "The Vybe team hid this review. Only you can see it.",
+    "yourReview": "Your review",
+    "hostReply": "Reply from the host"
+  },
+  "host": {
+    "title": "Guest reviews",
+    "description": "Read what guests said and reply once, in public.",
+    "filters": "Filter reviews",
+    "all": "All",
+    "unreplied": "Waiting for a reply",
+    "waiting": "Reviews waiting for a reply: {{count}}",
+    "on": "On {{title}}",
+    "guest": "Vybe guest",
+    "empty": {
+      "title": "No reviews yet",
+      "body": "Reviews appear here after guests complete an experience."
+    },
+    "emptyUnreplied": {
+      "title": "You replied to every review",
+      "body": "New reviews that need a reply will show up here."
+    },
+    "reply": {
+      "action": "Reply",
+      "label": "Your public reply",
+      "placeholder": "Thank the guest and add anything useful for future guests.",
+      "hint": "One reply per review. It is public and cannot be edited, {{min}} to {{max}} characters.",
+      "submit": "Post reply",
+      "cancel": "Cancel",
+      "posted": "Your reply is live.",
+      "yours": "Your reply"
+    },
+    "previous": "Previous page",
+    "next": "Next page",
+    "current": "Page {{page}} of {{total}}",
+    "pages": "Review pages"
+  },
+  "error": {
+    "notCompleted": "You can only review an experience after it is completed.",
+    "windowClosed": "The review period for this booking has ended.",
+    "alreadyReviewed": "You already reviewed this booking.",
+    "editWindowClosed": "The time to edit this review has passed.",
+    "hidden": "This review is hidden and cannot be changed.",
+    "alreadyReplied": "You already replied to this review."
+  }
 }

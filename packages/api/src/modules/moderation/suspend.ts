@@ -2,6 +2,7 @@ import { and, eq, ne } from "@workspace/db";
 import { session, user } from "@workspace/db/schema";
 import { UserRole } from "@workspace/shared/constants";
 
+import { refreshAuthorRatings } from "../reviews/aggregate";
 import { forbidden, notFound } from "./audit";
 
 import type { Tx } from "./audit";
@@ -36,4 +37,6 @@ export const suspendNonAdmin = async (
   }
 
   await tx.delete(session).where(eq(session.userId, userId));
+  /* Their reviews stop counting toward public ratings. */
+  await refreshAuthorRatings(tx, userId);
 };
