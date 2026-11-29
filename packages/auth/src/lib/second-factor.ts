@@ -27,7 +27,8 @@ export const recordSecondFactor = async (
   method: string,
 ) => {
   if (!created) return;
-  if (method === "trusted-device" && created.user.twoFactorEnabled !== true) return;
+  if (method === "trusted-device" && created.user.twoFactorEnabled !== true)
+    return;
 
   try {
     await db
