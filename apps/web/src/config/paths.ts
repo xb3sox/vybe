@@ -17,6 +17,14 @@ const pathsConfig = {
     community: (slug: string) => `/communities/${slug}`,
   },
   trips: "/trips",
+  trip: (id: string) => `/trips/${id}`,
+  checkout: {
+    /** The Discover booking widget links here with exactly this shape. */
+    index: (slotId: string, guests: number) =>
+      `/checkout?slot=${encodeURIComponent(slotId)}&guests=${guests}`,
+    pay: (ref: string) => `/checkout/pay?ref=${encodeURIComponent(ref)}`,
+    return: (bookingId: string) => `/checkout/return?booking=${bookingId}`,
+  },
   messages: "/messages",
   wishlist: "/wishlist",
   profile: (id: string) => `/profile/${id}`,

@@ -586,6 +586,9 @@ importers:
       '@workspace/oxlint':
         specifier: workspace:*
         version: link:../../tooling/oxlint
+      '@workspace/payments':
+        specifier: workspace:*
+        version: link:../../packages/payments
       '@workspace/shared':
         specifier: workspace:*
         version: link:../../packages/shared
