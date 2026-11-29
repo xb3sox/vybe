@@ -7,6 +7,7 @@ import { getSession } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
 import { Logo } from "~/modules/common/components/logo";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { MessagesLink } from "~/modules/messages/unread-badge";
 
 import { HeaderNav } from "./header-nav";
 import { LanguageSwitcher } from "./language-switcher";
@@ -57,6 +58,7 @@ export const SiteHeader = async () => {
             {isHost ? t("nav.hostDashboard") : t("nav.becomeAHost")}
           </TurboLink>
           <LanguageSwitcher />
+          {user && <MessagesLink />}
           {user ? (
             <UserMenu user={user} />
           ) : (

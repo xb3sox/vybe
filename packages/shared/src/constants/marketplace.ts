@@ -143,6 +143,7 @@ export const ReportTargetType = {
   POST: "POST",
   REVIEW: "REVIEW",
   COMMUNITY: "COMMUNITY",
+  MESSAGE: "MESSAGE",
 } as const;
 export type ReportTargetType = Values<typeof ReportTargetType>;
 

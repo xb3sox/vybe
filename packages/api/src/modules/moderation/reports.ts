@@ -2,7 +2,9 @@ import { and, count, desc, eq, inArray, sql } from "@workspace/db";
 import {
   community,
   communityPost,
+  conversation,
   experience,
+  message,
   report,
   review,
   user,
@@ -206,6 +208,37 @@ const loadTargets = async (
         titleAr: item.nameAr,
         titleEn: item.nameEn,
         ownerId: item.ownerId,
+      });
+    }
+  }
+
+  const messageIds = idsFor(ReportTargetType.MESSAGE);
+  if (messageIds.length > 0) {
+    /* Only the reported message itself is shown to the admin, never the rest of the thread. */
+    const list = await db
+      .select({
+        id: message.id,
+        body: sql<string>`left(${message.body}, 400)`,
+        ownerId: user.id,
+        ownerName: user.name,
+        titleAr: experience.titleAr,
+        titleEn: experience.titleEn,
+      })
+      .from(message)
+      .innerJoin(user, eq(user.id, message.senderId))
+      .innerJoin(conversation, eq(conversation.id, message.conversationId))
+      .leftJoin(experience, eq(experience.id, conversation.experienceId))
+      .where(inArray(message.id, messageIds));
+
+    for (const item of list) {
+      found.set(key(ReportTargetType.MESSAGE, item.id), {
+        ...gone(ReportTargetType.MESSAGE, item.id),
+        exists: true,
+        titleAr: item.titleAr,
+        titleEn: item.titleEn,
+        excerpt: item.body,
+        ownerId: item.ownerId,
+        ownerName: item.ownerName,
       });
     }
   }

@@ -9,6 +9,7 @@ import { PageHeader } from "~/modules/common/components/headings";
 import { StatusBadge } from "~/modules/common/components/status-badge";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { localePath } from "~/modules/experiences/lib/links";
+import { MessageButton } from "~/modules/messages/message-button";
 
 import { Panel } from "../lib/fields";
 import { formatDay, titleOf } from "../lib/format";
@@ -62,6 +63,13 @@ export const BookingDetail = async ({
             <Icons.ChevronLeft aria-hidden className="rtl:rotate-180" />
             {t("bookings.back")}
           </TurboLink>
+        }
+        actions={
+          <MessageButton
+            target={{ bookingId: booking.id }}
+            as="guest"
+            returnTo={pathsConfig.host.booking(booking.id)}
+          />
         }
         after={<StatusBadge ui={ui} kind="booking" status={booking.status} />}
       />

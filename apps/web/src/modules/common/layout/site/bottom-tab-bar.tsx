@@ -8,6 +8,7 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { useUnreadLabel } from "~/modules/messages/unread-badge";
 
 const tabs = [
   { key: "explore", href: pathsConfig.index, icon: Icons.Compass },
@@ -23,9 +24,15 @@ const tabs = [
  */
 export const BottomTabBar = () => {
   const { t } = useTranslation("shell");
+  const { t: tMessages } = useTranslation("messages");
   const pathname = usePathname();
   const params = useParams();
   const path = pathname.replace(`/${params.locale?.toString()}`, "") || "/";
+
+  const unread = useUnreadLabel();
+
+  /* An open conversation owns the bottom edge (the composer); the way out is its back arrow. */
+  if (/^\/messages\/[^/]+/.test(path)) return null;
 
   const isActive = (href: string) =>
     href === pathsConfig.index
@@ -53,7 +60,7 @@ export const BottomTabBar = () => {
               >
                 <span
                   className={cn(
-                    "grid h-7 w-12 place-items-center rounded-full transition-colors duration-200",
+                    "relative grid h-7 w-12 place-items-center rounded-full transition-colors duration-200",
                     { "bg-accent text-accent-foreground": active },
                   )}
                 >
@@ -62,6 +69,14 @@ export const BottomTabBar = () => {
                     strokeWidth={active ? 2.25 : 1.75}
                     aria-hidden
                   />
+                  {key === "messages" && unread.count > 0 && (
+                    <span
+                      aria-hidden
+                      className="bg-primary text-primary-foreground type-numeric absolute start-1/2 -top-0.5 ms-1.5 grid min-w-4 place-items-center rounded-full px-1 text-[0.6875rem] leading-4 font-semibold"
+                    >
+                      {unread.shown}
+                    </span>
+                  )}
                 </span>
                 <span
                   className={cn(
@@ -71,6 +86,11 @@ export const BottomTabBar = () => {
                 >
                   {t(`nav.${key}`)}
                 </span>
+                {key === "messages" && unread.count > 0 && (
+                  <span className="sr-only">
+                    {tMessages("badge.unread", { count: unread.shown })}
+                  </span>
+                )}
               </TurboLink>
             </li>
           );

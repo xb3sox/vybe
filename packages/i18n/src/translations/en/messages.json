@@ -1,4 +1,113 @@
 {
   "title": "Messages",
-  "description": "Conversations with hosts and guests."
+  "description": "Conversations with hosts and guests.",
+  "inbox": {
+    "listLabel": "Conversations",
+    "empty": {
+      "title": "No messages yet",
+      "body": "Start a conversation from any experience page or from your booking, and it will show up here.",
+      "action": "Browse experiences"
+    },
+    "select": {
+      "title": "Pick a conversation",
+      "body": "Choose a conversation from the list to read and reply."
+    },
+    "loadFailed": "We could not load your conversations. We will try again automatically.",
+    "retry": "Try again",
+    "you": "You: ",
+    "unread": "Unread: {{count}}",
+    "blocked": "Blocked",
+    "noMessages": "No messages yet"
+  },
+  "thread": {
+    "back": "Back to messages",
+    "messagesLabel": "Messages with {{name}}",
+    "older": "Show earlier messages",
+    "loadingOlder": "Loading earlier messages",
+    "loading": "Loading conversation",
+    "loadFailed": "We could not load the messages.",
+    "empty": "Say hello to {{name}}.",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "newMessage": "New message from {{name}}",
+    "sent": "Your message was sent",
+    "from": "From {{name}}",
+    "fromYou": "From you",
+    "sending": "Sending",
+    "failed": "Not sent",
+    "retry": "Send again",
+    "discard": "Remove",
+    "readOnly": "This conversation no longer accepts new messages.",
+    "youBlocked": "You blocked {{name}}. Unblock to write to them again.",
+    "unblock": "Unblock",
+    "offline": "You are offline. The conversation will update when you are back.",
+    "jump": "New messages"
+  },
+  "composer": {
+    "label": "Write a message",
+    "placeholder": "Write your message…",
+    "send": "Send",
+    "hint": "Press Enter to send, Shift+Enter for a new line.",
+    "tooLong": "The message is longer than the limit ({{max}} characters).",
+    "count": "{{used}} / {{max}}"
+  },
+  "context": {
+    "viewListing": "View experience",
+    "viewBooking": "View booking"
+  },
+  "menu": {
+    "open": "Conversation options",
+    "block": "Block {{name}}",
+    "unblock": "Unblock {{name}}",
+    "report": "Report a message"
+  },
+  "block": {
+    "title": "Block {{name}}?",
+    "body": "They will not be able to message you or start new conversations with you. Earlier messages stay as they are. You can unblock them any time.",
+    "confirm": "Block",
+    "cancel": "Cancel",
+    "done": "{{name}} is blocked.",
+    "undone": "{{name}} is unblocked."
+  },
+  "report": {
+    "action": "Report",
+    "title": "Report this message",
+    "description": "Our team reviews only the reported message. The other person is not told you reported it.",
+    "reason": "Reason",
+    "note": "More details (optional)",
+    "notePlaceholder": "Tell us what happened",
+    "submit": "Send report",
+    "cancel": "Cancel",
+    "done": "Thank you. Your report reached our team.",
+    "reasons": {
+      "SPAM": "Spam or ads",
+      "HARASSMENT": "Harassment or abuse",
+      "UNSAFE": "Unsafe content or a scam",
+      "INAPPROPRIATE": "Inappropriate content",
+      "OTHER": "Something else"
+    }
+  },
+  "entry": {
+    "messageHost": "Message host",
+    "messageGuest": "Message guest",
+    "opening": "Opening…",
+    "signIn": "Sign in to message"
+  },
+  "badge": {
+    "label": "Messages",
+    "unread": "Messages, {{count}} conversations with new messages"
+  },
+  "error": {
+    "notFound": "We could not find this conversation.",
+    "unavailable": "This conversation is not available right now.",
+    "notAllowed": "You can only message guests who booked with you.",
+    "ownListing": "This is your own experience, so you cannot message yourself.",
+    "cannotBlockSelf": "You cannot block yourself.",
+    "ownMessage": "You cannot report your own message.",
+    "rateLimited": "You sent many messages in a short time. Wait a moment and try again.",
+    "reportLimit": "You reached the daily limit for reports. Try again later.",
+    "reportDuplicate": "You already reported this message, and the report is still being reviewed.",
+    "clientIdReused": "The message could not be sent. Please try again.",
+    "sendFailed": "The message could not be sent. Check your connection and try again."
+  }
 }

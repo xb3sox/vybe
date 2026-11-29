@@ -26,6 +26,7 @@ const pathsConfig = {
   checkoutReturn: (bookingId: string, isAmend = false) =>
     `/checkout/return?booking=${bookingId}${isAmend ? "&kind=amend" : ""}`,
   messages: "/messages",
+  thread: (id: string) => `/messages/${id}`,
   wishlist: "/wishlist",
   profile: (id: string) => `/profile/${id}`,
   account: {

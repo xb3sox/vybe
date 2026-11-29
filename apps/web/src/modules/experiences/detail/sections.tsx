@@ -6,6 +6,7 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { MessageButton } from "~/modules/messages/message-button";
 
 import { formatDuration } from "../lib/dates";
 import { localePath } from "../lib/links";
@@ -177,15 +178,22 @@ export const HostCard = ({ experience, t, locale }: SectionProps) => {
           <bdi>{host.bio}</bdi>
         </p>
       )}
-      <TurboLink
-        href={localePath(locale, pathsConfig.profile(host.id))}
-        className={buttonVariants({
-          variant: "outline",
-          className: "h-11 w-fit rounded-lg",
-        })}
-      >
-        {t("detail.host.viewProfile")}
-      </TurboLink>
+      <div className="flex flex-wrap items-center gap-3">
+        <TurboLink
+          href={localePath(locale, pathsConfig.profile(host.id))}
+          className={buttonVariants({
+            variant: "outline",
+            className: "h-11 w-fit rounded-lg",
+          })}
+        >
+          {t("detail.host.viewProfile")}
+        </TurboLink>
+        <MessageButton
+          target={{ experienceId: experience.id }}
+          returnTo={pathsConfig.experiences.experience(experience.slug)}
+          className="w-fit rounded-lg"
+        />
+      </div>
     </section>
   );
 };

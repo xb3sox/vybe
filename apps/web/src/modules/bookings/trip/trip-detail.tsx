@@ -8,6 +8,7 @@ import { PageHeader } from "~/modules/common/components/headings";
 import { ImagePlaceholder } from "~/modules/common/components/image-placeholder";
 import { StatusBadge } from "~/modules/common/components/status-badge";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { MessageButton } from "~/modules/messages/message-button";
 
 import { Receipt } from "../receipt";
 import { AmendDialog } from "./amend-dialog";
@@ -189,6 +190,11 @@ export const TripDetail = async ({
             >
               {t("trip.openListing")}
             </TurboLink>
+            <MessageButton
+              target={{ bookingId: booking.id }}
+              variant="ghost"
+              returnTo={pathsConfig.trip(booking.id)}
+            />
             {trip.canChange && (
               <>
                 {!pendingCharge && (
