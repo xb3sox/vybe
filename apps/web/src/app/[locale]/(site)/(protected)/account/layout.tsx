@@ -16,6 +16,7 @@ export default async function AccountLayout(props: {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+      <h1 className="sr-only">{t("settings")}</h1>
       <nav aria-label={t("settings")}>
         <ul className="flex gap-2">
           {links.map((link) => (

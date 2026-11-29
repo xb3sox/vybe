@@ -10,6 +10,7 @@ import {
   tabTo,
 } from "../helpers/app";
 import { t, tPattern } from "../helpers/i18n";
+import { generatePng } from "../helpers/image";
 
 /**
  * Keyboard-only walks (issues #47 and #78): every control of the booking flow and of the
@@ -109,7 +110,7 @@ test.describe("keyboard", () => {
     });
   }
 
-  test("listing wizard, en: fill four steps and reach the review with the keyboard", async ({
+  test("listing wizard, en: fill every step and reach the review with the keyboard", async ({
     page,
     baseURL,
     context,
@@ -135,5 +136,61 @@ test.describe("keyboard", () => {
     await page.keyboard.press("Enter");
     await expect(page.getByRole("alert").first()).toBeVisible();
     await expect(page.getByText("Step 2 of 5")).toBeVisible();
+
+    const typeInto = async (
+      name: "Arabic" | "English",
+      index: number,
+      text: string,
+    ) => {
+      const field = page.getByRole("textbox", { name }).nth(index);
+      await tabTo(page, field);
+      await page.keyboard.type(text);
+    };
+    await typeInto(
+      "Arabic",
+      0,
+      "نصعد معاً إلى المرصد عند الغروب، مع قهوة ومرشد يشرح المكان.",
+    );
+    await typeInto(
+      "English",
+      0,
+      "We climb to the lookout at sunset with coffee and a guide who explains the place.",
+    );
+    await typeInto("Arabic", 1, "عند البوابة");
+    await typeInto("English", 1, "At the gate");
+    await tabTo(page, next);
+    await page.keyboard.press("Enter");
+
+    /* Pricing */
+    await expect(page.getByText("Step 3 of 5")).toBeVisible();
+    const price = page.getByRole("textbox", { name: "Price per person" });
+    await tabTo(page, price);
+    await page.keyboard.press("Control+A");
+    await page.keyboard.type("150");
+    await tabTo(page, next);
+    await page.keyboard.press("Enter");
+
+    /* Photos: the button opens the file chooser. */
+    await expect(page.getByText("Step 4 of 5")).toBeVisible();
+    const add = page.getByRole("button", { name: "Add photos" });
+    await tabTo(page, add);
+    const chooser = page.waitForEvent("filechooser");
+    await page.keyboard.press("Enter");
+    await (
+      await chooser
+    ).setFiles({
+      name: "kbd.png",
+      mimeType: "image/png",
+      buffer: generatePng(),
+    });
+    await expect(page.getByRole("img", { name: "Photo 1" })).toBeVisible();
+    await tabTo(page, next);
+    await page.keyboard.press("Enter");
+
+    /* Review reached, ready to send. */
+    await expect(page.getByText("Step 5 of 5")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Send for review" }),
+    ).toBeVisible();
   });
 });

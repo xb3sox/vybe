@@ -7,8 +7,20 @@ import {
   collectBlockingViolations,
   expectNoBlockingViolations,
 } from "../helpers/axe";
+import { t } from "../helpers/i18n";
 
 import type { E2eLocale } from "../helpers/app";
+import type { Page } from "@playwright/test";
+
+/** Opens a page and proves we are on it (no redirect target, the page body rendered) before it is scanned. */
+const visit = async (page: Page, locale: E2eLocale, path: string) => {
+  await open(page, appPath(locale, path));
+  const expected = appPath(locale, path.split("?")[0]!);
+  await expect(page).toHaveURL(
+    (url) => url.pathname.replace(/\/$/, "") === expected.replace(/\/$/, ""),
+  );
+  await expect(page.getByRole("main").first()).toBeVisible();
+};
 
 const LOCALES: E2eLocale[] = ["ar", "en"];
 const EXPERIENCE = "/experiences/edge-of-the-world-sunset-hike";
@@ -68,7 +80,7 @@ for (const locale of LOCALES) {
 
     for (const [name, path] of PUBLIC_PAGES) {
       test(`public: ${name}`, async ({ page }) => {
-        await open(page, appPath(locale, path));
+        await visit(page, locale, path);
         await expectNoBlockingViolations(page, `${name} (${locale})`);
       });
     }
@@ -80,7 +92,10 @@ for (const locale of LOCALES) {
       const context = await browser.newContext({ baseURL });
       await prepareContext(context, baseURL!, locale, { keepNotice: true });
       const page = await context.newPage();
-      await open(page, appPath(locale, "/"));
+      await visit(page, locale, "/");
+      await expect(
+        page.getByRole("region", { name: t(locale, "pages:consent.label") }),
+      ).toBeVisible();
       await expectNoBlockingViolations(
         page,
         `home with cookie notice (${locale})`,
@@ -92,15 +107,17 @@ for (const locale of LOCALES) {
       const problems: string[] = [];
       await signIn(page, locale, seeded.guest);
       for (const [name, path] of GUEST_PAGES) {
-        await open(page, appPath(locale, path));
+        await visit(page, locale, path);
         problems.push(
           ...(await collectBlockingViolations(page, `${name} (${locale})`)),
         );
       }
 
-      await open(page, appPath(locale, EXPERIENCE));
+      await visit(page, locale, EXPERIENCE);
       const reserve = page.locator("a[href*='/checkout?slot=']").first();
       await open(page, (await reserve.getAttribute("href"))!);
+      await expect(page).toHaveURL(/\/checkout\?slot=/);
+      await expect(page.getByRole("main")).toBeVisible();
       problems.push(
         ...(await collectBlockingViolations(page, `checkout (${locale})`)),
       );
@@ -111,7 +128,7 @@ for (const locale of LOCALES) {
       const problems: string[] = [];
       await signIn(page, locale, seeded.host);
       for (const [name, path] of HOST_PAGES) {
-        await open(page, appPath(locale, path));
+        await visit(page, locale, path);
         problems.push(
           ...(await collectBlockingViolations(page, `${name} (${locale})`)),
         );
@@ -123,7 +140,7 @@ for (const locale of LOCALES) {
       const problems: string[] = [];
       await signInAsAdmin(page, baseURL!, locale);
       for (const [name, path] of ADMIN_PAGES) {
-        await open(page, appPath(locale, path));
+        await visit(page, locale, path);
         problems.push(
           ...(await collectBlockingViolations(page, `${name} (${locale})`)),
         );

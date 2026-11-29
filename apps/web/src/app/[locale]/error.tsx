@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@workspace/ui-web/button";
 
 import { pathsConfig } from "~/config/paths";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { hasAnalyticsConsent } from "~/modules/pages/consent/consent";
 
 export default function Error({
   error,
@@ -18,9 +19,10 @@ export default function Error({
   const { t } = useTranslation("common");
 
   useEffect(() => {
-    /* Loaded on demand: the error pages must not pull the SDK into every first load. */
+    /* Only for visitors who opted in, and the SDK is loaded on demand. */
+    if (!hasAnalyticsConsent()) return;
     void import("@workspace/monitoring-web").then((mod) =>
-      mod.captureException(error),
+      hasAnalyticsConsent() ? mod.captureException(error) : undefined,
     );
   }, [error]);
 

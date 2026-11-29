@@ -72,7 +72,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `pnpm exec dotenv -c -e apps/web/.env.local -- cross-env NODE_ENV=test pnpm --filter web start`,
+        command: `pnpm exec dotenv -c -e .env.local -e apps/web/.env.local -- cross-env NODE_ENV=test pnpm --filter web start`,
         cwd: repoRoot,
         reuseExistingServer: true,
         url: `${baseURL}/api/status`,

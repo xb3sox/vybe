@@ -116,7 +116,7 @@ const TwoFactorSwitch = ({
         <Switch
           role="switch"
           aria-checked={enabled}
-          aria-label={t(`account.twoFactor.${key}.title`)}
+          aria-label={t("account.twoFactor.title")}
           checked={enabled}
           className={cn({
             "bg-input": !enabled,

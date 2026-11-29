@@ -104,4 +104,10 @@ test("guest signs up, verifies, books 2 guests, pays, then cancels with a refund
   await expect(
     page.getByRole("button", { name: t(locale, "bookings:cancel.open") }),
   ).toHaveCount(0);
+
+  /* Fully refunded: the net amount paid is zero riyals. */
+  const netPaid = page
+    .getByText(t(locale, "bookings:receipt.netPaid"))
+    .locator("xpath=following::dd[1]");
+  await expect(netPaid).toHaveText(/^\W*(0|٠)(\W|$)/);
 });

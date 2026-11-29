@@ -266,7 +266,8 @@ export const I18nBundles = ({
   children: React.ReactNode;
   resources: Resource;
 }) => {
-  const { i18n } = useTranslationBase();
+  /* One namespace only: the default list would make the instance load every namespace. */
+  const { i18n } = useTranslationBase("common");
 
   for (const [language, namespaces] of Object.entries(resources)) {
     for (const [namespace, data] of Object.entries(namespaces)) {

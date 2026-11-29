@@ -101,3 +101,11 @@ E2E_BASE_URL=http://localhost:3201 pnpm --filter web test:e2e:journeys
 
 After a re-seed the admin is not enrolled any more; the suite enrols it again. The authenticator secret is kept in
 `apps/web/e2e/.playwright/` (git-ignored). Lighthouse: `npx lighthouse <url> --chrome-flags="--headless=new --accept-lang=ar"` (mobile is the default).
+
+## 7. Review follow-ups (PR #96)
+
+- Error boundaries report to monitoring only after analytics consent (checked before the import and again before the capture).
+- The e2e workflow no longer receives the Turbo secrets; `I18nBundles` binds to one namespace so it cannot trigger loads.
+- axe scans now assert the destination URL and the rendered `main` first; the cookie-notice case asserts the notice is visible.
+- Added a skip-to-content link (ar/en, visible on focus) and a screen-reader `h1` on the account pages; the two-factor switch is named "Two-factor Authentication".
+- `auth.sign-in.spec.ts` keeps its magic-link and email-OTP tests untouched: they test sign-in methods Vybe has switched off, so the CI journeys command does not select that file (a comment in the spec says so).

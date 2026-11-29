@@ -12,6 +12,10 @@ import { LoginPage } from "../pages/login.page";
 
 test.describe.configure({ mode: "serial" });
 
+/*
+ * The magic-link and email-OTP tests below exercise sign-in methods Vybe has switched off
+ * (NEXT_PUBLIC_AUTH_MAGIC_LINK / _EMAIL_OTP are "false"), so the CI journeys command does not select this file.
+ */
 test.describe("sign in", () => {
   test("user can sign in with email and password", async ({ page }) => {
     const login = new LoginPage(page);
