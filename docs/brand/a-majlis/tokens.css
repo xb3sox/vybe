@@ -1,0 +1,58 @@
+/* Vybe brand direction A - Majlis
+   shadcn/ui variable names. Hex values. Every text pair is WCAG AA (see docs/brand/README.md).
+   Wire into Tailwind v4 with:  @theme inline { --color-primary: var(--primary); ... } */
+:root {
+  --background: #FAF6EF;
+  --foreground: #1F1A17;
+  --card: #FFFFFF;
+  --card-foreground: #1F1A17;
+  --popover: #FFFFFF;
+  --popover-foreground: #1F1A17;
+  --primary: #A8401F;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EFE7DA;
+  --secondary-foreground: #1F1A17;
+  --muted: #F0E9DD;
+  --muted-foreground: #675B51;
+  --accent: #F3DDD0;
+  --accent-foreground: #6E2610;
+  --destructive: #B0153A;
+  --destructive-foreground: #FFFFFF;
+  --success: #1E6A43;
+  --success-foreground: #FFFFFF;
+  --warning: #855200;
+  --warning-foreground: #FFFFFF;
+  --border: #E2D8C8;
+  --input: #8C7F72;
+  --ring: #A8401F;
+  --radius: 0.75rem;
+  --font-sans: 'Readex Pro', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --font-heading-latin: 'Readex Pro', 'Segoe UI', sans-serif;
+  --font-heading-arabic: 'Readex Pro', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+}
+
+.dark {
+  --background: #171310;
+  --foreground: #F4EDE2;
+  --card: #211B17;
+  --card-foreground: #F4EDE2;
+  --popover: #211B17;
+  --popover-foreground: #F4EDE2;
+  --primary: #EE9670;
+  --primary-foreground: #2A1208;
+  --secondary: #2C2520;
+  --secondary-foreground: #F4EDE2;
+  --muted: #2A2420;
+  --muted-foreground: #B8AB9C;
+  --accent: #3A241B;
+  --accent-foreground: #F6C4AC;
+  --destructive: #FF8A9B;
+  --destructive-foreground: #3A0612;
+  --success: #7FD3A3;
+  --success-foreground: #06281A;
+  --warning: #F2C063;
+  --warning-foreground: #2E1D00;
+  --border: #3A322C;
+  --input: #84786C;
+  --ring: #EE9670;
+}
