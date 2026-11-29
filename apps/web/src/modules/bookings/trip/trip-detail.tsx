@@ -1,3 +1,4 @@
+import { getCityLabel } from "@workspace/api/lib/experiences";
 import { formatDate, formatMoney, formatTime } from "@workspace/i18n";
 import { BookingStatus } from "@workspace/shared/constants";
 import { Icons } from "@workspace/ui-web/icons";
@@ -151,7 +152,7 @@ export const TripDetail = async ({
               icon={<Icons.MapPin aria-hidden className="size-5" />}
               label={t("trip.where")}
             >
-              {[experience.district, experience.city]
+              {[experience.district, getCityLabel(experience.city, locale)]
                 .filter(Boolean)
                 .join(isAr ? "، " : ", ")}
               {meeting?.meetingPoint && (

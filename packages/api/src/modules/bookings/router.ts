@@ -8,6 +8,7 @@ import {
   BookingStatus,
 } from "@workspace/shared/constants";
 
+import { bookingActorOf } from "../../lib/admin-security";
 import {
   requireRole,
   requireUser,
@@ -24,7 +25,7 @@ import {
 import { completeDueBookings } from "./complete";
 import { requireCronSecret } from "./cron";
 import { bookingError } from "./errors";
-import { expireHolds } from "./holds";
+import { expireHolds, reconcileExpiredCharges } from "./holds";
 import { localePath } from "./provider";
 import { getTrip, listHostBookings, listTrips } from "./queries";
 import { resolvePendingRefunds } from "./refunds";
@@ -105,8 +106,12 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
     requireVerified,
     validate("json", checkoutSchema),
     async (c) => {
-      const body = c.req.valid("json");
-      const result = await createCheckout({ ...body, userId: c.var.user.id });
+      const { expectedTotalHalalas, currency, ...body } = c.req.valid("json");
+      const result = await createCheckout({
+        ...body,
+        expected: { totalHalalas: expectedTotalHalalas, currency },
+        userId: c.var.user.id,
+      });
       /* A free booking is confirmed already: straight to the confirmation page. */
       const redirectUrl = result.chargeId
         ? (
@@ -147,7 +152,7 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
       c.json(
         await cancelSlot({
           slotId: c.req.param("slotId"),
-          actor: { id: c.var.user.id, role: c.var.user.role ?? "" },
+          actor: await bookingActorOf(c),
         }),
       ),
   )
@@ -157,6 +162,7 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
   .post("/cron/sweep", requireCronSecret, async (c) =>
     c.json({
       holds: await expireHolds(),
+      expiredCharges: await reconcileExpiredCharges(),
       refunds: await resolvePendingRefunds(),
       cancelledSlots: (await retryCancelledSlots()).length,
       completion: await completeDueBookings(),
@@ -164,11 +170,7 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
   )
   .get("/:id", requireUser, async (c) =>
     c.json(
-      await getTrip(
-        { id: c.var.user.id, role: c.var.user.role ?? "" },
-        c.req.param("id"),
-        localeOf(c),
-      ),
+      await getTrip(await bookingActorOf(c), c.req.param("id"), localeOf(c)),
     ),
   )
   .post("/:id/sync", requireUser, async (c) => {
@@ -215,7 +217,7 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
       c.json(
         await cancelBooking({
           bookingId: c.req.param("id"),
-          actor: { id: c.var.user.id, role: c.var.user.role ?? "" },
+          actor: await bookingActorOf(c),
           reason: c.req.valid("json").reason,
         }),
       ),
@@ -229,7 +231,7 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
       const body = c.req.valid("json");
       const result = await amendBooking({
         bookingId: c.req.param("id"),
-        actor: { id: c.var.user.id, role: c.var.user.role ?? "" },
+        actor: await bookingActorOf(c),
         guests: body.guests,
         version: body.version,
       });

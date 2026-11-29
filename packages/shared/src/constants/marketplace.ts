@@ -110,6 +110,8 @@ export type BookingChargeStatus = Values<typeof BookingChargeStatus>;
 export const BookingRefundStatus = {
   PENDING: "PENDING",
   SUCCEEDED: "SUCCEEDED",
+  /** Sent, never confirmed and never seen at the provider: not re-sent, waits for a human. */
+  REVIEW: "REVIEW",
 } as const;
 export type BookingRefundStatus = Values<typeof BookingRefundStatus>;
 

@@ -75,6 +75,8 @@ export const bookingCharge = pgTable(
     /** Seats (or extra seats) are held until this instant. */
     holdExpiresAt: tstz().notNull(),
     settledAt: tstz(),
+    /** EXPIRED only: the provider confirmed it was never paid. Until then it is re-read. */
+    providerFinalAt: tstz(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

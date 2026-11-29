@@ -278,7 +278,7 @@
       },
       "toComplete": {
         "title": "Nothing to confirm",
-        "description": "After a session starts, mark your guests as attended here."
+        "description": "After a session ends, mark your guests as attended here."
       },
       "past": {
         "title": "No completed bookings yet",
@@ -302,7 +302,7 @@
       "willEarn": "You will earn",
       "earned": "You earned",
       "payableHint": "Becomes payable after the session, once you mark the guest as attended.",
-      "completeHint": "The session has started. Mark the guest as attended to add this to your balance.",
+      "completeHint": "The session has ended. Mark the guest as attended to add this to your balance.",
       "refunded": "Cancelled. Refunded to the guest: {{amount}}.",
       "reason": "Reason: {{reason}}"
     },

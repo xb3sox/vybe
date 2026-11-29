@@ -35,9 +35,11 @@ export const getHostOverview = async (hostId: string, now = new Date()) => {
       .filter((slot) => slot.day !== today && !slot.hasStarted)
       .slice(0, 6),
     actions: {
-      /** Sessions that ended (or started) with guests not marked attended yet. */
+      /** Sessions that ended with guests not marked attended yet. */
       bookingsToComplete: toComplete.filter(
-        (row) => row.status === BookingStatus.CONFIRMED,
+        (row) =>
+          row.status === BookingStatus.CONFIRMED &&
+          new Date(row.endsAt).getTime() <= now.getTime(),
       ).length,
       drafts: count(ExperienceStatus.DRAFT),
       rejected: listings

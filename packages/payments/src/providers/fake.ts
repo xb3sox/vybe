@@ -48,6 +48,8 @@ interface FakePayment {
   failRefunds: number;
   /** Next refunds move money, then the client sees a timeout. */
   timeoutRefunds: number;
+  /** Next refunds time out before reaching the provider: nothing moves, the client cannot tell. */
+  dropRefunds: number;
 }
 
 interface FakeStore {
@@ -142,6 +144,7 @@ export const createFakeProvider = (
       expiresAt: input.expiresAt,
       failRefunds: 0,
       timeoutRefunds: 0,
+      dropRefunds: 0,
     });
 
     return Promise.resolve({
@@ -170,12 +173,18 @@ export const createFakeProvider = (
     if (payment.failRefunds > 0) {
       payment.failRefunds -= 1;
       return Promise.reject(
-        paymentError(PaymentErrorCode.PROVIDER, "Simulated refund failure."),
+        paymentError(PaymentErrorCode.REJECTED, "Simulated refund failure."),
+      );
+    }
+    if (payment.dropRefunds > 0) {
+      payment.dropRefunds -= 1;
+      return Promise.reject(
+        paymentError(PaymentErrorCode.PROVIDER, "Simulated lost refund."),
       );
     }
     if (payment.refundedHalalas + amountHalalas > payment.amountHalalas) {
       return Promise.reject(
-        paymentError(PaymentErrorCode.PROVIDER, "Refund exceeds the charge."),
+        paymentError(PaymentErrorCode.REJECTED, "Refund exceeds the charge."),
       );
     }
 
@@ -262,7 +271,11 @@ export const fakePaymentControls = {
       payment.refundedHalalas + amountHalalas,
     );
   },
-  /** Test only: make the next `count` refunds on this payment fail. */
+  /** Test only: the next `count` refunds are lost on the way (ambiguous, nothing moves). */
+  dropRefunds: (providerRef: string, count: number) => {
+    get(providerRef).dropRefunds = count;
+  },
+  /** Test only: make the next `count` refunds on this payment fail (provider refuses). */
   failRefunds: (providerRef: string, count: number) => {
     get(providerRef).failRefunds = count;
   },

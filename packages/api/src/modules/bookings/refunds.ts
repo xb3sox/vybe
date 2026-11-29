@@ -10,8 +10,11 @@
  * 3. A short transaction writes the immutable REFUND ledger row.
  *
  * A request that timed out stays PENDING. It is resolved by reading the charge
- * from the provider (`refunded >= base + amount` = done) and is re-sent only
- * after `REFUND_RETRY_GRACE_MS` with the provider still at `base`.
+ * from the provider (`refunded >= base + amount` = done). Provider refunds
+ * have no idempotency key, so an ambiguous request (timeout, 5xx) is NEVER
+ * re-sent: it is re-read every `REFUND_RETRY_GRACE_MS` and moves to REVIEW
+ * (a human) after `REFUND_REVIEW_AFTER_MS`. Only a provider-confirmed refusal
+ * (`PaymentErrorCode.REJECTED`: nothing moved) is sent again.
  * Refunds made outside Vybe (provider dashboard) are reconciled into the
  * ledger before anything new is computed.
  */
@@ -35,6 +38,7 @@ import {
   payment,
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
+import { isPaymentError, PaymentErrorCode } from "@workspace/payments";
 import {
   BookingChargeStatus,
   BookingRefundKind,
@@ -51,8 +55,15 @@ import { getPaymentProvider } from "./provider";
 import type { Tx } from "./ledger";
 import type { Booking, BookingRefund, Payment } from "@workspace/db/schema";
 
-/** A posted refund the provider does not show yet is re-sent only after this. */
+/** An unresolved attempt is re-read from the provider no sooner than this. */
 export const REFUND_RETRY_GRACE_MS = 10 * 60_000;
+/** A sent refund still invisible at the provider after this goes to REVIEW. */
+export const REFUND_REVIEW_AFTER_MS = 24 * 60 * 60_000;
+/** A REVIEW attempt is re-read (never re-sent) this often, so a late refund still lands. */
+export const REVIEW_RECHECK_MS = 60 * 60_000;
+
+/** Attempts that still hold money owed on a charge: open, or parked for a human. */
+const UNSETTLED = [BookingRefundStatus.PENDING, BookingRefundStatus.REVIEW];
 
 type Reader = Pick<Tx, "select">;
 
@@ -87,7 +98,7 @@ export const openRefundTotal = async (reader: Reader, bookingId: string) => {
     .where(
       and(
         eq(bookingRefund.bookingId, bookingId),
-        eq(bookingRefund.status, BookingRefundStatus.PENDING),
+        inArray(bookingRefund.status, UNSETTLED),
       ),
     );
   return row?.total ?? 0;
@@ -209,7 +220,7 @@ export const planRefund = async (
         .where(
           and(
             eq(bookingRefund.bookingId, input.booking.id),
-            eq(bookingRefund.status, BookingRefundStatus.PENDING),
+            inArray(bookingRefund.status, UNSETTLED),
           ),
         )
     ).map((row) => row.chargeId),
@@ -283,20 +294,34 @@ export const planRefund = async (
   return { attemptIds, recordedHalalas };
 };
 
-/** Step 3 — short transaction: close the attempt and write the ledger row. */
-const finalize = async (attemptId: string, confirmedHalalas: number) =>
+/**
+ * Step 3 — short transaction: write what the provider shows for this attempt
+ * to the ledger (only the part not recorded before). `final` closes it
+ * (SUCCEEDED); otherwise it stays in REVIEW with the rest still owed.
+ */
+const recordAttempt = async (
+  attemptId: string,
+  confirmedHalalas: number,
+  final: boolean,
+) =>
   db.transaction(async (tx) => {
     const [attempt] = await tx
       .select()
       .from(bookingRefund)
       .where(eq(bookingRefund.id, attemptId))
       .for("update");
-    if (attempt?.status !== BookingRefundStatus.PENDING) return 0;
+    if (
+      attempt?.status !== BookingRefundStatus.PENDING &&
+      attempt?.status !== BookingRefundStatus.REVIEW
+    ) {
+      return 0;
+    }
 
     const actual = Math.max(
-      0,
+      attempt.refundedHalalas,
       Math.min(confirmedHalalas, attempt.amountHalalas),
     );
+    const added = actual - attempt.refundedHalalas;
     const paymentRow = await lockPaymentRow(tx, attempt.paymentId);
     await recordRefund(tx, {
       paymentId: attempt.paymentId,
@@ -304,28 +329,41 @@ const finalize = async (attemptId: string, confirmedHalalas: number) =>
       provider: attempt.provider,
       chargeRef: attempt.providerChargeRef,
       currency: attempt.currency,
-      amountHalalas: actual,
-      operationKey: `refund:${attempt.id}`,
+      amountHalalas: added,
+      operationKey: final
+        ? `refund:${attempt.id}`
+        : `refund:${attempt.id}:seen:${actual}`,
     });
     await tx
       .update(bookingRefund)
-      .set({
-        status: BookingRefundStatus.SUCCEEDED,
-        refundedHalalas: actual,
-        settledAt: new Date(),
-      })
+      .set(
+        final
+          ? {
+              status: BookingRefundStatus.SUCCEEDED,
+              refundedHalalas: actual,
+              settledAt: new Date(),
+            }
+          : {
+              status: BookingRefundStatus.REVIEW,
+              refundedHalalas: actual,
+              nextAttemptAt: new Date(Date.now() + REVIEW_RECHECK_MS),
+            },
+      )
       .where(eq(bookingRefund.id, attempt.id));
-    if (attempt.kind === BookingRefundKind.CANCEL && actual > 0) {
+    if (attempt.kind === BookingRefundKind.CANCEL && added > 0) {
       await tx
         .update(booking)
         .set({
-          refundedHalalas: sql`LEAST(${booking.totalHalalas}, ${booking.refundedHalalas} + ${actual})`,
+          refundedHalalas: sql`LEAST(${booking.totalHalalas}, ${booking.refundedHalalas} + ${added})`,
         })
         .where(eq(booking.id, attempt.bookingId));
     }
     if (paymentRow) await syncPaymentTotals(tx, paymentRow);
-    return actual;
+    return added;
   });
+
+const finalize = (attemptId: string, confirmedHalalas: number) =>
+  recordAttempt(attemptId, confirmedHalalas, true);
 
 /**
  * Money the provider shows as refunded beyond `base` before we ever sent this
@@ -383,16 +421,56 @@ const absorbExternal = async (
   });
 
 /** An unresolved attempt is retried by the sweep no sooner than this (so stuck ones never starve newer ones). */
-const deferAttempt = async (attemptId: string, now: Date) => {
+const deferAttempt = async (attemptId: string, now: Date, isReview = false) => {
   await db
     .update(bookingRefund)
-    .set({ nextAttemptAt: new Date(now.getTime() + REFUND_RETRY_GRACE_MS) })
+    .set({
+      nextAttemptAt: new Date(
+        now.getTime() + (isReview ? REVIEW_RECHECK_MS : REFUND_RETRY_GRACE_MS),
+      ),
+    })
+    .where(
+      and(
+        eq(bookingRefund.id, attemptId),
+        inArray(bookingRefund.status, UNSETTLED),
+      ),
+    );
+};
+
+/** The provider refused the request (nothing moved): the attempt may be sent again. */
+const unpost = async (attemptId: string, postedAt: Date) => {
+  await db
+    .update(bookingRefund)
+    .set({ postedAt: null })
+    .where(
+      and(
+        eq(bookingRefund.id, attemptId),
+        eq(bookingRefund.status, BookingRefundStatus.PENDING),
+        eq(bookingRefund.postedAt, postedAt),
+      ),
+    );
+};
+
+/** Sent long ago, never confirmed, never visible: out of the sweep, still owed, for a human. */
+const sendToReview = async (attemptId: string) => {
+  const moved = await db
+    .update(bookingRefund)
+    .set({
+      status: BookingRefundStatus.REVIEW,
+      nextAttemptAt: new Date(Date.now() + REVIEW_RECHECK_MS),
+    })
     .where(
       and(
         eq(bookingRefund.id, attemptId),
         eq(bookingRefund.status, BookingRefundStatus.PENDING),
       ),
-    );
+    )
+    .returning({ id: bookingRefund.id });
+  if (moved.length === 1) {
+    logger.error("refund never confirmed by the provider: sent to REVIEW", {
+      attemptId,
+    });
+  }
 };
 
 /** Step 2 — no locks held. Returns what the provider confirmed for this attempt. */
@@ -402,52 +480,66 @@ const processOne = async (attemptId: string, now: Date) => {
     .select()
     .from(bookingRefund)
     .where(eq(bookingRefund.id, attemptId));
-  if (attempt?.status !== BookingRefundStatus.PENDING) return 0;
+  if (
+    attempt?.status !== BookingRefundStatus.PENDING &&
+    attempt?.status !== BookingRefundStatus.REVIEW
+  ) {
+    return 0;
+  }
+  const isReview = attempt.status === BookingRefundStatus.REVIEW;
 
   let state;
   try {
     state = await provider.fetchCharge(attempt.providerChargeRef);
   } catch {
-    await deferAttempt(attempt.id, now);
+    await deferAttempt(attempt.id, now, isReview);
     return 0; /* Unresolved: try again later. */
   }
 
   const target = attempt.baseRefundedHalalas + attempt.amountHalalas;
-  if (attempt.postedAt) {
+  /* REVIEW is only ever re-read: a late or manual refund lands, nothing is re-sent. */
+  if (attempt.postedAt || isReview) {
     if (state.refundedHalalas >= target) {
       return finalize(attempt.id, attempt.amountHalalas);
     }
     if (state.refundedHalalas > attempt.baseRefundedHalalas) {
+      /* Only part is visible: ledger that part, keep the rest owed, for a human. */
       logger.error("refund only partly visible at the provider", {
         attemptId: attempt.id,
       });
-      return finalize(
+      return recordAttempt(
         attempt.id,
         state.refundedHalalas - attempt.baseRefundedHalalas,
+        false,
       );
     }
-    /* The provider may still be processing a timed-out request: never re-send early. */
-    if (now.getTime() - attempt.postedAt.getTime() < REFUND_RETRY_GRACE_MS) {
-      await deferAttempt(attempt.id, now);
+    if (isReview || !attempt.postedAt) {
+      await deferAttempt(attempt.id, now, true);
       return 0;
     }
+    /* Sent, outcome unknown, nothing visible: re-sending could refund twice. Wait, then a human. */
+    if (now.getTime() - attempt.postedAt.getTime() >= REFUND_REVIEW_AFTER_MS) {
+      await sendToReview(attempt.id);
+    } else {
+      await deferAttempt(attempt.id, now);
+    }
+    return 0;
   } else if (state.refundedHalalas > attempt.baseRefundedHalalas) {
     const updated = await absorbExternal(attempt, state.refundedHalalas);
     if (updated?.status !== BookingRefundStatus.PENDING) return 0;
     attempt = updated;
   }
 
-  /* Claim the send: only one worker wins, and a re-send needs the old postedAt. */
+  /* Claim the send: only one worker wins (only a never-sent or refused attempt gets here). */
+  const postedAt = new Date();
   const claimed = await db
     .update(bookingRefund)
-    .set({ postedAt: new Date() })
+    .set({ postedAt })
     .where(
       and(
         eq(bookingRefund.id, attempt.id),
         eq(bookingRefund.status, BookingRefundStatus.PENDING),
-        attempt.postedAt
-          ? eq(bookingRefund.postedAt, attempt.postedAt)
-          : isNull(bookingRefund.postedAt),
+        isNull(bookingRefund.postedAt),
       ),
     )
     .returning({ id: bookingRefund.id });
@@ -463,10 +555,19 @@ const processOne = async (attemptId: string, now: Date) => {
       result.refundedTotalHalalas - attempt.baseRefundedHalalas,
     );
   } catch (error) {
-    logger.error("refund request unresolved", {
-      attemptId: attempt.id,
-      error: error instanceof Error ? error.message : "unknown",
-    });
+    const isRefused =
+      isPaymentError(error) && error.paymentCode === PaymentErrorCode.REJECTED;
+    logger.error(
+      isRefused
+        ? "refund refused by the provider"
+        : "refund request unresolved",
+      {
+        attemptId: attempt.id,
+        error: error instanceof Error ? error.message : "unknown",
+      },
+    );
+    /* Refused = nothing moved: it may be sent again later. Anything else stays "sent". */
+    if (isRefused) await unpost(attempt.id, postedAt);
     await deferAttempt(attempt.id, now);
     return 0;
   }
@@ -502,7 +603,8 @@ export const resolvePendingRefunds = async (
     .from(bookingRefund)
     .where(
       and(
-        eq(bookingRefund.status, BookingRefundStatus.PENDING),
+        /* REVIEW attempts are only re-read (see processOne), never re-sent. */
+        inArray(bookingRefund.status, UNSETTLED),
         options.bookingId
           ? eq(bookingRefund.bookingId, options.bookingId)
           : /* The sweep takes only due attempts, earliest due first. */
@@ -548,7 +650,7 @@ export const reconcileExternalRefunds = async (bookingId: string) => {
     .where(
       and(
         eq(bookingRefund.bookingId, bookingId),
-        eq(bookingRefund.status, BookingRefundStatus.PENDING),
+        inArray(bookingRefund.status, UNSETTLED),
         inArray(
           bookingRefund.chargeId,
           charges.map((charge) => charge.id).concat(["-"]),
@@ -593,11 +695,14 @@ export const listStuckRefunds = (olderThan: Date) =>
     .select()
     .from(bookingRefund)
     .where(
-      and(
-        eq(bookingRefund.status, BookingRefundStatus.PENDING),
-        or(
-          isNull(bookingRefund.postedAt),
-          lt(bookingRefund.postedAt, olderThan),
+      or(
+        eq(bookingRefund.status, BookingRefundStatus.REVIEW),
+        and(
+          eq(bookingRefund.status, BookingRefundStatus.PENDING),
+          or(
+            isNull(bookingRefund.postedAt),
+            lt(bookingRefund.postedAt, olderThan),
+          ),
         ),
       ),
     );

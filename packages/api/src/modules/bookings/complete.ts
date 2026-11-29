@@ -1,6 +1,6 @@
 /**
  * Completion. A booking completes only when it is CONFIRMED, its session has
- * started, its slot is NOT cancelled and money is actually held (a settled,
+ * ended, its slot is NOT cancelled and money is actually held (a settled,
  * provider-confirmed capture) — so a cancelled slot can never earn (#65).
  * Host balance accrual is the payouts slice's job: it should count COMPLETED
  * bookings whose `payment` has settled captures (see README).
@@ -53,7 +53,8 @@ export const completeBooking = async (input: {
     if (
       row.status !== BookingStatus.CONFIRMED ||
       slot.status === SlotStatus.CANCELLED ||
-      row.startsAt.getTime() > now.getTime()
+      /* Only a session that has ENDED: a slot can still be cancelled mid-session. */
+      row.endsAt.getTime() > now.getTime()
     ) {
       throw bookingError("notComplete");
     }

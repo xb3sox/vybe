@@ -13,6 +13,9 @@ export const checkoutSchema = z.object({
   guests,
   /** Client-generated per checkout attempt; a retry reuses it. */
   idempotencyKey: z.string().min(8).max(128),
+  /** The total the guest was shown (halalas). Never used as the price: a mismatch is a 409. */
+  expectedTotalHalalas: z.number().int().min(0).max(100_000_000),
+  currency: z.string().length(3),
 });
 
 export const cancelSchema = z.object({

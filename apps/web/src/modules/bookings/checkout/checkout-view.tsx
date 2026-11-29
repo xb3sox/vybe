@@ -1,3 +1,4 @@
+import { getCityLabel } from "@workspace/api/lib/experiences";
 import {
   formatDate,
   formatDateTime,
@@ -152,7 +153,7 @@ export const CheckoutView = async ({
             <div className="flex min-w-0 flex-col gap-1">
               <p className="type-title text-foreground line-clamp-2">{title}</p>
               <p className="type-small text-muted-foreground">
-                {experience.city}
+                {getCityLabel(experience.city, locale)}
               </p>
             </div>
           </div>

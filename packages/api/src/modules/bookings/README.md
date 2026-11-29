@@ -29,6 +29,9 @@ Owner: Booking + trips slice. Other slices call the functions in `service.ts` �
    An amount/currency mismatch moves the charge to `REVIEW`: seats released, money left for a human,
    never picked again by the expiry job.
 4. `expireHolds` (cron) — releases unpaid holds exactly once (`FOR UPDATE SKIP LOCKED`).
+5. `reconcileExpiredCharges` (cron, bounded batch, each charge at most every 15 min) — re-reads
+   EXPIRED charges with a provider reference until the provider gives a final answer
+   (`providerFinalAt`); a capture that landed while the provider was unreachable is refunded in full.
 
 Lock order everywhere: slot → booking → charge. **No provider call runs inside those locks.**
 
@@ -38,8 +41,12 @@ Provider refunds are not idempotent, so every refund is a `booking_refund` row w
 request: (1) `planRefund` inside the short locked transaction records what is owed per charge,
 (2) after commit the request is sent once (`postedAt` claimed atomically), (3) a short transaction
 writes the REFUND ledger row. A timed-out request stays `PENDING`; `resolvePendingRefunds` (cron)
-reads the charge back (`refunded >= base + amount` = done) and re-sends only after
-`REFUND_RETRY_GRACE_MS` with the provider still at `base`. Refunds made outside Vybe (dashboard)
+reads the charge back (`refunded >= base + amount` = done). An ambiguous request (timeout, 5xx)
+is never re-sent: it is re-read every `REFUND_RETRY_GRACE_MS` and moves to `REVIEW` (still owed,
+for a human) after `REFUND_REVIEW_AFTER_MS`. REVIEW attempts are still re-read hourly (never
+re-sent): a refund that shows up later is ledgered and closes them; a partly visible one is ledgered
+and the rest stays owed in REVIEW. Only a provider refusal (`payments.rejected`, 4xx:
+nothing moved) is sent again. Refunds made outside Vybe (dashboard)
 are reconciled into the ledger before anything new is computed. `cancelBooking` / `amendBooking`
 return `refundedHalalas` (confirmed now) and `pendingRefundHalalas` (owed, retried by the cron).
 

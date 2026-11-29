@@ -120,13 +120,32 @@ export interface CheckoutResult {
   code: string;
 }
 
+/** The total (and currency) the guest saw on the checkout page. */
+export interface ExpectedPrice {
+  totalHalalas: number;
+  currency: string;
+}
+
+const matchesQuote = (
+  expected: ExpectedPrice,
+  quote: { totalHalalas: number; currency: string },
+) =>
+  expected.totalHalalas === quote.totalHalalas &&
+  expected.currency === quote.currency;
+
 const fingerprint = (body: unknown) =>
   createHash("sha256").update(JSON.stringify(body)).digest("hex");
 
 /** Seats + booking + pending payment, in one transaction. */
 const reserve = async (
   tx: Tx,
-  input: { userId: string; slotId: string; guests: number; now: Date },
+  input: {
+    userId: string;
+    slotId: string;
+    guests: number;
+    now: Date;
+    expected?: ExpectedPrice;
+  },
 ): Promise<CheckoutResult> => {
   /* Lock order: guest + host accounts (vs. account deletion), then slot; the listing is only read. */
   const [owner] = await tx
@@ -149,6 +168,10 @@ const reserve = async (
   if (!listing) throw bookingError("notFound");
   assertBookable({ slot, experience: listing }, input);
   const quote = quoteFor(listing.priceHalalas, input.guests, listing.currency);
+  /* Under the listing lock: never charge a total the guest was not shown. */
+  if (input.expected && !matchesQuote(input.expected, quote)) {
+    throw bookingError("priceChanged");
+  }
   /* Before any seat is held: the provider would refuse this amount. */
   assertPayable(quote.totalHalalas);
 
@@ -276,12 +299,15 @@ export const createCheckout = async (input: {
   slotId: string;
   guests: number;
   idempotencyKey: string;
+  /** What the guest was shown. The API route always sends it; a mismatch is `priceChanged`. */
+  expected?: ExpectedPrice;
   now?: Date;
 }): Promise<CheckoutResult> => {
   const now = input.now ?? new Date();
   const requestFingerprint = fingerprint({
     slotId: input.slotId,
     guests: input.guests,
+    ...(input.expected ? { expected: input.expected } : {}),
   });
 
   try {
@@ -336,7 +362,8 @@ export const createCheckout = async (input: {
     const live = await findLiveBooking(input.userId, input.slotId);
     if (
       live?.booking.status === BookingStatus.PENDING_PAYMENT &&
-      live.booking.guests === input.guests
+      live.booking.guests === input.guests &&
+      (!input.expected || matchesQuote(input.expected, live.booking))
     ) {
       return {
         bookingId: live.booking.id,

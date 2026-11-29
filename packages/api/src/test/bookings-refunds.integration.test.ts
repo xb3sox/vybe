@@ -222,7 +222,13 @@ describe("provider minimum and free bookings (#10)", () => {
     const { slotId } = await t.createListing({ priceHalalas: 0, capacity: 5 });
     const response = await t.call("/bookings/checkout", guest, {
       method: "POST",
-      json: { slotId, guests: 2, idempotencyKey: "free-booking-1" },
+      json: {
+        slotId,
+        guests: 2,
+        idempotencyKey: "free-booking-1",
+        expectedTotalHalalas: 0,
+        currency: "SAR",
+      },
     });
     expect(response.status).toBe(201);
     const body = (await response.json()) as {
