@@ -44,8 +44,16 @@ export const searchExperiences = async (
   input: Partial<ListExperiencesInput>,
   locale: string,
 ) => {
+  /* No trusted IP: one shared bucket with 10× the limit (same rule as the API). */
   const ip = getClientIp(await headers());
-  if (ip && !(await consumeRateLimit(SEARCH_RATE_LIMIT, ip)).allowed) {
+  const rule = ip
+    ? SEARCH_RATE_LIMIT
+    : {
+        ...SEARCH_RATE_LIMIT,
+        name: "search:ip:shared",
+        limit: SEARCH_RATE_LIMIT.limit * 10,
+      };
+  if (!(await consumeRateLimit(rule, ip ?? "ip:unknown")).allowed) {
     throw new Error("Too many searches");
   }
 

@@ -117,6 +117,29 @@ describe("session cookie", () => {
   );
 });
 
+describe("rate-limit identity", () => {
+  it(
+    "recognises a real Better Auth session cookie as a verified identity",
+    async () => {
+      await register("identity@auth.local");
+      const cookie = await signIn("identity@auth.local");
+      const { verifiedCookie } = await import("../lib/signed-cookie");
+
+      const token = verifiedCookie(
+        new Headers({ cookie }),
+        "session_token",
+        "test-only-secret-test-only-secret",
+      );
+      const rows = await db
+        .select({ id: schema.session.id })
+        .from(schema.session)
+        .where(eq(schema.session.token, token ?? ""));
+      expect(rows).toHaveLength(1);
+    },
+    TIMEOUT,
+  );
+});
+
 describe("session rotation", () => {
   it(
     "signs out every OTHER session on a password change, even if the client says not to",

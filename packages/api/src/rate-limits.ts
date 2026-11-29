@@ -8,9 +8,15 @@ import { logger } from "@workspace/shared/logger";
 
 import { env } from "./env";
 import { consumeRateLimit, refundRateLimit } from "./lib/rate-limit";
+import { verifiedCookie } from "./lib/signed-cookie";
 
 import type { RateLimitResult, RateLimitRule } from "./lib/rate-limit";
 import type { Context } from "hono";
+
+export interface Check {
+  rule: RateLimitRule;
+  subject: string | null;
+}
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -41,9 +47,12 @@ export const RateLimits = {
   },
   /** Public catalogue reads: generous. */
   readIp: { name: "read:ip", limit: 300, windowMs: MINUTE },
-  /** Every other write, per signed-in session (or per IP when signed out). */
+  /** Every other write, per verified session (or per IP when signed out)… */
   write: { name: "write", limit: 120, windowMs: MINUTE },
   upload: { name: "upload", limit: 30, windowMs: 10 * MINUTE },
+  /** …and, independently, per IP. */
+  writeIp: { name: "write:ip", limit: 300, windowMs: MINUTE },
+  uploadIp: { name: "upload:ip", limit: 60, windowMs: 10 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
 
 const SIGN_IN_PATHS = new Set([
@@ -80,38 +89,60 @@ const isMutation = (method: string) =>
   method === "PATCH" ||
   method === "DELETE";
 
-let warnedNoProxy = false;
+/**
+ * No usable client IP (TRUST_PROXY unset, or its header missing / invalid):
+ * per-IP buckets fall back to ONE shared bucket with this many times the
+ * limit. Bounded protection without the old "12 requests lock out everyone".
+ */
+export const SHARED_IP_FACTOR = 10;
+export const SHARED_IP_SUBJECT = "ip:unknown";
+
+const warned = new Set<string>();
+const warnOnce = (reason: string, message: string) => {
+  if (warned.has(reason) || env.NODE_ENV !== NodeEnv.PRODUCTION) return;
+  warned.add(reason);
+  logger.error(message);
+};
 
 const clientIpOf = (c: Context) => {
   const ip = getClientIp(c.req.raw.headers);
+  if (ip) return ip;
 
-  if (
-    !ip &&
-    !warnedNoProxy &&
-    env.NODE_ENV === NodeEnv.PRODUCTION &&
-    !trustedIpHeader()
-  ) {
-    warnedNoProxy = true;
-    logger.error(
-      "TRUST_PROXY is not set: per-IP rate limits are OFF (account and session limits still apply). Set TRUST_PROXY=vercel (or your proxy's header).",
+  if (trustedIpHeader()) {
+    warnOnce(
+      "header",
+      "TRUST_PROXY names a header that is missing or invalid on this request: per-IP limits use the shared fallback bucket. Check the proxy configuration.",
     );
-  }
-
-  return ip;
-};
-
-/** The session cookie value identifies one signed-in session without a DB read. */
-const cookieValue = (c: Context, name: string) => {
-  const cookie = c.req.header("cookie") ?? "";
-  for (const part of cookie.split(";")) {
-    const [key, ...rest] = part.trim().split("=");
-    if (key && key.endsWith(name)) return rest.join("=") || null;
+  } else {
+    warnOnce(
+      "unset",
+      "TRUST_PROXY is not set: per-IP limits use one shared fallback bucket. Set TRUST_PROXY=vercel (or your proxy's header).",
+    );
   }
 
   return null;
 };
 
-const sessionOf = (c: Context) => cookieValue(c, "vybe.session_token");
+/** Per-IP rule for this request: the IP's own bucket, or the bounded shared one. */
+export const ipCheck = (rule: RateLimitRule, ip: string | null): Check =>
+  ip
+    ? { rule, subject: ip }
+    : {
+        rule: {
+          ...rule,
+          name: `${rule.name}:shared`,
+          limit: rule.limit * SHARED_IP_FACTOR,
+        },
+        subject: SHARED_IP_SUBJECT,
+      };
+
+/** Verified session token (signature checked, no DB read); forged values are ignored. */
+const sessionOf = (c: Context) =>
+  verifiedCookie(c.req.raw.headers, "session_token", env.BETTER_AUTH_SECRET);
+
+/** Verified pending two-factor challenge (set by Better Auth after the password step). */
+const challengeOf = (c: Context) =>
+  verifiedCookie(c.req.raw.headers, "two_factor", env.BETTER_AUTH_SECRET);
 
 const emailOf = async (c: Context) => {
   if (!c.req.header("content-type")?.includes("application/json")) return null;
@@ -155,11 +186,6 @@ export const rateLimited = async (c: Context, retryAfter: number) =>
     res: await tooManyRequests(c, retryAfter),
   });
 
-interface Check {
-  rule: RateLimitRule;
-  subject: string | null;
-}
-
 /** Counts every applicable bucket; the first one over its limit wins. */
 const consumeAll = async (checks: Check[]) => {
   let blocked: RateLimitResult | null = null;
@@ -180,33 +206,30 @@ const consumeAll = async (checks: Check[]) => {
 
 const authChecks = (c: Context, ip: string | null): Check[] => {
   const path = c.req.path;
-  const checks: Check[] = [{ rule: RateLimits.authIp, subject: ip }];
+  const checks: Check[] = [ipCheck(RateLimits.authIp, ip)];
 
   if (
     SIGN_IN_PATHS.has(path) ||
     path === "/api/auth/passkey/verify-authentication"
   ) {
-    checks.push({ rule: RateLimits.signInIp, subject: ip });
+    checks.push(ipCheck(RateLimits.signInIp, ip));
   }
   if (path.startsWith("/api/auth/sign-up/")) {
-    checks.push({ rule: RateLimits.signUpIp, subject: ip });
+    checks.push(ipCheck(RateLimits.signUpIp, ip));
   }
   if (EMAIL_PATHS.has(path)) {
-    checks.push({ rule: RateLimits.emailIp, subject: ip });
+    checks.push(ipCheck(RateLimits.emailIp, ip));
   }
   if (path.startsWith("/api/auth/two-factor/")) {
-    checks.push(
-      { rule: RateLimits.twoFactorIp, subject: ip },
-      {
-        rule: RateLimits.twoFactorAttempt,
-        subject: cookieValue(c, "vybe.two_factor") ?? sessionOf(c),
-      },
-    );
+    checks.push(ipCheck(RateLimits.twoFactorIp, ip), {
+      rule: RateLimits.twoFactorAttempt,
+      subject: challengeOf(c) ?? sessionOf(c),
+    });
   }
   if (PASSWORD_PATHS.has(path)) {
-    checks.push({
+    checks.push(ipCheck(RateLimits.passwordSession, ip), {
       rule: RateLimits.passwordSession,
-      subject: sessionOf(c) ?? ip,
+      subject: sessionOf(c),
     });
   }
 
@@ -267,11 +290,17 @@ export const rateLimiter = createMiddleware(async (c, next) => {
   }
 
   if (isMutation(method)) {
-    const subject = sessionOf(c) ?? ip;
+    /* A verified session has its own bucket; the IP bucket always applies too. */
+    const session = sessionOf(c);
+    const isUpload = path.startsWith("/api/uploads");
     const blocked = await consumeAll([
-      { rule: RateLimits.write, subject },
-      ...(path.startsWith("/api/uploads")
-        ? [{ rule: RateLimits.upload, subject }]
+      ipCheck(RateLimits.writeIp, ip),
+      { rule: RateLimits.write, subject: session },
+      ...(isUpload
+        ? [
+            ipCheck(RateLimits.uploadIp, ip),
+            { rule: RateLimits.upload, subject: session },
+          ]
         : []),
     ]);
     if (blocked) return tooManyRequests(c, blocked.retryAfter);
@@ -280,9 +309,7 @@ export const rateLimiter = createMiddleware(async (c, next) => {
   }
 
   if (PUBLIC_READ_PREFIXES.some((prefix) => path.startsWith(prefix))) {
-    const blocked = await consumeAll([
-      { rule: RateLimits.readIp, subject: ip },
-    ]);
+    const blocked = await consumeAll([ipCheck(RateLimits.readIp, ip)]);
     if (blocked) return tooManyRequests(c, blocked.retryAfter);
   }
 

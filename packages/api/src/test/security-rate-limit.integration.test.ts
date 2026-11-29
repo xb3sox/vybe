@@ -29,6 +29,7 @@ let auth: (typeof import("@workspace/auth/server"))["auth"];
 let app: Pick<Hono, "request">;
 let limiter: typeof import("../lib/rate-limit");
 let RateLimits: (typeof import("../rate-limits"))["RateLimits"];
+let limits: typeof import("../rate-limits");
 
 let ipCounter = 0;
 /** A fresh client IP per call. */
@@ -82,7 +83,8 @@ beforeAll(async () => {
   ({ db } = await import("@workspace/db/server"));
   ({ auth } = await import("@workspace/auth/server"));
   limiter = await import("../lib/rate-limit");
-  ({ RateLimits } = await import("../rate-limits"));
+  limits = await import("../rate-limits");
+  ({ RateLimits } = limits);
   ({ appRouter: app } = await import("../index"));
 }, TIMEOUT);
 
@@ -338,6 +340,102 @@ describe("the Postgres limiter", () => {
         .from(schema.rateLimit)
         .where(eq(schema.rateLimit.key, key));
       expect(left).toHaveLength(0);
+    },
+    TIMEOUT,
+  );
+});
+
+describe("identity and IP buckets (review P2)", () => {
+  it(
+    "ignores forged session cookies: they all land in the caller's IP bucket",
+    async () => {
+      const ip = nextIp();
+      let last = 0;
+      for (let i = 0; i <= RateLimits.write.limit; i += 1) {
+        const response = await app.request("/api/reports", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-real-ip": ip,
+            /* Suffix trick + an unsigned value: never a verified identity. */
+            cookie: `evil-vybe.session_token=x${i}; vybe.session_token=forged${i}.bad`,
+          },
+          body: "{}",
+        });
+        last = response.status;
+      }
+
+      /* Unverified cookies never become a session bucket… */
+      for (const forged of ["forged0", "forged0.bad", "x0"]) {
+        const rows = await db
+          .select()
+          .from(schema.rateLimit)
+          .where(
+            eq(
+              schema.rateLimit.key,
+              limiter.rateLimitKey(RateLimits.write, forged),
+            ),
+          );
+        expect(rows).toHaveLength(0);
+      }
+      /* …every request counted in the caller's (independent) IP bucket instead. */
+      const ipRows = await db
+        .select({ count: schema.rateLimit.count })
+        .from(schema.rateLimit)
+        .where(
+          eq(
+            schema.rateLimit.key,
+            limiter.rateLimitKey(RateLimits.writeIp, ip),
+          ),
+        );
+      expect(ipRows[0]?.count).toBe(RateLimits.write.limit + 1);
+      expect(last).toBe(401);
+    },
+    TIMEOUT,
+  );
+
+  it("uses one bounded shared bucket when no trusted IP is available", () => {
+    const shared = limits.ipCheck(RateLimits.signInIp, null);
+    expect(shared.subject).toBe(limits.SHARED_IP_SUBJECT);
+    expect(shared.rule.limit).toBe(
+      RateLimits.signInIp.limit * limits.SHARED_IP_FACTOR,
+    );
+    expect(shared.rule.name).not.toBe(RateLimits.signInIp.name);
+    expect(limits.ipCheck(RateLimits.signInIp, "203.0.113.4")).toEqual({
+      rule: RateLimits.signInIp,
+      subject: "203.0.113.4",
+    });
+  });
+
+  it(
+    "puts requests without the trusted header in that shared bucket (not unlimited)",
+    async () => {
+      const before = await db
+        .select({ count: schema.rateLimit.count })
+        .from(schema.rateLimit)
+        .where(
+          eq(
+            schema.rateLimit.key,
+            limiter.rateLimitKey(
+              limits.ipCheck(RateLimits.readIp, null).rule,
+              limits.SHARED_IP_SUBJECT,
+            ),
+          ),
+        );
+      await app.request("/api/experiences");
+      const after = await db
+        .select({ count: schema.rateLimit.count })
+        .from(schema.rateLimit)
+        .where(
+          eq(
+            schema.rateLimit.key,
+            limiter.rateLimitKey(
+              limits.ipCheck(RateLimits.readIp, null).rule,
+              limits.SHARED_IP_SUBJECT,
+            ),
+          ),
+        );
+      expect(after[0]?.count ?? 0).toBe((before[0]?.count ?? 0) + 1);
     },
     TIMEOUT,
   );
