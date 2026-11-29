@@ -1,3 +1,136 @@
 {
-  "title": "Notifications"
+  "title": "Notifications",
+  "description": "Updates about your bookings, reviews and listings.",
+  "bell": {
+    "label": "Notifications",
+    "unread": "Notifications, unread: {{count}}",
+    "viewAll": "See all notifications",
+    "markAll": "Mark all as read",
+    "empty": "You are all caught up.",
+    "loading": "Loading",
+    "failed": "Could not load notifications."
+  },
+  "page": {
+    "markAll": "Mark all as read",
+    "all": "All",
+    "unread": "Unread",
+    "filters": "Filter notifications",
+    "emptyAll": {
+      "title": "No notifications yet",
+      "body": "Booking updates, reviews and decisions about your listings will show up here."
+    },
+    "emptyUnread": {
+      "title": "You are all caught up",
+      "body": "There is nothing new to read."
+    },
+    "previous": "Previous page",
+    "next": "Next page",
+    "current": "Page {{page}} of {{total}}",
+    "pages": "Notification pages"
+  },
+  "item": {
+    "unreadDot": "Unread",
+    "markRead": "Mark as read",
+    "reason": "Reason: {{reason}}"
+  },
+  "types": {
+    "BOOKING_CONFIRMED": {
+      "title": "Booking confirmed",
+      "body": "{{title}} · {{code}}"
+    },
+    "BOOKING_CANCELLED": {
+      "title": "Booking cancelled",
+      "body": "{{title}} · {{code}}"
+    },
+    "BOOKING_AMENDED": {
+      "title": "Booking updated",
+      "body": "{{title}} · {{code}}"
+    },
+    "NEW_BOOKING": {
+      "title": "New booking",
+      "body": "{{title}} · {{code}}"
+    },
+    "COMPLETION": {
+      "title": "How was it?",
+      "body": "{{title}} is complete. Share a review to help other guests."
+    },
+    "REMINDER": {
+      "title": "Coming up soon",
+      "body": "{{title}} starts soon."
+    },
+    "MESSAGE": {
+      "title": "New message",
+      "body": "You have a new message."
+    },
+    "COMMUNITY": {
+      "title": "Community update",
+      "body": "There is something new in your community."
+    },
+    "PAYOUT": {
+      "title": "Payout update",
+      "body": "Open your earnings to see the details."
+    },
+    "ADMIN": {
+      "title": "A note from Vybe",
+      "body": "Open to read more."
+    },
+    "REVIEW_RECEIVED": {
+      "title": "New review",
+      "body": "{{title}}"
+    }
+  },
+  "events": {
+    "review_received": {
+      "title": "New {{rating}}-star review",
+      "body": "{{title}}"
+    },
+    "review_reply": {
+      "title": "The host replied to your review",
+      "body": "{{title}}"
+    },
+    "listing_approve": {
+      "title": "Your experience is live",
+      "body": "{{title}} was approved and guests can book it."
+    },
+    "listing_reject": {
+      "title": "Your experience needs changes",
+      "body": "{{title}} was not approved."
+    },
+    "listing_suspend": {
+      "title": "Your experience was paused",
+      "body": "{{title}} cannot take bookings right now."
+    },
+    "listing_restore": {
+      "title": "Your experience is back",
+      "body": "{{title}} is live again."
+    },
+    "payout_paid": {
+      "title": "Payout sent",
+      "body": "{{amount}} is on its way to your bank account."
+    },
+    "payout_rejected": {
+      "title": "Payout declined",
+      "body": "{{amount}} went back to your available balance."
+    },
+    "report_warn": {
+      "title": "A warning from the Vybe team",
+      "body": "A report about your content was upheld."
+    },
+    "content_hidden": {
+      "title": "Your content was hidden",
+      "body": "It does not follow our community rules."
+    },
+    "content_restored": {
+      "title": "Your content is visible again",
+      "body": "The Vybe team restored it."
+    },
+    "report_resolved": {
+      "title": "Your report was reviewed",
+      "body": "Thank you for helping keep Vybe safe."
+    },
+    "report_dismissed": {
+      "title": "Your report was reviewed",
+      "body": "We found no breach this time. Thank you for telling us."
+    }
+  }
 }

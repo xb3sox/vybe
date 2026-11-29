@@ -1,5 +1,6 @@
 import { requireSession } from "~/lib/auth/guards";
 import { getMetadata } from "~/lib/metadata";
+import { EditBio } from "~/modules/profile/edit-bio";
 import { DeleteAccount } from "~/modules/user/settings/general/delete-account";
 import { EditAvatar } from "~/modules/user/settings/general/edit-avatar";
 import { EditName } from "~/modules/user/settings/general/edit-name";
@@ -17,6 +18,7 @@ export default async function SettingsPage() {
     <>
       <EditAvatar user={user} />
       <EditName user={user} />
+      <EditBio userId={user.id} bio={user.bio ?? null} />
       <LanguageSwitcher />
       <DeleteAccount />
     </>

@@ -1,4 +1,25 @@
 {
   "title": "Wishlist",
-  "description": "Experiences you saved for later."
+  "description": "Experiences you saved for later.",
+  "saved": "Saved experiences: {{count}}",
+  "save": {
+    "add": "Save {{title}}",
+    "remove": "Remove {{title}} from your wishlist",
+    "added": "Saved to your wishlist",
+    "removed": "Removed from your wishlist"
+  },
+  "empty": {
+    "title": "Nothing saved yet",
+    "body": "Tap the heart on an experience to keep it here for later.",
+    "action": "Browse experiences"
+  },
+  "page": {
+    "previous": "Previous page",
+    "next": "Next page",
+    "label": "Wishlist pages",
+    "current": "Page {{page}} of {{total}}"
+  },
+  "error": {
+    "full": "Your wishlist is full. Remove one to save another."
+  }
 }

@@ -1,6 +1,7 @@
 import { formatDate } from "@workspace/i18n";
 
 import { RatingStars } from "~/modules/common/components/rating-stars";
+import { ReportButton } from "~/modules/profile/report/report-button";
 
 import type { ReviewDto } from "@workspace/api/lib/experiences";
 import type { UiLabels } from "~/modules/common/components/ui-labels";
@@ -56,6 +57,11 @@ export const ReviewItem = ({ review, ui, labels }: ReviewItemProps) => {
       <p className="type-body text-foreground measure text-pretty whitespace-pre-line">
         <bdi>{review.comment}</bdi>
       </p>
+      <ReportButton
+        targetType="REVIEW"
+        targetId={review.id}
+        className="-ms-2 w-fit"
+      />
       {review.hostReply && (
         <div className="border-border ms-1 flex flex-col gap-1 border-s-2 ps-4">
           <p className="type-small text-foreground font-medium">

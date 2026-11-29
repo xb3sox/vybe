@@ -1,4 +1,65 @@
 {
   "title": "Profile",
-  "description": "Public profile, reviews and hosted experiences."
+  "description": "Public profile, reviews and hosted experiences.",
+  "public": {
+    "memberSince": "Member since {{date}}",
+    "host": "Host",
+    "about": "About",
+    "noBio": "This person has not written a bio yet.",
+    "listings": "Experiences hosted by {{name}}",
+    "noListings": "No experiences are published right now.",
+    "reviews": "Reviews from guests",
+    "noReviews": "No reviews yet.",
+    "rating": "Rating {{rating}} from {{count}} reviews",
+    "reviewOn": "On {{title}}",
+    "hostReply": "Reply from the host",
+    "guest": "Guest",
+    "reviewPages": "Review pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "current": "Page {{page}} of {{total}}",
+    "avatar": "Photo of {{name}}",
+    "metaDescription": "{{name}} on Vybe."
+  },
+  "edit": {
+    "title": "Public profile",
+    "description": "This is what other people see on your profile page.",
+    "bio": "About you",
+    "bioPlaceholder": "Tell guests and hosts a little about yourself.",
+    "bioHint": "Plain text, up to {{max}} characters. Shown on your public profile.",
+    "counter": "{{count}} / {{max}}",
+    "save": "Save",
+    "saved": "Your profile was updated.",
+    "view": "View public profile"
+  },
+  "report": {
+    "action": "Report",
+    "cancel": "Cancel",
+    "submit": "Send report",
+    "sent": "Thank you. We will review your report.",
+    "reason": "What is wrong?",
+    "note": "Anything else we should know? (optional)",
+    "notePlaceholder": "Add a short detail that helps us review.",
+    "hint": "Reports are private. We never tell the other person who reported.",
+    "title": {
+      "EXPERIENCE": "Report this experience",
+      "REVIEW": "Report this review",
+      "USER": "Report this profile",
+      "POST": "Report this post",
+      "COMMUNITY": "Report this community"
+    },
+    "reasons": {
+      "SPAM": "Spam or scam",
+      "MISLEADING": "Misleading or false",
+      "UNSAFE": "Unsafe or illegal",
+      "INAPPROPRIATE": "Inappropriate for our community",
+      "HARASSMENT": "Harassment or abuse",
+      "OTHER": "Something else"
+    },
+    "error": {
+      "own": "You cannot report your own content.",
+      "duplicate": "You already reported this. We are reviewing it.",
+      "limit": "You reached the daily report limit. Please try again tomorrow."
+    }
+  }
 }
