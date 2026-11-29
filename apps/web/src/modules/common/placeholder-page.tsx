@@ -1,11 +1,8 @@
 import { getTranslation } from "~/lib/i18n";
 import {
-  Section,
-  SectionBadge,
-  SectionDescription,
-  SectionHeader,
-  SectionTitle,
-} from "~/modules/common/layout/section";
+  PageContainer,
+  PageHeader,
+} from "~/modules/common/components/headings";
 
 import type { TranslationKey } from "@workspace/i18n";
 
@@ -22,15 +19,16 @@ export const PlaceholderPage = async ({
   const { t } = await getTranslation();
 
   return (
-    <Section>
-      <SectionHeader>
-        <SectionBadge>{t("shell:placeholder.badge")}</SectionBadge>
-        <SectionTitle as="h1">{t(title) as string}</SectionTitle>
-        <SectionDescription>{t(description) as string}</SectionDescription>
-      </SectionHeader>
-      <p className="text-muted-foreground text-sm">
-        {t("shell:placeholder.note")}
-      </p>
-    </Section>
+    <PageContainer>
+      <PageHeader
+        title={t(title) as string}
+        description={t(description) as string}
+        after={
+          <p className="type-small text-muted-foreground">
+            {t("shell:placeholder.note")}
+          </p>
+        }
+      />
+    </PageContainer>
   );
 };

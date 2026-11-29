@@ -1,18 +1,21 @@
 import { UserRole } from "@workspace/auth";
 import { cn } from "@workspace/ui";
 import { buttonVariants } from "@workspace/ui-web/button";
-import { Icons } from "@workspace/ui-web/icons";
 
-import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { getSession } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
+import { Logo } from "~/modules/common/components/logo";
 import { TurboLink } from "~/modules/common/turbo-link";
 
+import { HeaderNav } from "./header-nav";
 import { LanguageSwitcher } from "./language-switcher";
 import { UserMenu } from "./user-menu";
 
-/** Desktop + mobile top bar. Primary mobile navigation lives in `BottomTabBar`. */
+/**
+ * Three fixed zones that never shift between pages: logo, section links, account.
+ * Primary mobile navigation lives in `BottomTabBar`; the section links hide under `md`.
+ */
 export const SiteHeader = async () => {
   const [{ t }, session] = await Promise.all([
     getTranslation({ ns: "shell" }),
@@ -27,35 +30,19 @@ export const SiteHeader = async () => {
   ];
 
   return (
-    <header className="bg-background/80 sticky inset-x-0 top-(--banner-height,0px) z-40 w-full border-b backdrop-blur-sm">
-      <div className="flex h-16 items-center justify-between gap-4 px-4 sm:container">
+    <header className="bg-background/90 border-border/70 sticky inset-x-0 top-(--banner-height,0px) z-40 w-full border-b backdrop-blur-md">
+      <div className="mx-auto grid h-16 w-full max-w-[1280px] grid-cols-[auto_1fr_auto] items-center gap-3 px-4 sm:px-6 md:h-[4.5rem] md:grid-cols-[1fr_auto_1fr] lg:px-8">
         <TurboLink
           href={pathsConfig.index}
-          className="flex shrink-0 items-center gap-3"
-          aria-label={t("nav.explore")}
+          aria-label={t("brand.home")}
+          className="flex w-fit items-center rounded-lg"
         >
-          <Icons.Logo className="text-primary h-8" />
-          <span className="text-lg font-semibold" lang="en">
-            {appConfig.name}
-          </span>
+          <Logo />
         </TurboLink>
 
-        <nav aria-label={t("nav.main")} className="hidden md:block">
-          <ul className="flex items-center gap-1">
-            {links.map((link) => (
-              <li key={link.href}>
-                <TurboLink
-                  href={link.href}
-                  className={buttonVariants({ variant: "ghost", size: "sm" })}
-                >
-                  {link.label}
-                </TurboLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <HeaderNav links={links} label={t("nav.main")} />
 
-        <div className="flex items-center gap-1">
+        <div className="col-start-3 flex items-center justify-end gap-1 md:gap-2">
           <TurboLink
             href={
               isHost
@@ -64,7 +51,7 @@ export const SiteHeader = async () => {
             }
             className={cn(
               buttonVariants({ variant: "ghost", size: "sm" }),
-              "hidden md:inline-flex",
+              "hidden rounded-full lg:inline-flex",
             )}
           >
             {isHost ? t("nav.hostDashboard") : t("nav.becomeAHost")}
@@ -75,7 +62,10 @@ export const SiteHeader = async () => {
           ) : (
             <TurboLink
               href={pathsConfig.auth.login}
-              className={buttonVariants({ size: "sm" })}
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                "rounded-full px-4",
+              )}
             >
               {t("nav.signIn")}
             </TurboLink>

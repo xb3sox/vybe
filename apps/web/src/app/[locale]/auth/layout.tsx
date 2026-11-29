@@ -1,10 +1,7 @@
-import Image from "next/image";
-
-import { Icons } from "@workspace/ui-web/icons";
-
-import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
+import { BrandPanel } from "~/modules/common/components/brand-panel";
+import { Logo } from "~/modules/common/components/logo";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 export default async function AuthLayout({
@@ -12,21 +9,18 @@ export default async function AuthLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { t } = await getTranslation({ ns: "common" });
+  const { t } = await getTranslation({ ns: "shell" });
 
   return (
     <main className="grid w-full flex-1 lg:grid-cols-2">
       <section className="flex h-full flex-col items-center justify-center p-6 lg:p-10">
-        <header className="text-navy -mt-1 mb-auto flex self-start justify-self-start">
+        <header className="mb-auto flex self-start">
           <TurboLink
             href={pathsConfig.index}
-            className="flex shrink-0 items-center gap-3"
-            aria-label={t("home")}
+            className="flex shrink-0 items-center rounded-lg"
+            aria-label={t("brand.home")}
           >
-            <Icons.Logo className="text-primary h-8" />
-            <span className="text-foreground text-lg font-semibold">
-              {appConfig.name}
-            </span>
+            <Logo />
           </TurboLink>
         </header>
         <div className="mt-16 mb-auto flex w-full max-w-md flex-col gap-6 pb-16">
@@ -34,12 +28,10 @@ export default async function AuthLayout({
         </div>
       </section>
 
-      <aside className="relative hidden flex-1 lg:block">
-        <Image
-          src="/images/auth-background.jpg"
-          alt="Auth Background"
-          className="h-full w-full object-cover"
-          fill
+      <aside className="hidden lg:block">
+        <BrandPanel
+          title={t("brand.tagline")}
+          description={t("brand.description")}
         />
       </aside>
     </main>

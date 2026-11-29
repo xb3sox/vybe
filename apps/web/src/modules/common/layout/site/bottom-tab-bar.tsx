@@ -17,7 +17,10 @@ const tabs = [
   { key: "profile", href: pathsConfig.account.index, icon: Icons.UserRound },
 ] as const;
 
-/** Mobile-only primary navigation. Respects the home-indicator safe area. */
+/**
+ * Mobile-only primary navigation. The bar grows by the home-indicator inset, the tabs keep
+ * their 56px height (the old app squeezed the tabs into the inset).
+ */
 export const BottomTabBar = () => {
   const { t } = useTranslation("shell");
   const pathname = usePathname();
@@ -32,24 +35,42 @@ export const BottomTabBar = () => {
   return (
     <nav
       aria-label={t("nav.main")}
-      className="bg-background/95 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+      className="bg-background/95 border-border/70 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
-      <ul className="grid grid-cols-5">
+      <ul className="mx-auto grid h-14 max-w-md grid-cols-5">
         {tabs.map(({ key, href, icon: Icon }) => {
           const active = isActive(href);
 
           return (
-            <li key={key}>
+            <li key={key} className="min-w-0">
               <TurboLink
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "text-muted-foreground flex min-h-14 flex-col items-center justify-center gap-1 text-xs",
-                  { "text-primary font-medium": active },
+                  "text-muted-foreground flex h-14 flex-col items-center justify-center gap-0.5 -outline-offset-4",
+                  { "text-foreground": active },
                 )}
               >
-                <Icon className="size-5" aria-hidden />
-                {t(`nav.${key}`)}
+                <span
+                  className={cn(
+                    "grid h-7 w-12 place-items-center rounded-full transition-colors duration-200",
+                    { "bg-accent text-accent-foreground": active },
+                  )}
+                >
+                  <Icon
+                    className="size-5"
+                    strokeWidth={active ? 2.25 : 1.75}
+                    aria-hidden
+                  />
+                </span>
+                <span
+                  className={cn(
+                    "max-w-full truncate px-1 text-[0.8125rem] leading-tight",
+                    { "font-medium": active },
+                  )}
+                >
+                  {t(`nav.${key}`)}
+                </span>
               </TurboLink>
             </li>
           );

@@ -39,7 +39,11 @@
     "privacy": "Privacy",
     "cookies": "Cookies",
     "rights": "© {{year}} Vybe. All rights reserved.",
-    "nav": "Footer"
+    "nav": "Footer",
+    "explore": "Explore",
+    "support": "Support",
+    "legal": "Legal",
+    "hosting": "Hosting"
   },
   "language": {
     "switch": "Change language",
@@ -61,5 +65,117 @@
   "error": {
     "suspended": "This account is suspended. Contact support if you think this is a mistake.",
     "unverified": "Verify your email address to continue."
+  },
+  "brand": {
+    "name": "Vybe",
+    "home": "Vybe home",
+    "tagline": "Your city, in good company.",
+    "description": "Discover, book and host local experiences across Saudi Arabia and the Gulf."
+  },
+  "theme": {
+    "label": "Appearance"
+  },
+  "ui": {
+    "price": {
+      "from": "from",
+      "perPerson": "per person"
+    },
+    "rating": {
+      "new": "New",
+      "value": "Rated {{rating}} out of 5",
+      "reviews": "Reviews: {{count}}"
+    },
+    "image": {
+      "placeholder": "Photo coming soon"
+    },
+    "loading": "Loading",
+    "status": {
+      "booking": {
+        "PENDING_PAYMENT": "Awaiting payment",
+        "CONFIRMED": "Confirmed",
+        "CANCELLED": "Cancelled",
+        "COMPLETED": "Completed",
+        "EXPIRED": "Expired"
+      },
+      "listing": {
+        "DRAFT": "Draft",
+        "PENDING": "In review",
+        "APPROVED": "Live",
+        "REJECTED": "Not approved",
+        "PAUSED": "Paused",
+        "ARCHIVED": "Archived"
+      },
+      "payout": {
+        "PENDING": "Processing",
+        "PAID": "Paid",
+        "REJECTED": "Rejected"
+      }
+    }
+  },
+  "design": {
+    "title": "Vybe design system",
+    "description": "Every shared building block in one place. Check it in Arabic and English, light and dark, before you build a screen.",
+    "sections": {
+      "logo": "Logo",
+      "colour": "Colour",
+      "type": "Type",
+      "buttons": "Buttons and fields",
+      "cards": "Experience cards",
+      "placeholders": "Image placeholders",
+      "ratings": "Ratings and prices",
+      "status": "Status badges",
+      "stats": "Stat cards",
+      "empty": "Empty states",
+      "headings": "Headings",
+      "skeletons": "Loading skeletons"
+    },
+    "notes": {
+      "logo": "The lockup follows the page language. Use the mark alone under 96 px wide.",
+      "colour": "One action colour. Status colours are for status only.",
+      "type": "Readex Pro for headings, IBM Plex Sans Arabic for body. Nothing smaller than 13 px.",
+      "placeholders": "Listings without photos get a brand tone, never a grey box.",
+      "ratings": "Under 3 reviews we show New, not a number."
+    },
+    "sample": {
+      "display": "Your city, in good company.",
+      "heading": "This weekend in Riyadh",
+      "body": "Meet local hosts, join a small group and try something new. You see the full price before you pay.",
+      "caption": "Friday, 8:00 PM (Riyadh)",
+      "primary": "Reserve",
+      "secondary": "Message host",
+      "ghost": "Save",
+      "email": "Email",
+      "emailPlaceholder": "name@example.com",
+      "seeAll": "See all",
+      "sectionDescription": "Small groups, hosted by locals.",
+      "pageTitle": "Trips",
+      "pageDescription": "Your upcoming and past bookings.",
+      "emptyTitle": "No trips yet",
+      "emptyDescription": "When you book an experience, it shows up here.",
+      "emptyAction": "Explore experiences",
+      "statBookings": "Bookings this month",
+      "statEarnings": "Earnings this month",
+      "statRating": "Average rating",
+      "statHint": "12% more than last month",
+      "cards": {
+        "one": {
+          "title": "Sunset coffee in the Thumamah dunes",
+          "city": "Riyadh"
+        },
+        "two": {
+          "title": "Al-Balad heritage walk with a local guide",
+          "city": "Jeddah"
+        },
+        "three": {
+          "title": "Hejazi home cooking class",
+          "city": "Jeddah"
+        },
+        "four": {
+          "title": "Stargazing night in AlUla",
+          "city": "AlUla"
+        }
+      },
+      "badge": "Family-friendly"
+    }
   }
 }
