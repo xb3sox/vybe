@@ -2,8 +2,10 @@
 
 import { useParams, usePathname } from "next/navigation";
 
+import { getPathname } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 
+import { appConfig } from "~/config/app";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 interface HeaderNavProps {
@@ -15,7 +17,8 @@ interface HeaderNavProps {
 export const HeaderNav = ({ links, label }: HeaderNavProps) => {
   const pathname = usePathname();
   const params = useParams();
-  const path = pathname.replace(`/${params.locale?.toString()}`, "") || "/";
+  const locale = params.locale?.toString() ?? appConfig.locale;
+  const path = pathname.replace(`/${locale}`, "") || "/";
 
   return (
     <nav aria-label={label} className="hidden md:block">
@@ -26,7 +29,11 @@ export const HeaderNav = ({ links, label }: HeaderNavProps) => {
           return (
             <li key={link.href}>
               <TurboLink
-                href={link.href}
+                href={getPathname({
+                  locale,
+                  path: link.href,
+                  defaultLocale: appConfig.locale,
+                })}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "type-small text-muted-foreground hover:text-foreground hover:bg-secondary inline-flex h-10 items-center rounded-full px-4 font-medium transition-colors duration-200",
