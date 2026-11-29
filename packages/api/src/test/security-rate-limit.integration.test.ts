@@ -213,7 +213,7 @@ describe("sign-in account bucket counts failures only, race-free", () => {
     async () => {
       await register("burst@rl.local");
       const results = await Promise.all(
-        Array.from({ length: 25 }, () =>
+        Array.from({ length: 25 }, async () =>
           signInAs("burst@rl.local", "wrong-password", nextIp()),
         ),
       );
