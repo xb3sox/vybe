@@ -162,6 +162,13 @@
       "when": 1795967410315,
       "tag": "0022_messages_report_target",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795972585295,
+      "tag": "0023_communities_ext",
+      "breakpoints": true
     }
   ]
 }
