@@ -18,6 +18,7 @@ export const ar = {
   host: () => import("./host.json"),
   moderation: () => import("./moderation.json"),
   pages: () => import("./pages.json"),
+  help: () => import("./help.json"),
   reviews: () => import("./reviews.json"),
   notifications: () => import("./notifications.json"),
   emails: () => import("./emails.json"),

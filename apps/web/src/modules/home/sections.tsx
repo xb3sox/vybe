@@ -1,5 +1,4 @@
 import { formatNumber } from "@workspace/i18n";
-import { cn } from "@workspace/ui";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -22,7 +21,7 @@ import type { SearchFilters } from "~/modules/experiences/lib/search-params";
 export const searchHref = (locale: string, filters: Partial<SearchFilters>) =>
   `${localePath(locale, pathsConfig.experiences.index)}${toQueryString(filters)}`;
 
-const SeeAll = ({ href, label }: { href: string; label: string }) => (
+export const SeeAll = ({ href, label }: { href: string; label: string }) => (
   <TurboLink
     href={href}
     className={buttonVariants({
@@ -204,56 +203,5 @@ export const HostBand = ({
         <Icons.ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
       </TurboLink>
     </div>
-  </section>
-);
-
-const TRUST_ITEMS = [
-  { key: "reviews", icon: Icons.Star },
-  { key: "checked", icon: Icons.BadgeCheck },
-  { key: "price", icon: Icons.Wallet },
-  { key: "groups", icon: Icons.UsersRound },
-] as const;
-
-/** Four claims the product keeps today. Nothing here is a number we cannot back. */
-export const TrustBand = ({
-  t,
-  locale,
-  className,
-}: {
-  readonly t: TFunction<"home">;
-  readonly locale: string;
-  readonly className?: string;
-}) => (
-  <section
-    aria-labelledby="home-trust"
-    className={cn("flex flex-col gap-8", className)}
-  >
-    <SectionHeading
-      headingId="home-trust"
-      title={t("trust.title")}
-      action={
-        <SeeAll
-          href={localePath(locale, pathsConfig.marketing.trust)}
-          label={t("trust.link")}
-        />
-      }
-    />
-    <ul className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-      {TRUST_ITEMS.map(({ key, icon: Icon }) => (
-        <li key={key} className="flex flex-col gap-3">
-          <span className="bg-secondary text-foreground grid size-11 place-items-center rounded-full">
-            <Icon aria-hidden className="size-5" />
-          </span>
-          <div className="flex flex-col gap-1">
-            <h3 className="type-title text-foreground">
-              {t(`trust.${key}.title`)}
-            </h3>
-            <p className="type-body text-muted-foreground text-pretty">
-              {t(`trust.${key}.body`)}
-            </p>
-          </div>
-        </li>
-      ))}
-    </ul>
   </section>
 );

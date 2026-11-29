@@ -163,7 +163,7 @@ Stay inside the folders of your feature. Everything else is shared: change it on
 | Account settings | `(site)/(protected)/account/**`                            | `user`, `auth` (kit)                 | `user`, `auth` (kit)                     | `auth`                       |
 | Host             | `(site)/host/**`, `(site)/become-a-host`                   | `host`                               | `host`, `payouts`, `uploads`             | `host`                       |
 | Admin            | `admin/**`                                                 | `moderation` (+ kit `admin`)         | `moderation` (+ kit `admin`)             | `moderation` (+ kit `admin`) |
-| Static pages     | `(site)/how-it-works`, `trust`, `help`, `legal`, `contact` | `pages`                              | —                                        | `pages`                      |
+| Static pages     | `(site)/how-it-works`, `trust`, `help`, `legal`, `contact` | `pages`                              | —                                        | `pages`, `help`              |
 
 Shared (foundation-owned): `packages/db/src/schema/*`, `packages/auth`, `packages/api/src/{index,middleware}.ts`,
 `packages/i18n/src/{config.ts,translations/*/index.ts,translations/*/shell.json}`, `packages/shared/src/constants/marketplace.ts`,

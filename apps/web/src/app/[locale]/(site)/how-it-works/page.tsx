@@ -1,16 +1,13 @@
-import { getMetadata } from "~/lib/metadata";
-import { PlaceholderPage } from "~/modules/common/placeholder-page";
+import { pathsConfig } from "~/config/paths";
+import { getLocale } from "~/lib/i18n";
+import { HowItWorksView } from "~/modules/pages/how-it-works/how-view";
+import { getStaticMetadata } from "~/modules/pages/lib/metadata";
 
-export const generateMetadata = getMetadata({
-  title: "pages:howItWorks.title",
-  description: "pages:howItWorks.description",
-});
+export const generateMetadata = getStaticMetadata(
+  "howItWorks",
+  pathsConfig.marketing.howItWorks,
+);
 
-export default function HowItWorksPage() {
-  return (
-    <PlaceholderPage
-      title="pages:howItWorks.title"
-      description="pages:howItWorks.description"
-    />
-  );
+export default async function HowItWorksPage() {
+  return <HowItWorksView locale={await getLocale()} />;
 }

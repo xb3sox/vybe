@@ -1,16 +1,24 @@
-import { getMetadata } from "~/lib/metadata";
-import { PlaceholderPage } from "~/modules/common/placeholder-page";
+import { pathsConfig } from "~/config/paths";
+import { getLocale, getTranslation } from "~/lib/i18n";
+import { getPageMetadata } from "~/modules/experiences/lib/seo";
+import { HelpView } from "~/modules/pages/help/help-view";
 
-export const generateMetadata = getMetadata({
-  title: "pages:help.title",
-  description: "pages:help.description",
-});
+import type { Metadata } from "next";
 
-export default function HelpPage() {
-  return (
-    <PlaceholderPage
-      title="pages:help.title"
-      description="pages:help.description"
-    />
-  );
+export const generateMetadata = async (props: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> => {
+  const { locale } = await props.params;
+  const { t } = await getTranslation({ ns: "help", locale });
+
+  return getPageMetadata({
+    locale,
+    path: pathsConfig.marketing.help,
+    title: t("seoTitle"),
+    description: t("description"),
+  });
+};
+
+export default async function HelpPage() {
+  return <HelpView locale={await getLocale()} />;
 }

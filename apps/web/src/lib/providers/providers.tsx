@@ -6,7 +6,6 @@ import { appConfig } from "~/config/app";
 import { QueryClientProvider } from "~/lib/query/client";
 
 import { AnalyticsProvider } from "./analytics";
-import { ConsentProvider } from "./consent";
 import { FlagsProvider } from "./flags";
 import { MonitoringProvider } from "./monitoring";
 import { MotionProvider } from "./motion";
@@ -27,26 +26,24 @@ export const Providers = async ({
   const resources = await loadLocaleResources(locale);
 
   return (
-    <ConsentProvider locale={locale}>
-      <I18nProvider
-        locale={locale}
-        defaultLocale={appConfig.locale}
-        resources={resources}
-      >
-        <QueryClientProvider>
-          <NuqsAdapter>
-            <AnalyticsProvider>
-              <MonitoringProvider>
-                <FlagsProvider>
-                  <ThemeProvider nonce={nonce}>
-                    <MotionProvider>{children}</MotionProvider>
-                  </ThemeProvider>
-                </FlagsProvider>
-              </MonitoringProvider>
-            </AnalyticsProvider>
-          </NuqsAdapter>
-        </QueryClientProvider>
-      </I18nProvider>
-    </ConsentProvider>
+    <I18nProvider
+      locale={locale}
+      defaultLocale={appConfig.locale}
+      resources={resources}
+    >
+      <QueryClientProvider>
+        <NuqsAdapter>
+          <AnalyticsProvider>
+            <MonitoringProvider>
+              <FlagsProvider>
+                <ThemeProvider nonce={nonce}>
+                  <MotionProvider>{children}</MotionProvider>
+                </ThemeProvider>
+              </FlagsProvider>
+            </MonitoringProvider>
+          </AnalyticsProvider>
+        </NuqsAdapter>
+      </QueryClientProvider>
+    </I18nProvider>
   );
 };

@@ -26,6 +26,7 @@ export const config = {
     "host",
     "moderation",
     "pages",
+    "help",
     "reviews",
     "notifications",
     "emails",
