@@ -1,10 +1,9 @@
-import { UserRole } from "@workspace/auth";
 import { Icons } from "@workspace/ui-web/icons";
 import { SidebarInset, SidebarProvider } from "@workspace/ui-web/sidebar";
 
 import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
-import { requireRole } from "~/lib/auth/guards";
+import { requireAdmin } from "~/lib/auth/guards";
 import { getTranslation } from "~/lib/i18n";
 import { getSidebarDefaultOpen } from "~/lib/sidebar";
 import { DashboardActionBar } from "~/modules/common/layout/dashboard/action-bar";
@@ -15,13 +14,13 @@ import { TurboLink } from "~/modules/common/turbo-link";
 
 import type { Menu } from "~/modules/common/layout/dashboard/sidebar/types";
 
-/** Admin shell (kit sidebar). Admins only — everyone else gets a 404. */
+/** Admin shell (kit sidebar). Admins only (404 otherwise), with two-factor enrolled and a session under 12 h. */
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user } = await requireRole([UserRole.ADMIN]);
+  const { user } = await requireAdmin();
   const { t } = await getTranslation({ ns: "shell" });
   const { t: tm } = await getTranslation({ ns: "moderation" });
 

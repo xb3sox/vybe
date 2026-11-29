@@ -1,4 +1,6 @@
 import "~/assets/styles/globals.css";
+import { headers } from "next/headers";
+
 import { appConfig } from "~/config/app";
 import { Providers } from "~/lib/providers/providers";
 import { BaseLayout } from "~/modules/common/layout/base";
@@ -11,10 +13,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function GlobalNotFound() {
+export default async function GlobalNotFound() {
+  /* CSP nonce from `proxy.ts` (see the locale layout). */
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
-    <BaseLayout locale={appConfig.locale}>
-      <Providers locale={appConfig.locale}>
+    <BaseLayout locale={appConfig.locale} nonce={nonce}>
+      <Providers locale={appConfig.locale} nonce={nonce}>
         <NotFound locale={appConfig.locale} />
       </Providers>
     </BaseLayout>

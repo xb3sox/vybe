@@ -1,4 +1,5 @@
 import "~/assets/styles/globals.css";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { config, isLocaleSupported } from "@workspace/i18n";
@@ -23,14 +24,16 @@ export default async function LocaleLayout({
   children: React.ReactNode;
 }) {
   const locale = await getLocale();
+  /* Per-request CSP nonce from `proxy.ts` (reading headers also keeps every page dynamic, which nonces need). */
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   if (!isLocaleSupported(locale)) {
     return notFound();
   }
 
   return (
-    <BaseLayout locale={locale}>
-      <Providers locale={locale}>
+    <BaseLayout locale={locale} nonce={nonce}>
+      <Providers locale={locale} nonce={nonce}>
         <OfflineBanner />
         {children}
         <Toaster />

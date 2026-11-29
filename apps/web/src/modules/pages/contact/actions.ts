@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 
 import { consumeContactAllowance } from "@workspace/api/lib/contact";
+import { getClientIp } from "@workspace/auth/client-ip";
 import { EmailTemplate } from "@workspace/email";
 import { sendEmail } from "@workspace/email/server";
 import { logger } from "@workspace/shared/logger";
@@ -20,16 +21,6 @@ const text = (form: FormData, name: string) => {
   const value = form.get(name);
 
   return typeof value === "string" ? value : "";
-};
-
-const getClientIp = async () => {
-  const list = await headers();
-
-  return (
-    list.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    list.get("x-real-ip") ??
-    null
-  );
 };
 
 /**
@@ -60,7 +51,11 @@ export const sendContactMessage = async (
   if (!parsed.success) return fail(ContactError.INVALID);
 
   try {
-    const [session, ip] = await Promise.all([getSession(), getClientIp()]);
+    /* Only the TRUST_PROXY header counts: a sent X-Forwarded-For buys no fresh allowance. */
+    const [session, ip] = await Promise.all([
+      getSession(),
+      headers().then(getClientIp),
+    ]);
     const isAllowed = await consumeContactAllowance({
       userId: session?.user.id,
       ip,

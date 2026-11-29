@@ -76,6 +76,8 @@ const ERROR_MESSAGES = {
   YOU_CANNOT_BAN_YOURSELF: "auth:error.user.cannotBanYourself",
   YOU_CANNOT_IMPERSONATE_ADMINS: "auth:error.user.cannotImpersonateAdmins",
   INVALID_EMAIL_FORMAT: "auth:error.credentials.email.invalidFormat",
+  /* haveIBeenPwned plugin */
+  PASSWORD_COMPROMISED: "auth:error.credentials.password.compromised",
   ORGANIZATION_SLUG_ALREADY_TAKEN: "organization:error.slugAlreadyTaken",
   FAILED_TO_DELETE_ANONYMOUS_USER:
     "auth:error.user.failedToDeleteAnonymousUser",

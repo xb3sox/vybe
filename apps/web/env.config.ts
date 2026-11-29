@@ -23,6 +23,8 @@ export default defineEnv({
     CONTACT_EMAIL: z.email(),
     /** Inbox of the public contact page. Falls back to CONTACT_EMAIL. */
     SUPPORT_EMAIL: z.email().optional(),
+    /** "true" sends the CSP as Content-Security-Policy-Report-Only (rollout switch). */
+    CSP_REPORT_ONLY: castStringToBool.optional().default(false),
   },
 
   /**

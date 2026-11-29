@@ -21,7 +21,7 @@ const TODAY = [
   { key: "bank", icon: Icons.Lock },
 ] as const;
 
-const NOT_YET = ["hostId", "insurance", "attendance", "deletion"] as const;
+const NOT_YET = ["hostId", "insurance", "attendance"] as const;
 const GUIDELINES = [
   "respect",
   "culture",

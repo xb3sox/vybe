@@ -8,6 +8,13 @@ import { authClient } from "~/lib/auth/client";
 const KEY = "user";
 
 const queries = {
+  deletion: {
+    blockers: (userId: string | undefined) =>
+      queryOptions({
+        queryKey: [KEY, "deletion", userId],
+        queryFn: () => handle(api.user.deletion.$get)(),
+      }),
+  },
   sessions: {
     getAll: (userId: string | undefined) =>
       queryOptions({
@@ -35,7 +42,17 @@ const mutations = {
         handle(api.user.sessions[":id"].revoke.$post)({ param: { id } }),
     }),
   },
-  /* No `delete`: hard deletion is disabled until the tombstone flow exists. */
+  /* Tombstone deletion (never a hard delete) and the PDPL data export, both re-authenticated. */
+  delete: mutationOptions({
+    mutationKey: [KEY, "delete"],
+    mutationFn: (password?: string) =>
+      handle(api.user.deletion.$post)({ json: { password } }),
+  }),
+  export: mutationOptions({
+    mutationKey: [KEY, "export"],
+    mutationFn: (password?: string) =>
+      handle(api.user.export.$post)({ json: { password } }),
+  }),
   update: mutationOptions({
     mutationKey: [KEY, "update"],
     mutationFn: (params: Parameters<typeof authClient.updateUser>[0]) =>

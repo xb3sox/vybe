@@ -2,7 +2,14 @@ import { Hono } from "hono";
 
 import { UserRole } from "@workspace/auth";
 
-import { requireRole, requireUser, validate } from "../../middleware";
+import {
+  requireAdminSecurity,
+  requireRecentSignIn,
+  requireRole,
+  requireUser,
+  validate,
+} from "../../middleware";
+import { deleteAccountAsAdmin } from "../user/deletion";
 import { getActor } from "./audit";
 import { getAuditLog } from "./audit-log";
 import { getContent, moderateContent } from "./content";
@@ -63,6 +70,8 @@ const KIND = {
 export const moderationRouter = new Hono<ModerationEnv>()
   .use(requireUser)
   .use(requireRole(UserRole.ADMIN))
+  /* Two-factor enrolled + 12 h admin session (sensitive actions also need a recent sign-in). */
+  .use(requireAdminSecurity)
   .get("/overview", async (c) => c.json(await getOverview()))
 
   /* Listings */
@@ -132,24 +141,44 @@ export const moderationRouter = new Hono<ModerationEnv>()
   .get("/users/:id", async (c) =>
     c.json(await getUserDetail(c.req.param("id"))),
   )
-  .post("/users/:id/role", validate("json", changeRoleSchema), async (c) => {
-    const { role, confirmAdmin } = c.req.valid("json");
+  .post(
+    "/users/:id/role",
+    requireRecentSignIn,
+    validate("json", changeRoleSchema),
+    async (c) => {
+      const { role, confirmAdmin } = c.req.valid("json");
 
-    return c.json(
-      await changeUserRole({
-        userId: c.req.param("id"),
-        role,
-        confirmAdmin: confirmAdmin === true,
-        actor: getActor(c),
-      }),
-    );
-  })
+      return c.json(
+        await changeUserRole({
+          userId: c.req.param("id"),
+          role,
+          confirmAdmin: confirmAdmin === true,
+          actor: getActor(c),
+        }),
+      );
+    },
+  )
   .post(
     "/users/:id/revoke-sessions",
     validate("json", revokeSessionsSchema),
     async (c) =>
       c.json(
         await revokeUserSessions({
+          userId: c.req.param("id"),
+          reason: c.req.valid("json").reason,
+          actor: getActor(c),
+        }),
+      ),
+  )
+
+  /* Tombstone (PDPL deletion on request): audited, needs a recent sign-in. */
+  .post(
+    "/users/:id/delete",
+    requireRecentSignIn,
+    validate("json", revokeSessionsSchema),
+    async (c) =>
+      c.json(
+        await deleteAccountAsAdmin({
           userId: c.req.param("id"),
           reason: c.req.valid("json").reason,
           actor: getActor(c),
@@ -223,7 +252,7 @@ export const moderationRouter = new Hono<ModerationEnv>()
   .post("/payouts/:id/claim", async (c) =>
     c.json(await claimPayout({ id: c.req.param("id"), actor: getActor(c) })),
   )
-  .post("/payouts/:id/reveal", async (c) =>
+  .post("/payouts/:id/reveal", requireRecentSignIn, async (c) =>
     c.json(await revealPayout({ id: c.req.param("id"), actor: getActor(c) })),
   )
   .post("/payouts/:id/release", async (c) =>
@@ -231,6 +260,7 @@ export const moderationRouter = new Hono<ModerationEnv>()
   )
   .post(
     "/payouts/:id/approve",
+    requireRecentSignIn,
     validate("json", approvePayoutSchema),
     async (c) =>
       c.json(

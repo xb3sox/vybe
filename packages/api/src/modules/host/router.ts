@@ -1,6 +1,8 @@
 import { Hono } from "hono";
 import * as z from "zod";
 
+import { getClientIp } from "@workspace/auth/client-ip";
+
 import {
   requireRole,
   requireUser,
@@ -72,7 +74,7 @@ export const hostRouter = new Hono<{ Variables: { locale: string } }>()
         await becomeHost(
           { id: c.var.user.id, name: c.var.user.name },
           c.req.valid("json"),
-          c.req.header("x-forwarded-for")?.split(",")[0]?.trim(),
+          getClientIp(c.req.raw.headers) ?? undefined,
         ),
         201,
       ),

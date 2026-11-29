@@ -34,10 +34,11 @@ const mono = Geist_Mono({
 
 interface BaseLayoutProps {
   readonly locale: string;
+  readonly nonce?: string;
   readonly children: React.ReactNode;
 }
 
-export const BaseLayout = ({ children, locale }: BaseLayoutProps) => {
+export const BaseLayout = ({ children, locale, nonce }: BaseLayoutProps) => {
   return (
     <html
       lang={locale}
@@ -52,6 +53,7 @@ export const BaseLayout = ({ children, locale }: BaseLayoutProps) => {
         className="bg-background text-foreground flex min-h-screen flex-col font-sans antialiased"
       >
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var c=JSON.parse(localStorage.getItem("theme-config")).state.config;var d=document.documentElement;if(c.color)d.dataset.theme=c.color;var r=${JSON.stringify(THEME_RADIUS_VALUES)}[c.radius];if(r)d.style.setProperty("--radius",r);if(c.font&&c.font!=="${ThemeFont.SANS}")d.style.setProperty("--font-sans","var(--font-"+c.font+")")}catch(e){}})()`,
           }}

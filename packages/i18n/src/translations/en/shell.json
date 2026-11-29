@@ -69,7 +69,13 @@
   },
   "error": {
     "suspended": "This account is suspended. Contact support if you think this is a mistake.",
-    "unverified": "Verify your email address to continue."
+    "unverified": "Verify your email address to continue.",
+    "rateLimited": "Too many requests. Please wait a moment and try again.",
+    "payloadTooLarge": "That request is too large.",
+    "adminTwoFactorRequired": "Admins must turn on two-factor authentication first. Go to Account → Security.",
+    "adminSessionExpired": "Your admin session has ended. Please sign in again.",
+    "reauthRequired": "For your security, confirm it's you: sign in again (or enter your password) and retry.",
+    "adminSecondFactorSession": "Sign in again with your two-factor code to open the admin area."
   },
   "brand": {
     "name": "Vybe",
