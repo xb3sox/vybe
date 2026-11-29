@@ -10,7 +10,7 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 
 | Setting | Why |
 | --- | --- |
-| `TRUST_PROXY=vercel` (or `cloudflare`, or the header your proxy sets) | Without it per-IP limits are **skipped** (never one shared bucket) and an error is logged once. Account / session limits still apply. The contact form then puts all signed-out senders in one hourly bucket. |
+| `TRUST_PROXY=vercel` (or `cloudflare`, or the header your proxy sets) | Without it (or when the header is missing / invalid) per-IP limits use ONE bounded shared bucket (10× the limit) and an error is logged once in production. Account / session limits still apply. The contact form then puts all signed-out senders in one hourly bucket. |
 | `CSP_REPORT_ONLY` unset (or `true` for a short report-only rollout) | Enforcing CSP. |
 | `PASSWORD_BREACH_CHECK` unset or `1` | Breached-password check (on by default in production; calls `api.pwnedpasswords.com` with a 5-char SHA-1 prefix). Fails closed (500) when the API is down. |
 | Scheduler calls `/api/jobs/run-all` | Includes the `rate-limits` purge of idle windows. |
@@ -41,7 +41,7 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 | Trusted client IP from ONE header named by `TRUST_PROXY`; validated, IPv6 grouped by /64; spoofed `X-Forwarded-For` ignored | `packages/auth/src/lib/client-ip.ts` | `packages/auth/src/lib/test/client-ip.test.ts`; security-rate-limit › "ignores a spoofed X-Forwarded-For" | ✅ |
 | Sign-in: per-IP bucket AND per-account (failures only) bucket, separate keys | `packages/api/src/rate-limits.ts` | security-rate-limit › "locks the attacked ACCOUNT only…", "locks the attacking IP only…" | ✅ |
 | Sign-up per IP; reset + verification resend per IP and per email (same 429 for known/unknown); 2FA codes per IP and per pending sign-in; password checks per session | `rate-limits.ts` | security-rate-limit › "caps reset requests per email, with the same answer for known and unknown emails" | 🟡 sign-up / 2FA / password buckets have no dedicated test |
-| Public catalogue reads per IP (300/min); writes per session (120/min); uploads per session (30/10 min) | `rate-limits.ts` | — | 🟡 wired and typed, no dedicated test |
+| Public catalogue reads per IP (300/min); writes per verified session (120/min) AND per IP (300/min); uploads per verified session (30/10 min) AND per IP (60/10 min); identities come from HMAC-verified Better Auth cookies (`lib/signed-cookie.ts`), never raw cookie values | `rate-limits.ts` | security-rate-limit › "ignores forged session cookies…", "uses one bounded shared bucket…", "puts requests without the trusted header in that shared bucket"; signed-cookie.test.ts; security-auth › "recognises a real Better Auth session cookie…" | ✅ |
 | Server-rendered search (bypasses the API) per IP | `apps/web/src/modules/experiences/lib/data.ts` | — | 🟡 no test (shares the tested limiter) |
 | Contact form 5/h per account or trusted IP | `packages/api/src/lib/contact.ts` (shared limiter), `apps/web/src/modules/pages/contact/actions.ts` (`getClientIp`) | contact-allowance.integration.test.ts | ✅ |
 | Data export 3/day per account | `modules/user/router.ts` | security-account-admin › "returns only the caller's own data, after the password, three times a day" | ✅ |
@@ -68,14 +68,14 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 
 | Control | Where | Test | Status |
 | --- | --- | --- | --- |
-| Admin without two-factor gets 403 on `/api/moderation/*` and `/api/admin/*` | `requireAdminSecurity` (`packages/api/src/middleware.ts`) | security-account-admin › "refuses an admin without two-factor on every admin API" | ✅ |
+| Admin access needs two-factor enrolled AND a session that passed it (`session_mfa`, migration `0025_security_session_mfa`, written by the Better Auth after-hook for TOTP / backup code / passkey / trusted-device sign-ins); a session opened before enrolment is refused | `requireAdminSecurity`, `lib/admin-security.ts`, `packages/auth/src/lib/second-factor.ts` | security-account-admin › "refuses an admin without two-factor on every admin API"; security-admin-mfa › "keeps a session opened BEFORE enrolment out…" (real enable + TOTP flow) | ✅ |
 | `/admin` pages redirect a non-enrolled admin to Account › Security (with a notice) | `requireAdmin` in `apps/web/src/lib/auth/guards.ts`, admin layout, security page | Browser walk (below) | ✅ (manual artefact) |
 | Admin session cut after 12 h (absolute, however often refreshed) | `requireAdminSecurity`, `requireAdmin` | security-account-admin › "admits an enrolled admin, but ends an admin session after 12 hours" | ✅ |
 | Re-auth (sign-in in the last 15 min) for role change, payout approval, IBAN reveal, admin account deletion | `requireRecentSignIn` | security-account-admin › "requires a recent sign-in for role grants, payout approval and IBAN reveal" | ✅ |
 | Every admin mutation writes an audit row in the same transaction | `modules/moderation/audit.ts#writeAudit` | moderation-* tests (each mutation asserts one audit row); admin-guards › ban/unban/delete linked account | ✅ |
 | Audit IP from the trusted header only | `getActor` (moderation + admin users) | — | 🟡 config only |
-| Unaudited Better Auth admin endpoints refused | `DISABLED_PATH_PREFIXES` | admin-guards › "refuse the direct Better Auth ban and hard-delete paths" | ✅ |
-| 2FA bypass via social / passkey sign-in | Better Auth only challenges TOTP on email sign-in | — | 🟡 passkeys are a strong factor; social sign-in is off unless keys are set. If Google/Apple are enabled, an admin signing in with them skips TOTP — decide before enabling |
+| Better Auth admin plugin: unaudited mutations refused; its reads (`/api/auth/admin/*`) behind the same ADMIN + second-factor session + 12 h gate | `DISABLED_PATH_PREFIXES` (`packages/auth/src/lib/disabled-paths.ts`), `modules/auth/router.ts` | admin-guards › "refuse the direct Better Auth ban and hard-delete paths"; security-admin-mfa (list-users 401 for a pre-enrolment session, 200 after TOTP; 401 signed out) | ✅ |
+| 2FA via social sign-in | Social sign-in does not pass a second factor, so it never gets a `session_mfa` row: an admin signing in with Google/Apple cannot open the admin area | security-admin-mfa (only TOTP-verified sessions pass) | ✅ |
 | Trusted-device skip of TOTP | `trustDeviceMaxAge` 7 days | — | 🟡 shortened from 30 days; still skips TOTP on that device |
 | Dev admin | Seeded admin must enrol: sign in, Account › Security › Two-factor › enable with any TOTP app (scan the QR), then `/admin` opens. Production is not weakened. | — | ✅ (documented) |
 
@@ -100,14 +100,15 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 
 | Control | Where | Test | Status |
 | --- | --- | --- | --- |
+| Checkout vs. deletion: checkout locks guest + host rows (FOR SHARE, id order) before the slot and refuses a deleted / suspended account; deletion locks the row FOR UPDATE | `modules/bookings/accounts.ts`, `checkout.ts` | security-deletion-races › "refuses a checkout for a deleted guest or on a deleted host's listing", "never leaves a live booking on a tombstoned host when both race" | ✅ |
 | Account deletion = tombstone (no hard delete); re-auth (password, or a sign-in < 15 min for passwordless accounts) | `packages/api/src/modules/user/{deletion,reauth}.ts`, `POST /api/user/deletion` | security-account-admin › "needs the password, then anonymises the account in one go and keeps the history" | ✅ |
-| Blocked with translated reasons while upcoming bookings (guest or host), pending payouts or a balance exist; admins must be demoted first | `getDeletionBlockers`, `GET /api/user/deletion` | security-account-admin › "is blocked, with reasons, while bookings, payouts or a balance need the account" | ✅ |
+| Blocked with translated reasons while upcoming bookings (guest or host), pending payouts, a balance, or uncredited earnings (ended-but-not-completed or completed-but-not-credited hosted bookings) exist; admins must be demoted first | `getDeletionBlockers`, `GET /api/user/deletion` | security-account-admin › "is blocked, with reasons…"; security-deletion-races › "blocks while an ended booking is not completed or a completed one is not credited" | ✅ |
 | One transaction: name/email/photo/bio/city cleared, host phone, IBAN, wishlist, blocks, notifications, queued mail, 2FA, passkeys, accounts and sessions removed; listings archived; their uploads queued through `upload_object_deletion` | `deletion.ts#tombstone` | same test (asserts each table) | ✅ |
 | Booking, payment, payout and review rows kept (RESTRICT FKs); review author shown as the neutral label | schema + `publicName` / `authorDeletedAt` | same test (rows remain) | ✅ |
 | Admin deletion from the user page, audited | `POST /api/moderation/users/:id/delete`, `modules/moderation/users/user-actions.tsx` | security-account-admin › "lets an admin delete a user from the user page, with an audit row" | ✅ |
-| Data export (own profile, host profile, bookings, reviews, messages sent, wishlist), re-auth, 3/day | `modules/user/export.ts`, `POST /api/user/export`, Account › Download my data | security-account-admin › "returns only the caller's own data…" | ✅ |
+| Data export (own profile, host profile, bookings as guest, bookings on own listings without guest details, reviews, messages sent, community posts and comments, wishlist), re-auth, 3/day | `modules/user/export.ts`, `POST /api/user/export`, Account › Download my data | security-account-admin › "returns only the caller's own data…"; security-deletion-races › "includes hosted bookings (no guest details)…" | ✅ |
 | Bodies of messages the user sent stay in the other person's thread | — | — | 📝 kept for the recipient (their conversation history); decide whether to redact on deletion |
-| Avatar object in storage | `user.image` cleared | — | 🟡 the link is removed; the avatar object itself is not deleted from the bucket yet |
+| Avatar object in storage | the current avatar key is queued in `upload_object_deletion` in the tombstone transaction and removed after commit (the sweep retries) | security-deletion-races › "queues the current avatar object for removal" | 🟡 only the CURRENT avatar: older avatars the client replaced are not listed (no bucket listing) |
 | Payout destination snapshots of past payouts | `payout_destination_snapshot` | — | 📝 kept with the payout record (financial retention); decide retention period |
 | Help / privacy copy points to Account settings | `help.json`, privacy policy MDX (ar + en), trust page | i18n parity check | ✅ |
 | No analytics before consent | `vybe_consent` cookie (`apps/web/src/modules/pages/consent`, PR #94) | PR #94 tests | ✅ (PR #94) |
@@ -125,7 +126,7 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
   policy (auto-cancel + full refund, or keep and contact guests).
 - ❌ Backoff / CAPTCHA for repeated sign-in failures (fixed windows only).
 - 🟡 CSP violation reporting endpoint (`report-uri` / `report-to`) not wired; report-only mode has nowhere to send reports yet.
-- 🟡 Admin TOTP is skipped for social sign-in and for trusted devices (see Admin).
+- 🟡 A trusted device (7 days) skips the TOTP prompt and still counts as a second factor for the admin area.
 - ❌ Realtime revocation: v2 messages are HTTP (no sockets), so the old socket-revocation finding does not apply; if a
   realtime channel is added it must re-check the session on every event.
 - ❌ Seed guard has no automated test.
