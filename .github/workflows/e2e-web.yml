@@ -79,7 +79,7 @@ jobs:
       - name: 🚀 Start the app (NODE_ENV=test)
         # Next skips .env.local in test mode, so the web env file is loaded explicitly.
         run: |
-          pnpm exec dotenv -c -e apps/web/.env.local -- cross-env NODE_ENV=test pnpm --filter web start > web.log 2>&1 &
+          pnpm exec dotenv -e .env -e apps/web/.env.local -- cross-env NODE_ENV=test pnpm --filter web start > web.log 2>&1 &
           for i in $(seq 1 60); do
             curl -fsS "$E2E_BASE_URL/api/status" > /dev/null && exit 0
             sleep 2
