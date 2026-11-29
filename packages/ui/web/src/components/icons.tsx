@@ -1,4 +1,9 @@
 import {
+  Heart,
+  Compass,
+  Ticket,
+  Languages,
+  ImageOff,
   ArrowRight,
   LogIn,
   UserRound,
@@ -90,6 +95,11 @@ import { Icons as GlobalIcons } from "@workspace/ui/assets";
 
 export const Icons = {
   ...GlobalIcons,
+  Heart,
+  Compass,
+  Ticket,
+  Languages,
+  ImageOff,
   Minus,
   PanelLeft,
   Eye,

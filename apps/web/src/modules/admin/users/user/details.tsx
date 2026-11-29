@@ -26,7 +26,7 @@ import {
 import { admin } from "~/modules/admin/lib/api";
 
 const Role = ({ id }: { id: string }) => {
-  const { t } = useTranslation(["common", "admin"]);
+  const { t } = useTranslation(["common", "admin", "shell"]);
 
   const queryClient = useQueryClient();
   const { data: user } = useQuery(admin.queries.users.get({ id }));
@@ -51,7 +51,7 @@ const Role = ({ id }: { id: string }) => {
 
   const roles = Object.values(UserRole).map((role) => ({
     value: role,
-    label: t(role),
+    label: t(`shell:roles.${role}`),
   }));
 
   return (

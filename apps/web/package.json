@@ -6,9 +6,9 @@
   "scripts": {
     "build": "next build",
     "clean": "git clean -xdf .cache .next .turbo node_modules",
-    "dev": "next dev",
+    "dev": "node scripts/next.mjs dev",
     "test:e2e": "playwright test",
-    "start": "next start"
+    "start": "node scripts/next.mjs start"
   },
   "dependencies": {
     "@ai-sdk/react": "4.0.170",

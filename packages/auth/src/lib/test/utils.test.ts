@@ -149,12 +149,12 @@ describe("hasAdminPermission", () => {
   });
 
   it("should return true if user has multiple roles including ADMIN", () => {
-    const user = { role: `${UserRole.USER},${UserRole.ADMIN}` } as User;
+    const user = { role: `${UserRole.GUEST},${UserRole.ADMIN}` } as User;
     expect(hasAdminPermission(user)).toBe(true);
   });
 
   it("should return false if user does not have ADMIN role", () => {
-    const user = { role: UserRole.USER } as User;
+    const user = { role: UserRole.GUEST } as User;
     expect(hasAdminPermission(user)).toBe(false);
   });
 

@@ -1,5 +1,5 @@
 import { UserRole } from "@workspace/auth";
-import { isKey, useTranslation } from "@workspace/i18n";
+import { useTranslation } from "@workspace/i18n";
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui-web/avatar";
 import { Badge } from "@workspace/ui-web/badge";
 import { DataTableColumnHeader } from "@workspace/ui-web/data-table/data-table-column-header";
@@ -14,7 +14,7 @@ import type { User } from "@workspace/auth";
 import type { DataTableFeatures } from "@workspace/ui-web/data-table/data-table-features";
 
 export const useColumns = (): ColumnDef<DataTableFeatures, User>[] => {
-  const { t, i18n } = useTranslation("common");
+  const { t, i18n } = useTranslation(["common", "shell"]);
   const { data: session } = authClient.useSession();
 
   return [
@@ -93,16 +93,20 @@ export const useColumns = (): ColumnDef<DataTableFeatures, User>[] => {
       ),
       cell: ({ row }) => {
         if (!row.original.role) {
-          return <Badge variant="outline">{t(UserRole.USER)}</Badge>;
+          return <Badge variant="outline">{t("shell:roles.GUEST")}</Badge>;
         }
 
         return (
           <div className="flex items-center gap-1">
-            {row.original.role.split(",").map((role) => (
-              <Badge variant="outline" key={role}>
-                {isKey(role, i18n, "common") ? t(role) : role}
-              </Badge>
-            ))}
+            {row.original.role.split(",").map((role) => {
+              const known = Object.values(UserRole).find((r) => r === role);
+
+              return (
+                <Badge variant="outline" key={role}>
+                  {known ? t(`shell:roles.${known}`) : role}
+                </Badge>
+              );
+            })}
           </div>
         );
       },
@@ -110,7 +114,7 @@ export const useColumns = (): ColumnDef<DataTableFeatures, User>[] => {
         label: t("role"),
         variant: "multiSelect",
         options: Object.values(UserRole).map((role) => ({
-          label: t(role),
+          label: t(`shell:roles.${role}`),
           value: role,
         })),
       },

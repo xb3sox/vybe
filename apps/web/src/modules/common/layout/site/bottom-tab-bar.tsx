@@ -1,0 +1,60 @@
+"use client";
+
+import { useParams, usePathname } from "next/navigation";
+
+import { useTranslation } from "@workspace/i18n";
+import { cn } from "@workspace/ui";
+import { Icons } from "@workspace/ui-web/icons";
+
+import { pathsConfig } from "~/config/paths";
+import { TurboLink } from "~/modules/common/turbo-link";
+
+const tabs = [
+  { key: "explore", href: pathsConfig.index, icon: Icons.Compass },
+  { key: "wishlist", href: pathsConfig.wishlist, icon: Icons.Heart },
+  { key: "trips", href: pathsConfig.trips, icon: Icons.Ticket },
+  { key: "messages", href: pathsConfig.messages, icon: Icons.MessageCircle },
+  { key: "profile", href: pathsConfig.account.index, icon: Icons.UserRound },
+] as const;
+
+/** Mobile-only primary navigation. Respects the home-indicator safe area. */
+export const BottomTabBar = () => {
+  const { t } = useTranslation("shell");
+  const pathname = usePathname();
+  const params = useParams();
+  const path = pathname.replace(`/${params.locale?.toString()}`, "") || "/";
+
+  const isActive = (href: string) =>
+    href === pathsConfig.index
+      ? path === "/" || path.startsWith(pathsConfig.experiences.index)
+      : path.startsWith(href);
+
+  return (
+    <nav
+      aria-label={t("nav.main")}
+      className="bg-background/95 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+    >
+      <ul className="grid grid-cols-5">
+        {tabs.map(({ key, href, icon: Icon }) => {
+          const active = isActive(href);
+
+          return (
+            <li key={key}>
+              <TurboLink
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "text-muted-foreground flex min-h-14 flex-col items-center justify-center gap-1 text-xs",
+                  { "text-primary font-medium": active },
+                )}
+              >
+                <Icon className="size-5" aria-hidden />
+                {t(`nav.${key}`)}
+              </TurboLink>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+};

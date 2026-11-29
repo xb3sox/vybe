@@ -1,0 +1,61 @@
+{
+  "nav": {
+    "explore": "Explore",
+    "experiences": "Experiences",
+    "communities": "Communities",
+    "wishlist": "Wishlist",
+    "trips": "Trips",
+    "messages": "Messages",
+    "profile": "Profile",
+    "account": "Account",
+    "becomeAHost": "Become a host",
+    "hostDashboard": "Host dashboard",
+    "admin": "Admin",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "main": "Main navigation",
+    "userMenu": "Account menu"
+  },
+  "host": {
+    "overview": "Overview",
+    "listings": "Listings",
+    "calendar": "Calendar",
+    "bookings": "Bookings",
+    "earnings": "Earnings",
+    "nav": "Host navigation"
+  },
+  "admin": {
+    "listings": "Listings",
+    "reports": "Reports",
+    "payouts": "Payouts",
+    "content": "Content"
+  },
+  "footer": {
+    "howItWorks": "How it works",
+    "trust": "Trust & safety",
+    "help": "Help centre",
+    "contact": "Contact us",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "cookies": "Cookies",
+    "rights": "© {{year}} Vybe. All rights reserved.",
+    "nav": "Footer"
+  },
+  "language": {
+    "switch": "Change language",
+    "ar": "العربية",
+    "en": "English"
+  },
+  "roles": {
+    "GUEST": "Guest",
+    "HOST": "Host",
+    "ADMIN": "Admin"
+  },
+  "placeholder": {
+    "badge": "Coming soon",
+    "note": "This page is being built."
+  },
+  "image": {
+    "placeholder": "Image coming soon"
+  }
+}

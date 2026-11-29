@@ -27,7 +27,7 @@ interface RegisterFormProps {
 }
 
 export const RegisterForm = memo<RegisterFormProps>(
-  ({ redirectTo = pathsConfig.dashboard.user.index, email }) => {
+  ({ redirectTo = pathsConfig.index, email }) => {
     const { t } = useTranslation(["common", "auth"]);
 
     const form = useForm({

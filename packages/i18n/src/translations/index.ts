@@ -1,12 +1,11 @@
+import { ar } from "./ar";
 import { en } from "./en";
-import { es } from "./es";
 
-import type { config } from "../config";
-
-export const translations: Record<
-  (typeof config.locales)[number],
-  typeof en & typeof es
-> = {
+/**
+ * `en` is the typing source of truth. `ar` must mirror its keys
+ * (enforced by `pnpm lint:i18n`).
+ */
+export const translations = {
+  ar,
   en,
-  es,
 } as const;

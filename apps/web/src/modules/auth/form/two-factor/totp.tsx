@@ -24,98 +24,96 @@ import { auth } from "../../lib/api";
 
 import type { CtaProps, FormProps } from ".";
 
-const TotpForm = memo<FormProps>(
-  ({ redirectTo = pathsConfig.dashboard.user.index }) => {
-    const router = useRouter();
-    const { t } = useTranslation(["common", "auth"]);
+const TotpForm = memo<FormProps>(({ redirectTo = pathsConfig.index }) => {
+  const router = useRouter();
+  const { t } = useTranslation(["common", "auth"]);
 
-    const form = useForm({
-      resolver: standardSchemaResolver(otpVerificationSchema),
-      defaultValues: {
-        code: "",
-        trustDevice: false,
-      },
-    });
+  const form = useForm({
+    resolver: standardSchemaResolver(otpVerificationSchema),
+    defaultValues: {
+      code: "",
+      trustDevice: false,
+    },
+  });
 
-    const verifyTotp = useMutation({
-      ...auth.mutations.twoFactor.totp.verify,
-      onSuccess: () => {
-        router.replace(redirectTo);
-      },
-    });
+  const verifyTotp = useMutation({
+    ...auth.mutations.twoFactor.totp.verify,
+    onSuccess: () => {
+      router.replace(redirectTo);
+    },
+  });
 
-    return (
-      <form
-        id="two-factor-totp-form"
-        onSubmit={form.handleSubmit((data) => verifyTotp.mutateAsync(data))}
-        className="space-y-6"
-      >
-        <Controller
-          name="code"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="two-factor-totp-code" className="sr-only">
-                {t("code")}
-              </FieldLabel>
-              <InputOTP
-                {...field}
-                maxLength={6}
-                autoFocus
-                disabled={form.formState.isSubmitting}
-                aria-invalid={fieldState.invalid}
-                onComplete={form.handleSubmit((data) =>
-                  verifyTotp.mutateAsync(data),
-                )}
-              >
-                <InputOTPGroup id="two-factor-totp-code">
-                  {Array.from({ length: 6 }).map((_, index) => (
-                    <InputOTPSlot key={index} index={index} />
-                  ))}
-                </InputOTPGroup>
-              </InputOTP>
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
-
-        <Controller
-          name="trustDevice"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field
-              orientation="horizontal"
-              data-invalid={fieldState.invalid}
-              className="-mt-2 ml-px items-center"
+  return (
+    <form
+      id="two-factor-totp-form"
+      onSubmit={form.handleSubmit((data) => verifyTotp.mutateAsync(data))}
+      className="space-y-6"
+    >
+      <Controller
+        name="code"
+        control={form.control}
+        render={({ field, fieldState }) => (
+          <Field data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor="two-factor-totp-code" className="sr-only">
+              {t("code")}
+            </FieldLabel>
+            <InputOTP
+              {...field}
+              maxLength={6}
+              autoFocus
+              disabled={form.formState.isSubmitting}
+              aria-invalid={fieldState.invalid}
+              onComplete={form.handleSubmit((data) =>
+                verifyTotp.mutateAsync(data),
+              )}
             >
-              <Checkbox
-                id="two-factor-totp-trust-device"
-                name={field.name}
-                checked={field.value}
-                onCheckedChange={field.onChange}
-                disabled={form.formState.isSubmitting}
-                aria-invalid={fieldState.invalid}
-              />
-              <FieldLabel htmlFor="two-factor-totp-trust-device">
-                {t("login.twoFactor.trustDevice")}
-              </FieldLabel>
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
-        />
+              <InputOTPGroup id="two-factor-totp-code">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <InputOTPSlot key={index} index={index} />
+                ))}
+              </InputOTPGroup>
+            </InputOTP>
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
 
-        <Button
-          type="submit"
-          className="w-full"
-          size="lg"
-          disabled={form.formState.isSubmitting}
-        >
-          {form.formState.isSubmitting ? <Spinner /> : t("verify")}
-        </Button>
-      </form>
-    );
-  },
-);
+      <Controller
+        name="trustDevice"
+        control={form.control}
+        render={({ field, fieldState }) => (
+          <Field
+            orientation="horizontal"
+            data-invalid={fieldState.invalid}
+            className="-mt-2 ml-px items-center"
+          >
+            <Checkbox
+              id="two-factor-totp-trust-device"
+              name={field.name}
+              checked={field.value}
+              onCheckedChange={field.onChange}
+              disabled={form.formState.isSubmitting}
+              aria-invalid={fieldState.invalid}
+            />
+            <FieldLabel htmlFor="two-factor-totp-trust-device">
+              {t("login.twoFactor.trustDevice")}
+            </FieldLabel>
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
+
+      <Button
+        type="submit"
+        className="w-full"
+        size="lg"
+        disabled={form.formState.isSubmitting}
+      >
+        {form.formState.isSubmitting ? <Spinner /> : t("verify")}
+      </Button>
+    </form>
+  );
+});
 
 const TotpCta = memo<CtaProps>(({ onFactorChange }) => {
   const { t } = useTranslation(["auth"]);

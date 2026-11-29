@@ -25,7 +25,7 @@ interface MagicLinkLoginFormProps {
 }
 
 export const MagicLinkLoginForm = memo<MagicLinkLoginFormProps>(
-  ({ redirectTo = pathsConfig.dashboard.user.index, email }) => {
+  ({ redirectTo = pathsConfig.index, email }) => {
     const { t } = useTranslation(["common", "auth"]);
 
     const form = useForm({

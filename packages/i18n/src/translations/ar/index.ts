@@ -1,0 +1,23 @@
+export const ar = {
+  common: () => import("./common.json"),
+  auth: () => import("./auth.json"),
+  /* billing + organization are disabled kit surfaces in Vybe: no Arabic copy, fall back to English */
+  billing: () => import("../en/billing.json"),
+  marketing: () => import("./marketing.json"),
+  organization: () => import("../en/organization.json"),
+  admin: () => import("./admin.json"),
+  dashboard: () => import("./dashboard.json"),
+  shell: () => import("./shell.json"),
+  home: () => import("./home.json"),
+  experiences: () => import("./experiences.json"),
+  bookings: () => import("./bookings.json"),
+  wishlist: () => import("./wishlist.json"),
+  communities: () => import("./communities.json"),
+  messages: () => import("./messages.json"),
+  profile: () => import("./profile.json"),
+  host: () => import("./host.json"),
+  moderation: () => import("./moderation.json"),
+  pages: () => import("./pages.json"),
+  reviews: () => import("./reviews.json"),
+  notifications: () => import("./notifications.json"),
+} as const;

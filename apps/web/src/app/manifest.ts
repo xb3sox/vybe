@@ -1,4 +1,8 @@
-import { getPathname } from "@workspace/i18n";
+import {
+  getPathname,
+  isLocaleSupported,
+  LocaleDirection,
+} from "@workspace/i18n";
 
 import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
@@ -20,14 +24,16 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     short_name: appConfig.name,
     description: t("marketing:product.description"),
     lang: appConfig.locale,
-    dir: "ltr",
+    dir: isLocaleSupported(appConfig.locale)
+      ? LocaleDirection[appConfig.locale]
+      : "auto",
     start_url: startUrl,
     scope: "/",
     display: "standalone",
     orientation: "any",
     background_color: "#ffffff",
     theme_color: "#F34904",
-    categories: ["business", "productivity"],
+    categories: ["travel", "lifestyle"],
     icons: [
       {
         src: "/favicon.ico",
@@ -52,13 +58,6 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
         sizes: "180x180",
         type: "image/png",
         purpose: "maskable",
-      },
-    ],
-    shortcuts: [
-      {
-        name: t("common:goToDashboard"),
-        short_name: t("common:dashboard"),
-        url: pathsConfig.dashboard.user.index,
       },
     ],
   };

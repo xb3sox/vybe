@@ -24,7 +24,6 @@ import { SidebarMenuButton, useSidebar } from "@workspace/ui-web/sidebar";
 import { Skeleton } from "@workspace/ui-web/skeleton";
 
 import { pathsConfig } from "~/config/paths";
-import { authClient } from "~/lib/auth/client";
 import { auth } from "~/modules/auth/lib/api";
 import { Customizer } from "~/modules/common/theme";
 import { TurboLink } from "~/modules/common/turbo-link";
@@ -39,14 +38,12 @@ export const UserNavigation = memo<UserNavigationProps>(({ user }) => {
   const { t } = useTranslation(["common", "auth"]);
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
-  const { refetch } = authClient.useListOrganizations();
 
   const signOut = useMutation({
     ...auth.mutations.signOut,
-    onSuccess: async () => {
+    onSuccess: () => {
       router.replace(pathsConfig.index);
       router.refresh();
-      await refetch();
     },
   });
 
@@ -113,12 +110,12 @@ export const UserNavigation = memo<UserNavigationProps>(({ user }) => {
           <DropdownMenuItem
             render={
               <TurboLink
-                href={pathsConfig.dashboard.user.index}
+                href={pathsConfig.index}
                 className="flex w-full cursor-pointer items-center gap-1.5"
                 onClick={() => setOpenMobile(false)}
               >
                 <Icons.Home className="size-4" />
-                {t("dashboard")}
+                {t("home")}
               </TurboLink>
             }
           />
@@ -126,7 +123,7 @@ export const UserNavigation = memo<UserNavigationProps>(({ user }) => {
           <DropdownMenuItem
             render={
               <TurboLink
-                href={pathsConfig.dashboard.user.settings.index}
+                href={pathsConfig.account.index}
                 className="flex w-full cursor-pointer items-center gap-1.5"
                 onClick={() => setOpenMobile(false)}
               >
@@ -171,21 +168,6 @@ export const UserNavigation = memo<UserNavigationProps>(({ user }) => {
         )}
 
         <DropdownMenuSeparator />
-
-        <DropdownMenuItem
-          render={
-            <a
-              href="https://turbostarter.lemonsqueezy.com/buy/b4a3d6cd-bf86-4cf0-af3f-78fa10f9636c?enabled=542201"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex w-full cursor-pointer items-center gap-1.5"
-            >
-              <Icons.Code className="size-4" />
-              {t("sourceCode")}
-              <Icons.ArrowUpRight className="ml-auto size-4" />
-            </a>
-          }
-        />
 
         <DropdownMenuItem
           className="flex w-full cursor-pointer items-center gap-1.5"

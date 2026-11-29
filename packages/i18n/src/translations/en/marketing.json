@@ -1,12 +1,12 @@
 {
   "home": {
     "seo": {
-      "title": "TurboStarter Demo - launch your SaaS faster with a full-stack starter kit"
+      "title": "Vybe — experiences worth sharing across Saudi Arabia and the Gulf"
     }
   },
   "product": {
-    "title": "This could be your very own $1M startup",
-    "description": "A fully customizable TurboStarter application. Swap in your content and launch your product faster than ever.",
+    "title": "Discover and book unforgettable local experiences",
+    "description": "Vybe is where guests discover and book authentic experiences hosted by locals across Saudi Arabia and the Gulf.",
     "mobile": {
       "ios": {
         "title": "iOS App",
@@ -146,12 +146,12 @@
   },
   "contact": {
     "label": "Contact",
-    "title": "Get in touch with us today for support",
-    "cta": "Talk to sales",
-    "description": "Reach us for assistance or feedback",
+    "title": "We are here to help",
+    "cta": "Contact us",
+    "description": "Reach us for support or feedback",
     "form": {
       "name": {
-        "placeholder": "John Doe"
+        "placeholder": "Your name"
       },
       "email": {
         "placeholder": "your@email.com"

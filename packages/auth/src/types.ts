@@ -42,8 +42,9 @@ const authConfigSchema = z.object({
 });
 
 const UserRole = {
-  USER: "user",
-  ADMIN: "admin",
+  GUEST: "GUEST",
+  HOST: "HOST",
+  ADMIN: "ADMIN",
 } as const;
 
 type UserRole = (typeof UserRole)[keyof typeof UserRole];

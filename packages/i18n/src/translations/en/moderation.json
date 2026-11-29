@@ -1,0 +1,18 @@
+{
+  "listings": {
+    "title": "Listings review",
+    "description": "Approve, reject or pause listings."
+  },
+  "reports": {
+    "title": "Reports",
+    "description": "Review reports from the community."
+  },
+  "payouts": {
+    "title": "Payouts",
+    "description": "Approve and track host payouts."
+  },
+  "content": {
+    "title": "Content",
+    "description": "Moderate communities, posts and reviews."
+  }
+}

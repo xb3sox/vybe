@@ -11,7 +11,6 @@ import { MemberRole, UserRole } from "../types";
 import type { User } from "../types";
 
 export const trustedOrigins = [
-  "chrome-extension://",
   "turbostarter://",
   /* Needed only for Apple ID authentication */
   "https://appleid.apple.com",
@@ -103,8 +102,12 @@ export const getAllRolesAtOrAbove = (role: MemberRole): MemberRole[] => {
   return hierarchy.slice(idx, hierarchy.length);
 };
 
-export const hasAdminPermission = (user: User) =>
+export const hasAdminPermission = (user: Pick<User, "role">) =>
   user.role?.split(",").includes(UserRole.ADMIN) ?? false;
+
+/** Hosts and admins may use host tooling. */
+export const hasHostPermission = (user: Pick<User, "role">) =>
+  user.role === UserRole.HOST || hasAdminPermission(user);
 
 export const toMemberRole = (role: unknown): MemberRole => {
   if (z.enum(MemberRole).safeParse(role).success) {

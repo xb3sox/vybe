@@ -1,0 +1,30 @@
+{
+  "index": {
+    "title": "Host dashboard",
+    "description": "Today's bookings and what needs your attention."
+  },
+  "listings": {
+    "title": "Your listings",
+    "description": "Create and manage your experiences."
+  },
+  "newListing": {
+    "title": "New listing",
+    "description": "Describe your experience in Arabic and English."
+  },
+  "calendar": {
+    "title": "Calendar",
+    "description": "Manage your availability and sessions."
+  },
+  "bookings": {
+    "title": "Bookings",
+    "description": "Guests booked on your experiences."
+  },
+  "earnings": {
+    "title": "Earnings",
+    "description": "Your balance and payouts in SAR."
+  },
+  "becomeAHost": {
+    "title": "Become a host",
+    "description": "Share what you love and earn with Vybe."
+  }
+}

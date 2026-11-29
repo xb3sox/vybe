@@ -32,7 +32,7 @@ import { ac, roles } from "./rbac";
 import { AuthProvider, SocialProvider, VerificationType } from "./types";
 
 export const auth = betterAuth({
-  appName: "TurboStarter",
+  appName: "Vybe",
   session: {
     cookieCache: {
       enabled: true,
@@ -131,7 +131,7 @@ export const auth = betterAuth({
       detection: ["cookie", "header"],
       translations: {
         en: locales.en,
-        es: locales.es,
+        ar: locales.ar,
       } satisfies Record<Locale, TranslationDictionary>,
       localeCookie: config.cookie,
       defaultLocale: config.defaultLocale,

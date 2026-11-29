@@ -14,7 +14,7 @@ import type { Icon } from "./icons";
 
 export const LocaleIcon: Record<Locale, Icon> = {
   [Locale.EN]: Icons.UnitedKingdom,
-  [Locale.ES]: Icons.Spain,
+  [Locale.AR]: Icons.Globe2,
 } as const;
 
 interface LocaleCustomizerProps {

@@ -37,7 +37,7 @@ const STEP = {
 type Step = (typeof STEP)[keyof typeof STEP];
 
 export const EmailOtpLoginForm = memo<EmailOtpLoginFormProps>(
-  ({ redirectTo = pathsConfig.dashboard.user.index, email: initialEmail }) => {
+  ({ redirectTo = pathsConfig.index, email: initialEmail }) => {
     const { t } = useTranslation(["common", "auth"]);
     const router = useRouter();
     const [step, setStep] = useState<Step>(STEP.REQUEST);

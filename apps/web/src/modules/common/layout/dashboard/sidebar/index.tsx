@@ -24,9 +24,7 @@ import {
 import { Sidebar } from "@workspace/ui-web/sidebar";
 
 import { pathsConfig } from "~/config/paths";
-import { BuyCta } from "~/modules/common/layout/dashboard/buy-cta";
 import { TurboLink } from "~/modules/common/turbo-link";
-import { AccountSwitcher } from "~/modules/organization/account-switcher";
 import { UserNavigation } from "~/modules/user/user-navigation";
 
 import { ROOT_MENU_HREF } from "./types";
@@ -36,7 +34,7 @@ import type { Menu } from "./types";
 import type { User } from "@workspace/auth";
 
 interface DashboardSidebarProps {
-  readonly header?: React.ReactNode;
+  readonly header: React.ReactNode;
   readonly user: User;
   readonly menu: Menu;
 }
@@ -60,9 +58,7 @@ export const DashboardSidebar = memo<DashboardSidebarProps>(
         collapsible="icon"
         className="top-(--banner-height,0px) h-[calc(100svh-var(--banner-height,0px))]"
       >
-        <SidebarHeader>
-          {header ?? <AccountSwitcher user={user} />}
-        </SidebarHeader>
+        <SidebarHeader>{header}</SidebarHeader>
 
         <div className="relative h-full overflow-clip">
           {Object.values(history)
@@ -213,7 +209,6 @@ export const DashboardSidebar = memo<DashboardSidebarProps>(
         </div>
 
         <SidebarFooter>
-          <BuyCta className="mt-auto" />
           <SidebarMenu>
             <SidebarMenuItem>
               <UserNavigation user={user} />

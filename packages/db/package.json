@@ -12,6 +12,7 @@
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "db:check": "drizzle-kit check",
+    "db:create": "tsx ./src/scripts/create.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",

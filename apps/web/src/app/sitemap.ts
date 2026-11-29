@@ -32,42 +32,31 @@ const getEntry = (path: string) => ({
   },
 });
 
+const STATIC_PATHS = [
+  pathsConfig.experiences.index,
+  pathsConfig.communities.index,
+  pathsConfig.marketing.becomeAHost,
+  pathsConfig.marketing.howItWorks,
+  pathsConfig.marketing.trust,
+  pathsConfig.marketing.help,
+  pathsConfig.marketing.contact,
+];
+
+/** Feature agents: append dynamic entries (experiences, communities) here. */
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       ...getEntry(pathsConfig.index),
       lastModified: new Date(),
-      changeFrequency: "monthly",
+      changeFrequency: "daily",
       priority: 1,
     },
-    {
-      ...getEntry(pathsConfig.marketing.pricing),
+    ...STATIC_PATHS.map<MetadataRoute.Sitemap[number]>((path) => ({
+      ...getEntry(path),
       lastModified: new Date(),
-      changeFrequency: "monthly",
+      changeFrequency: "weekly",
       priority: 0.8,
-    },
-    {
-      ...getEntry(pathsConfig.marketing.contact),
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      ...getEntry(pathsConfig.marketing.blog.index),
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    ...getContentItems({
-      collection: CollectionType.BLOG,
-      locale: appConfig.locale,
-    }).items.map<MetadataRoute.Sitemap[number]>((post) =>
-      Object.assign({}, getEntry(pathsConfig.marketing.blog.post(post.slug)), {
-        lastModified: new Date(post.lastModifiedAt),
-        changeFrequency: "monthly" as const,
-        priority: 0.7,
-      }),
-    ),
+    })),
     ...getContentItems({
       collection: CollectionType.LEGAL,
       locale: appConfig.locale,

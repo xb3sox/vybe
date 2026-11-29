@@ -83,7 +83,7 @@ const SocialProvider = ({
 };
 
 export const SocialProviders = memo<SocialProvidersProps>(
-  ({ providers, redirectTo = pathsConfig.dashboard.user.index, context }) => {
+  ({ providers, redirectTo = pathsConfig.index, context }) => {
     const signIn = useMutation(auth.mutations.signIn.social);
 
     return (

@@ -18,7 +18,6 @@ import { SocialProviders } from "./form/social-providers";
 import { TwoFactorForm } from "./form/two-factor";
 import { TwoFactorCta } from "./form/two-factor";
 import { AuthHeader } from "./layout/header";
-import { InvitationDisclaimer } from "./layout/invitation-disclaimer";
 
 import type { LoginOption } from "./form/login/constants";
 
@@ -77,8 +76,6 @@ const Login = memo<LoginProps>(
           title={t("login.header.title")}
           description={t("login.header.description")}
         />
-
-        {invitationId && <InvitationDisclaimer />}
 
         <div className="flex flex-col gap-2">
           <SocialProviders

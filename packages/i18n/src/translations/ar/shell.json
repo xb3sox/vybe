@@ -1,0 +1,61 @@
+{
+  "nav": {
+    "explore": "استكشف",
+    "experiences": "التجارب",
+    "communities": "المجتمعات",
+    "wishlist": "المفضلة",
+    "trips": "رحلاتي",
+    "messages": "الرسائل",
+    "profile": "حسابي",
+    "account": "الحساب",
+    "becomeAHost": "كن مستضيفًا",
+    "hostDashboard": "لوحة المستضيف",
+    "admin": "الإدارة",
+    "signIn": "تسجيل الدخول",
+    "signOut": "تسجيل الخروج",
+    "main": "التنقل الرئيسي",
+    "userMenu": "قائمة الحساب"
+  },
+  "host": {
+    "overview": "نظرة عامة",
+    "listings": "تجاربي",
+    "calendar": "التقويم",
+    "bookings": "الحجوزات",
+    "earnings": "الأرباح",
+    "nav": "تنقل المستضيف"
+  },
+  "admin": {
+    "listings": "التجارب",
+    "reports": "البلاغات",
+    "payouts": "التحويلات",
+    "content": "المحتوى"
+  },
+  "footer": {
+    "howItWorks": "كيف يعمل Vybe",
+    "trust": "الثقة والأمان",
+    "help": "مركز المساعدة",
+    "contact": "تواصل معنا",
+    "terms": "الشروط والأحكام",
+    "privacy": "الخصوصية",
+    "cookies": "ملفات الارتباط",
+    "rights": "© {{year}} Vybe. جميع الحقوق محفوظة.",
+    "nav": "روابط التذييل"
+  },
+  "language": {
+    "switch": "تغيير اللغة",
+    "ar": "العربية",
+    "en": "English"
+  },
+  "roles": {
+    "GUEST": "ضيف",
+    "HOST": "مستضيف",
+    "ADMIN": "مشرف"
+  },
+  "placeholder": {
+    "badge": "قريبًا",
+    "note": "هذه الصفحة قيد الإنشاء."
+  },
+  "image": {
+    "placeholder": "الصورة قريبًا"
+  }
+}

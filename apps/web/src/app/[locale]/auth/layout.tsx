@@ -23,7 +23,7 @@ export default async function AuthLayout({
             aria-label={t("home")}
           >
             <Icons.Logo className="text-primary h-8" />
-            <Icons.LogoText className="text-foreground h-4" />
+            <span className="text-foreground text-lg font-semibold">Vybe</span>
           </TurboLink>
         </header>
         <div className="mt-16 mb-auto flex w-full max-w-md flex-col gap-6 pb-16">

@@ -35,7 +35,7 @@ export default async function AdminPage() {
     schema: adminSummarySchema,
   })();
 
-  const cards = ["users", "organizations", "customers"] as const;
+  const cards = ["users"] as const;
 
   return (
     <nav className="@container/stats w-full">

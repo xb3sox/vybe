@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { hasAdminPermission } from "@workspace/auth";
@@ -28,18 +28,6 @@ const menu = [
         href: pathsConfig.admin.users.index,
         exact: false,
         icon: <Icons.UsersRound />,
-      },
-      {
-        title: "organizations",
-        href: pathsConfig.admin.organizations.index,
-        exact: false,
-        icon: <Icons.Building />,
-      },
-      {
-        title: "customers",
-        href: pathsConfig.admin.customers.index,
-        exact: false,
-        icon: <Icons.HandCoins />,
       },
     ],
   },
@@ -73,7 +61,7 @@ async function AuthenticatedAdminSidebar() {
   const { user } = session;
 
   if (!hasAdminPermission(user)) {
-    return redirect(pathsConfig.dashboard.user.index);
+    return notFound();
   }
 
   return (
@@ -86,7 +74,9 @@ async function AuthenticatedAdminSidebar() {
           className="flex items-center gap-3 p-2 transition-[padding] group-data-[collapsible=icon]:p-0.5"
         >
           <Icons.Logo className="text-primary h-8 transition-[width,height]" />
-          <Icons.LogoText className="text-foreground h-4 group-data-[collapsible=icon]:hidden" />
+          <span className="text-lg font-semibold group-data-[collapsible=icon]:hidden">
+            Vybe
+          </span>
         </TurboLink>
       }
     />

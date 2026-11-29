@@ -10,7 +10,7 @@ const repoRoot = path.resolve(
   "../..",
 );
 
-const PORT = process.env.PORT ?? "3000";
+const PORT = process.env.PORT ?? "3200";
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
 const isCI = Boolean(process.env.CI);
 

@@ -1,0 +1,30 @@
+{
+  "index": {
+    "title": "لوحة المستضيف",
+    "description": "حجوزات اليوم وما يحتاج إلى انتباهك."
+  },
+  "listings": {
+    "title": "تجاربي",
+    "description": "أنشئ تجاربك وأدرها."
+  },
+  "newListing": {
+    "title": "تجربة جديدة",
+    "description": "صف تجربتك بالعربية والإنجليزية."
+  },
+  "calendar": {
+    "title": "التقويم",
+    "description": "أدر مواعيدك وجلساتك."
+  },
+  "bookings": {
+    "title": "الحجوزات",
+    "description": "الضيوف الذين حجزوا تجاربك."
+  },
+  "earnings": {
+    "title": "الأرباح",
+    "description": "رصيدك وتحويلاتك بالريال السعودي."
+  },
+  "becomeAHost": {
+    "title": "كن مستضيفًا",
+    "description": "شارك ما تحب واكسب مع Vybe."
+  }
+}

@@ -54,6 +54,7 @@
   "globalEnv": ["DATABASE_URL", "PRODUCT_NAME", "URL", "DEFAULT_LOCALE"],
   "globalPassThroughEnv": [
     "NODE_ENV",
+    "PORT",
     "SKIP_ENV_VALIDATION",
     "npm_lifecycle_event"
   ]

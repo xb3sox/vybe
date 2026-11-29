@@ -26,11 +26,7 @@ interface PasswordLoginFormProps {
 }
 
 export const PasswordLoginForm = memo<PasswordLoginFormProps>(
-  ({
-    redirectTo = pathsConfig.dashboard.user.index,
-    email,
-    onTwoFactorRedirect,
-  }) => {
+  ({ redirectTo = pathsConfig.index, email, onTwoFactorRedirect }) => {
     const { t } = useTranslation(["common", "auth"]);
 
     const form = useForm({

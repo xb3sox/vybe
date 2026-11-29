@@ -17,7 +17,7 @@ interface AnonymousLoginProps {
 }
 
 export const AnonymousLogin = ({
-  redirectTo = pathsConfig.dashboard.user.index,
+  redirectTo = pathsConfig.index,
 }: AnonymousLoginProps) => {
   const router = useRouter();
   const { t } = useTranslation("auth");

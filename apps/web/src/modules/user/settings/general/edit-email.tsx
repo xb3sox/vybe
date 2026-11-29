@@ -72,7 +72,7 @@ export const EditEmail = memo<EditEmailProps>((props) => {
               onClick={() =>
                 sendVerification.mutate({
                   email: props.user.email,
-                  callbackURL: pathsConfig.dashboard.user.settings.index,
+                  callbackURL: pathsConfig.account.index,
                 })
               }
               disabled={sendVerification.isPending}
@@ -97,7 +97,7 @@ export const EditEmail = memo<EditEmailProps>((props) => {
           onSubmit={form.handleSubmit((data) =>
             changeEmail.mutateAsync({
               newEmail: data.email,
-              callbackURL: pathsConfig.dashboard.user.settings.index,
+              callbackURL: pathsConfig.account.index,
             }),
           )}
         >
