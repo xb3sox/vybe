@@ -1,5 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 
+import {
+  ADMIN_SESSION_MAX_AGE_MS,
+  hasSecondFactorSession,
+} from "@workspace/api/lib/admin-security";
 import { UserRole } from "@workspace/auth";
 
 import { pathsConfig } from "~/config/paths";
@@ -37,12 +41,10 @@ export const requireRole = async (
   return session;
 };
 
-/** Mirrors `ADMIN_SESSION_MAX_AGE_MS` in `@workspace/api` (the API is the real gate). */
-const ADMIN_SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
-
 /**
  * Admin area: ADMIN role, two-factor enrolled (else sent to Account → Security
- * to enrol) and a session younger than 12 hours (else sign in again).
+ * to enrol), a session that passed the second factor and is younger than 12
+ * hours (else sign in again, which asks for the code). The API is the real gate.
  */
 export const requireAdmin = async () => {
   const session = await requireRole([UserRole.ADMIN]);
@@ -52,7 +54,10 @@ export const requireAdmin = async () => {
   }
 
   const age = Date.now() - new Date(session.session.createdAt).getTime();
-  if (age > ADMIN_SESSION_MAX_AGE_MS) {
+  if (
+    age > ADMIN_SESSION_MAX_AGE_MS ||
+    !(await hasSecondFactorSession(session.session.id))
+  ) {
     return redirect(
       `${pathsConfig.auth.login}?redirectTo=${encodeURIComponent(pathsConfig.admin.index)}`,
     );

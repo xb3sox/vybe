@@ -14,6 +14,10 @@ import { HttpStatusCode, NodeEnv } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
 
 import { env } from "./env";
+import {
+  ADMIN_SESSION_MAX_AGE_MS,
+  hasSecondFactorSession,
+} from "./lib/admin-security";
 
 import type { Permissions, User } from "@workspace/auth";
 import type { Session } from "@workspace/auth/server";
@@ -80,8 +84,6 @@ export const requireUser = createMiddleware<{
   await next();
 });
 
-/** An admin session lives at most this long, however often it is refreshed. */
-export const ADMIN_SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 /** Sensitive admin actions need a sign-in (password + second factor) this recent. */
 export const ADMIN_REAUTH_MAX_AGE_MS = 15 * 60 * 1000;
 
@@ -90,8 +92,9 @@ const sessionAge = (session: { createdAt: Date | string } | undefined) =>
 
 /**
  * Vybe guard #4 — admin hardening. Chain after `requireRole("ADMIN")` on every
- * admin router: the admin must have two-factor enrolled, and an admin session
- * is cut after 12 hours (sign in again).
+ * admin router: the admin must have two-factor enrolled, the current session
+ * must have passed it (`session_mfa`), and an admin session is cut after 12
+ * hours (sign in again).
  */
 export const requireAdminSecurity = createMiddleware<{
   Variables: {
@@ -102,6 +105,13 @@ export const requireAdminSecurity = createMiddleware<{
   if (!c.var.user.twoFactorEnabled) {
     throw new HttpException(HttpStatusCode.FORBIDDEN, {
       code: "shell:error.adminTwoFactorRequired",
+    });
+  }
+
+  /* Enrolled is not enough: this very session must have passed the second factor. */
+  if (!(await hasSecondFactorSession(c.var.session?.id))) {
+    throw new HttpException(HttpStatusCode.UNAUTHORIZED, {
+      code: "shell:error.adminSecondFactorSession",
     });
   }
 

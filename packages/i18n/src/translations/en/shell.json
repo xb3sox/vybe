@@ -74,7 +74,8 @@
     "payloadTooLarge": "That request is too large.",
     "adminTwoFactorRequired": "Admins must turn on two-factor authentication first. Go to Account → Security.",
     "adminSessionExpired": "Your admin session has ended. Please sign in again.",
-    "reauthRequired": "For your security, confirm it's you: sign in again (or enter your password) and retry."
+    "reauthRequired": "For your security, confirm it's you: sign in again (or enter your password) and retry.",
+    "adminSecondFactorSession": "Sign in again with your two-factor code to open the admin area."
   },
   "brand": {
     "name": "Vybe",

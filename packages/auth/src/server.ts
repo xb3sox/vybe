@@ -30,46 +30,12 @@ import { logger } from "@workspace/shared/logger";
 import { env } from "./env";
 import { hooks } from "./hooks";
 import { trustedIpHeader } from "./lib/client-ip";
+import { DISABLED_PATH_PREFIXES } from "./lib/disabled-paths";
+import { recordSecondFactor, SECOND_FACTOR_PATHS } from "./lib/second-factor";
 import { syncSubscriptionSeats } from "./lib/server";
 import { getUrl, trustedOrigins } from "./lib/utils";
 import { ac, platformAc, platformRoles, roles } from "./rbac";
 import { AuthProvider, SocialProvider, VerificationType } from "./types";
-
-/**
- * Kit endpoints Vybe does not expose. The plugins stay installed (their
- * tables and client types are part of the kit); the endpoints are refused.
- */
-const DISABLED_PATH_PREFIXES = [
-  "/sign-in/anonymous",
-  "/sign-in/magic-link",
-  "/magic-link",
-  "/sign-in/email-otp",
-  "/email-otp",
-  "/one-tap",
-  "/organization/create",
-  /*
-   * Hard deletion conflicts with financial history (bookings/payments are
-   * ON DELETE RESTRICT). TODO(tombstone): replace with one atomic operation that
-   * anonymizes the user, sets `deletedAt` and revokes every session.
-   */
-  "/delete-user",
-  "/admin/remove-user",
-  /* Admin suspensions go through the audited `/api/admin/users/:id/{ban,unban}`. */
-  "/admin/ban-user",
-  "/admin/unban-user",
-  /*
-   * The rest of the admin plugin's mutations write no `admin_audit_log` row, so they are
-   * refused: roles, sessions and suspensions go through the audited `/api/moderation/*` and
-   * `/api/admin/users/*` routes; password set, name edit, user creation and impersonation
-   * have no audited replacement yet.
-   */
-  "/admin/set-role",
-  "/admin/create-user",
-  "/admin/update-user",
-  "/admin/set-user-password",
-  "/admin/revoke-user-session",
-  "/admin/impersonate-user",
-];
 
 /** A social provider is ON only when both of its keys are present. */
 const socialProviders = {
@@ -259,6 +225,12 @@ export const auth = betterAuth({
       }
     }),
     after: createAuthMiddleware(async (ctx) => {
+      const mfaMethod = SECOND_FACTOR_PATHS[ctx.path];
+      if (mfaMethod) {
+        await recordSecondFactor(ctx.context.newSession, mfaMethod);
+        return;
+      }
+
       if (ctx.path !== "/organization/leave") {
         return;
       }

@@ -91,13 +91,29 @@ export const setupModeration = async (
       .join("; ");
     /*
      * Admins must have two-factor enrolled (`requireAdminSecurity`). Set it AFTER
-     * sign-in: enrolled before, Better Auth would ask for a TOTP code instead.
+     * sign-in: enrolled before, Better Auth would ask for a TOTP code instead…
      */
     if (role === "ADMIN") {
-      await db
+      const [enrolled] = await db
         .update(schema.user)
         .set({ twoFactorEnabled: true })
-        .where(eq(schema.user.email, email));
+        .where(eq(schema.user.email, email))
+        .returning({ id: schema.user.id });
+      /* …and record that this session passed it, as a TOTP sign-in would. */
+      const sessions = await db
+        .select({ id: schema.session.id })
+        .from(schema.session)
+        .where(eq(schema.session.userId, enrolled?.id ?? ""));
+      await db
+        .insert(schema.sessionMfa)
+        .values(
+          sessions.map((row) => ({
+            sessionId: row.id,
+            userId: enrolled?.id ?? "",
+            method: "totp",
+          })),
+        )
+        .onConflictDoNothing();
     }
     const row = await db.query.user.findFirst({
       where: (user, { eq }) => eq(user.email, email),

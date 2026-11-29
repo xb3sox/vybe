@@ -176,6 +176,13 @@
       "when": 1795975345958,
       "tag": "0024_email_outbox_job_run",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795983338612,
+      "tag": "0025_security_session_mfa",
+      "breakpoints": true
     }
   ]
 }
