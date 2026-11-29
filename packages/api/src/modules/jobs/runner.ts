@@ -11,7 +11,7 @@ import { logger } from "@workspace/shared/logger";
 import { purgeRateLimits } from "../../lib/rate-limit";
 import { retryCancelledSlots } from "../bookings/cancel";
 import { completeDueBookings } from "../bookings/complete";
-import { expireHolds } from "../bookings/holds";
+import { expireHolds, reconcileExpiredCharges } from "../bookings/holds";
 import { resolvePendingRefunds } from "../bookings/refunds";
 import { expirePendingUploads } from "../uploads/service";
 import { sendOutbox } from "./outbox";
@@ -21,11 +21,18 @@ import { enqueueReminders, enqueueReviewRequests } from "./reminders";
 export const JOB_TIMEOUT_MS = 90_000;
 const SWEEP_BUDGET_MS = 45_000;
 const SWEEP_MAX_BOOKINGS = 40;
+const RECONCILE_BUDGET_MS = 30_000;
 
 export const JOBS = {
   /** First: queued mail must never wait behind slow sweeps. */
   "send-outbox": () => sendOutbox({ deadline: Date.now() + 60_000 }),
-  "expire-holds": async () => ({ ...(await expireHolds()) }),
+  "expire-holds": async () => ({
+    ...(await expireHolds()),
+    /* Charges expired while the provider was unreachable: a late capture is refunded. */
+    reconciled: await reconcileExpiredCharges({
+      deadline: Date.now() + RECONCILE_BUDGET_MS,
+    }),
+  }),
   "complete-bookings": async () => ({ ...(await completeDueBookings()) }),
   reminders: () => enqueueReminders(),
   "review-requests": () => enqueueReviewRequests(),

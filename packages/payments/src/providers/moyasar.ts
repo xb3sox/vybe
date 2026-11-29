@@ -118,6 +118,14 @@ const stringRecord = (value: Record<string, unknown> | null | undefined) =>
     ),
   );
 
+/**
+ * A 4xx answer means Moyasar processed and refused the request (validation,
+ * auth, amount above what is left, rate limit): nothing moved. A timeout, a
+ * 5xx, 408 or 409 is ambiguous — the request may have gone through.
+ */
+const isRejection = (status: number) =>
+  status >= 400 && status < 500 && status !== 408 && status !== 409;
+
 const safeEqual = (a: string, b: string) => {
   const left = Buffer.from(a, "utf8");
   const right = Buffer.from(b, "utf8");
@@ -156,7 +164,9 @@ export const createMoyasarProvider = (
     if (!response.ok) {
       /* Never echo the body: it can contain request details. */
       throw paymentError(
-        PaymentErrorCode.PROVIDER,
+        isRejection(response.status)
+          ? PaymentErrorCode.REJECTED
+          : PaymentErrorCode.PROVIDER,
         `Moyasar ${init.method ?? "GET"} ${path.split("/")[1]} failed with ${response.status}.`,
       );
     }

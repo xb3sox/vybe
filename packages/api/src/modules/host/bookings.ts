@@ -85,6 +85,7 @@ export const getBookingForHost = async (
 
   const isConfirmed = row.status === BookingStatus.CONFIRMED;
   const hasStarted = row.startsAt.getTime() <= now.getTime();
+  const hasEnded = row.endsAt.getTime() <= now.getTime();
   const heldHalalas = trip.receipt.netPaidHalalas;
 
   return {
@@ -113,9 +114,9 @@ export const getBookingForHost = async (
     cancelReason: row.cancelReason,
     cancelledAt: row.cancelledAt?.toISOString() ?? null,
     completedAt: row.completedAt?.toISOString() ?? null,
-    /** Attended: allowed once the session has started and money is held. */
+    /** Attended: allowed once the session has ended and money is held. */
     canComplete:
-      isConfirmed && hasStarted && trip.slot.status !== SlotStatus.CANCELLED,
+      isConfirmed && hasEnded && trip.slot.status !== SlotStatus.CANCELLED,
     /** Host cancellation (full refund): only before the session starts. */
     canCancel: isConfirmed && !hasStarted,
   };

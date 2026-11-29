@@ -1,0 +1,1 @@
+ALTER TYPE "public"."booking_refund_status" ADD VALUE 'REVIEW';

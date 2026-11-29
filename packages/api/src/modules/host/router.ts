@@ -3,6 +3,7 @@ import * as z from "zod";
 
 import { getClientIp } from "@workspace/auth/client-ip";
 
+import { bookingActorOf } from "../../lib/admin-security";
 import {
   requireRole,
   requireUser,
@@ -46,12 +47,8 @@ import {
 
 const pauseSchema = versionSchema.extend({ paused: z.boolean() });
 
-const actorOf = (c: {
-  var: { user: { id: string; role?: string | null } };
-}) => ({
-  id: c.var.user.id,
-  role: c.var.user.role ?? "",
-});
+/* ADMIN counts only for a session that passes the admin guard (see bookingActorOf). */
+const actorOf = bookingActorOf;
 
 const localeOf = (c: { var: { locale?: string } }) =>
   c.var.locale === "en" ? "en" : "ar";
@@ -194,7 +191,7 @@ export const hostRouter = new Hono<{ Variables: { locale: string } }>()
     async (c) =>
       c.json(
         await cancelHostSlot({
-          actor: actorOf(c),
+          actor: await actorOf(c),
           slotId: c.req.param("id"),
           reason: c.req.valid("json").reason,
         }),
@@ -211,7 +208,9 @@ export const hostRouter = new Hono<{ Variables: { locale: string } }>()
       ),
   )
   .get("/bookings/:id", requireUser, requireRole("HOST"), async (c) =>
-    c.json(await getBookingForHost(actorOf(c), c.req.param("id"), localeOf(c))),
+    c.json(
+      await getBookingForHost(await actorOf(c), c.req.param("id"), localeOf(c)),
+    ),
   )
   .post(
     "/bookings/:id/complete",
@@ -219,7 +218,7 @@ export const hostRouter = new Hono<{ Variables: { locale: string } }>()
     requireVerified,
     requireRole("HOST"),
     async (c) =>
-      c.json(await completeBookingForHost(actorOf(c), c.req.param("id"))),
+      c.json(await completeBookingForHost(await actorOf(c), c.req.param("id"))),
   )
   .post(
     "/bookings/:id/cancel",
@@ -230,7 +229,7 @@ export const hostRouter = new Hono<{ Variables: { locale: string } }>()
     async (c) =>
       c.json(
         await cancelBookingForHost(
-          actorOf(c),
+          await actorOf(c),
           c.req.param("id"),
           c.req.valid("json").reason,
         ),

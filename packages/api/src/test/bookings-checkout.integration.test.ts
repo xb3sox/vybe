@@ -70,6 +70,8 @@ describe("checkout", () => {
         slotId,
         guests: 2,
         idempotencyKey: "checkout-key-1",
+        expectedTotalHalalas: 22_400,
+        currency: "SAR",
         totalHalalas: 1,
         unitPriceHalalas: 1,
       },
@@ -128,7 +130,13 @@ describe("checkout", () => {
   it("replays an idempotent retry and rejects a reused key with another body", async () => {
     const guest = await t.signIn();
     const { slotId } = await t.createListing({ capacity: 6 });
-    const json = { slotId, guests: 2, idempotencyKey: "checkout-key-retry" };
+    const json = {
+      slotId,
+      guests: 2,
+      idempotencyKey: "checkout-key-retry",
+      expectedTotalHalalas: 22_400,
+      currency: "SAR",
+    };
 
     const first = (await (
       await t.call("/bookings/checkout", guest, { method: "POST", json })
@@ -209,7 +217,13 @@ describe("payment confirmation", () => {
     const created = (await (
       await t.call("/bookings/checkout", guest, {
         method: "POST",
-        json: { slotId, guests: 1, idempotencyKey: "forged-client" },
+        json: {
+          slotId,
+          guests: 1,
+          idempotencyKey: "forged-client",
+          expectedTotalHalalas: 11_200,
+          currency: "SAR",
+        },
       })
     ).json()) as { bookingId: string };
 

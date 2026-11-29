@@ -18,7 +18,7 @@ export {
   getCheckoutQuote,
 } from "./checkout";
 export { completeBooking, completeDueBookings } from "./complete";
-export { expireHolds } from "./holds";
+export { expireHolds, reconcileExpiredCharges } from "./holds";
 export { settledTotals, derivePaymentStatus } from "./ledger";
 export { getPaymentProvider } from "./provider";
 export {

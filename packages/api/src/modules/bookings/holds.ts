@@ -4,7 +4,7 @@
  * the charge row is taken with FOR UPDATE SKIP LOCKED (a run never waits on,
  * or double-processes, a row another run holds) and re-checked under lock.
  */
-import { and, asc, eq, lte, sql } from "@workspace/db";
+import { and, asc, eq, gte, isNotNull, lte, sql } from "@workspace/db";
 import { booking, bookingCharge } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { ProviderPaymentStatus } from "@workspace/payments";
@@ -13,7 +13,7 @@ import { logger } from "@workspace/shared/logger";
 
 import { lockBooking, lockSlot } from "./ledger";
 import { getPaymentProvider } from "./provider";
-import { releaseCharge, settleCharge } from "./settle";
+import { releaseCharge, settleCharge, SettleOutcome } from "./settle";
 
 /** Past this, a hold is released even if the provider cannot be reached. */
 const UNREACHABLE_GRACE_MS = 60 * 60_000;
@@ -115,6 +115,66 @@ export const expireHolds = async (
     }
   }
 
+  return result;
+};
+
+/** Expired charges are re-read from the provider for this long after they expired. */
+export const EXPIRED_RECONCILE_WINDOW_MS = 7 * 24 * 60 * 60_000;
+const EXPIRED_RECONCILE_BATCH = 25;
+
+/**
+ * A hold can be released while the provider is unreachable (past
+ * `UNREACHABLE_GRACE_MS`) even though the guest paid and every notification
+ * was lost. Re-read EXPIRED charges that have a provider reference, a bounded
+ * batch per run (least recently checked first, within the window): a capture
+ * found here settles through `settleCharge`, i.e. captured, then refunded in
+ * full by the late-payment path.
+ */
+export const reconcileExpiredCharges = async (
+  options: {
+    now?: Date;
+    batchSize?: number;
+    /** Epoch ms after which no further charge is read (job budget). */
+    deadline?: number;
+  } = {},
+) => {
+  const now = options.now ?? new Date();
+  const due = await db
+    .select({ id: bookingCharge.id })
+    .from(bookingCharge)
+    .where(
+      and(
+        eq(bookingCharge.status, BookingChargeStatus.EXPIRED),
+        isNotNull(bookingCharge.providerRef),
+        gte(
+          bookingCharge.holdExpiresAt,
+          new Date(now.getTime() - EXPIRED_RECONCILE_WINDOW_MS),
+        ),
+      ),
+    )
+    .orderBy(asc(bookingCharge.updatedAt))
+    .limit(options.batchSize ?? EXPIRED_RECONCILE_BATCH);
+
+  const result = { checked: 0, refunded: 0, failed: 0 };
+  for (const { id } of due) {
+    if (options.deadline !== undefined && Date.now() >= options.deadline) break;
+    /* Rotate: the next run starts with charges not checked for the longest. */
+    await db
+      .update(bookingCharge)
+      .set({ updatedAt: now })
+      .where(eq(bookingCharge.id, id));
+    try {
+      const { outcome } = await settleCharge({ id }, now);
+      result.checked += 1;
+      if (outcome === SettleOutcome.REFUNDED_LATE) result.refunded += 1;
+    } catch (error) {
+      result.failed += 1;
+      logger.warn("expired charge reconciliation failed", {
+        chargeId: id,
+        error: error instanceof Error ? error.message : "unknown",
+      });
+    }
+  }
   return result;
 };
 

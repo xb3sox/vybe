@@ -123,7 +123,8 @@
       "description": "It may be full, cancelled, or already started. Pick another date on the experience page."
     },
     "browse": "Browse experiences",
-    "verify": "Verify your email to book. Check your inbox for the link."
+    "verify": "Verify your email to book. Check your inbox for the link.",
+    "priceChanged": "The price changed from {{from}} to {{to}}. Nothing was charged. Tap Pay to confirm the new total."
   },
   "pay": {
     "title": "Test payment",
@@ -176,6 +177,7 @@
     "refundFailed": "We couldn't process the refund right now. Nothing changed; please try again.",
     "amountMismatch": "The payment didn't match the booking. Our team will check it.",
     "notComplete": "This booking can't be completed.",
-    "belowMinimum": "The amount is below the minimum card payment (SAR 1). Add a guest or choose another experience."
+    "belowMinimum": "The amount is below the minimum card payment (SAR 1). Add a guest or choose another experience.",
+    "priceChanged": "The price of this session changed. Check the new total, then pay again to confirm."
   }
 }

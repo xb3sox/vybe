@@ -14,6 +14,9 @@ export const bookingsMutations = {
       slotId: string;
       guests: number;
       idempotencyKey: string;
+      /** The total shown on the Pay button: the server refuses to charge anything else. */
+      expectedTotalHalalas: number;
+      currency: string;
     }) => handle(api.bookings.checkout.$post)({ json }),
   }),
   cancel: mutationOptions({

@@ -28,21 +28,30 @@ const newKey = () => crypto.randomUUID();
 
 /**
  * Party size (asked once: it comes from the experience page and can be edited
- * here in place) + pay. One idempotency key per party size, reused on retry,
- * so a double click or a network retry never creates a second booking.
+ * here in place) + pay. One idempotency key per party size and total, reused
+ * on retry, so a double click or a network retry never creates a second
+ * booking. The shown total is sent along: if the price changed meanwhile the
+ * server refuses (nothing is charged), the page re-quotes and the guest
+ * confirms the new total with another tap.
  */
 export const CheckoutForm = (props: CheckoutFormProps) => {
   const { t } = useTranslation("bookings");
   const router = useRouter();
   const [isRequoting, startRequote] = useTransition();
-  const [keys, setKeys] = useState<Record<number, string>>({});
+  const [keys, setKeys] = useState<Record<string, string>>({});
   const [isRedirecting, setIsRedirecting] = useState(false);
+  /** The total the guest tried to pay when the request failed (to spot a price change). */
+  const [failedAt, setFailedAt] = useState<{
+    guests: number;
+    totalHalalas: number;
+  } | null>(null);
 
-  const keyFor = (guests: number) => {
-    const existing = keys[guests];
+  const keyFor = (guests: number, totalHalalas: number) => {
+    const id = `${guests}:${totalHalalas}`;
+    const existing = keys[id];
     if (existing) return existing;
     const created = newKey();
-    setKeys((current) => ({ ...current, [guests]: created }));
+    setKeys((current) => ({ ...current, [id]: created }));
     return created;
   };
 
@@ -55,10 +64,34 @@ export const CheckoutForm = (props: CheckoutFormProps) => {
   });
 
   const isBusy = checkout.isPending || isRedirecting || isRequoting;
-  const amount = formatMoney(props.totalHalalas, {
-    locale: props.locale,
-    currency: props.currency,
-  });
+  const money = (halalas: number) =>
+    formatMoney(halalas, { locale: props.locale, currency: props.currency });
+  const amount = money(props.totalHalalas);
+  const priceChangedFrom =
+    failedAt?.guests === props.guests &&
+    failedAt.totalHalalas !== props.totalHalalas
+      ? failedAt.totalHalalas
+      : null;
+
+  const pay = () => {
+    const sent = { guests: props.guests, totalHalalas: props.totalHalalas };
+    checkout.mutate(
+      {
+        slotId: props.slotId,
+        guests: sent.guests,
+        idempotencyKey: keyFor(sent.guests, sent.totalHalalas),
+        expectedTotalHalalas: sent.totalHalalas,
+        currency: props.currency,
+      },
+      {
+        /* Re-quote: a changed price shows up below, and Pay now shows the new total. */
+        onError: () => {
+          setFailedAt(sent);
+          startRequote(() => router.refresh());
+        },
+      },
+    );
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -72,26 +105,33 @@ export const CheckoutForm = (props: CheckoutFormProps) => {
         decreaseLabel={t("checkout.decrease")}
         increaseLabel={t("checkout.increase")}
         disabled={isBusy}
-        onChange={(guests) =>
+        onChange={(guests) => {
+          setFailedAt(null);
           startRequote(() =>
             router.replace(pathsConfig.checkout(props.slotId, guests), {
               scroll: false,
             }),
-          )
-        }
+          );
+        }}
       />
+
+      {priceChangedFrom !== null && (
+        <p
+          role="status"
+          className="bg-warning/10 type-small text-foreground rounded-lg p-3"
+        >
+          {t("checkout.priceChanged", {
+            from: money(priceChangedFrom),
+            to: amount,
+          })}
+        </p>
+      )}
 
       <Button
         size="lg"
         className="min-h-12 w-full"
         disabled={!props.canPay || isBusy}
-        onClick={() =>
-          checkout.mutate({
-            slotId: props.slotId,
-            guests: props.guests,
-            idempotencyKey: keyFor(props.guests),
-          })
-        }
+        onClick={pay}
       >
         {isBusy ? (
           <>

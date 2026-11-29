@@ -21,6 +21,8 @@ export const BookingErrorKey = {
   amountMismatch: HttpStatusCode.CONFLICT,
   notComplete: HttpStatusCode.CONFLICT,
   belowMinimum: HttpStatusCode.UNPROCESSABLE_ENTITY,
+  /** The price moved since the guest saw it: show the new total, ask again. */
+  priceChanged: HttpStatusCode.CONFLICT,
 } as const;
 export type BookingErrorKey = keyof typeof BookingErrorKey;
 

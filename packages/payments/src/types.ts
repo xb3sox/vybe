@@ -119,6 +119,8 @@ export interface PaymentProvider {
 export const PaymentErrorCode = {
   CONFIG: "payments.config",
   PROVIDER: "payments.provider",
+  /** The provider answered and refused the request: nothing moved, it may be sent again. */
+  REJECTED: "payments.rejected",
   REFUND_DRIFT: "payments.refund_drift",
 } as const;
 export type PaymentErrorCode =

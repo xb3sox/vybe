@@ -5,6 +5,7 @@ import {
   createPaymentProvider,
   fakePaymentControls,
   isPaymentError,
+  PaymentErrorCode,
 } from "../index";
 
 const simulatorUrl = (ref: string) =>
@@ -347,5 +348,26 @@ describe("Moyasar provider", () => {
     await expect(provider.fetchPayment("inv_1")).rejects.toThrow(
       /failed with 401/,
     );
+  });
+
+  it("tells a refused refund (4xx) apart from an ambiguous one (5xx, timeout)", async () => {
+    const answer = (status: number | null) =>
+      createMoyasarProvider({
+        secretKey: "sk_test_abc",
+        webhookSecret: "whsec",
+        fetch: () =>
+          status === null
+            ? Promise.reject(new Error("timeout"))
+            : Promise.resolve(json({ message: "no" }, status)),
+      }).refund({ chargeRef: "pay_1", amountHalalas: 100 });
+
+    await expect(answer(400)).rejects.toMatchObject({
+      paymentCode: PaymentErrorCode.REJECTED,
+    });
+    for (const status of [500, 502, 408, 409, null]) {
+      await expect(answer(status)).rejects.toMatchObject({
+        paymentCode: PaymentErrorCode.PROVIDER,
+      });
+    }
   });
 });
