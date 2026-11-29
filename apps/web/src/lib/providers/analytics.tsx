@@ -1,11 +1,11 @@
 "use client";
 
-import { useConsent } from "@c15t/nextjs";
 import { useEffect } from "react";
 
 import { identify, Provider, reset } from "@workspace/analytics-web";
 
 import { authClient } from "~/lib/auth/client";
+import { useAnalyticsConsent } from "~/modules/pages/consent/use-consent";
 
 export const AnalyticsProvider = ({
   children,
@@ -13,15 +13,17 @@ export const AnalyticsProvider = ({
   children: React.ReactNode;
 }) => {
   const session = authClient.useSession();
-  const enabled = useConsent("measurement");
+  /* Off until the visitor opts in on the cookie notice (essential cookies only by default). */
+  const enabled = useAnalyticsConsent();
 
   useEffect(() => {
     if (session.isPending) {
       return;
     }
 
+    /* Without consent the SDK is never started, so there is nothing to reset. */
     if (!enabled) {
-      return reset();
+      return;
     }
 
     if (session.data?.user) {
