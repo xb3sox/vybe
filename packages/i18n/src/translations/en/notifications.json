@@ -124,6 +124,18 @@
       "title": "Your content is visible again",
       "body": "The Vybe team restored it."
     },
+    "post_like": {
+      "title": "New likes on your post",
+      "body": "Your post in {{title}} is getting noticed. Likes so far: {{count}}."
+    },
+    "post_comment": {
+      "title": "New comment on your post",
+      "body": "Someone replied to your post in {{title}}."
+    },
+    "post_removed": {
+      "title": "Your post was removed",
+      "body": "A moderator of {{title}} took it down because it does not fit the community rules."
+    },
     "report_resolved": {
       "title": "Your report was reviewed",
       "body": "Thank you for helping keep Vybe safe."
