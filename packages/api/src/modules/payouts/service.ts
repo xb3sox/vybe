@@ -10,9 +10,9 @@
  * requests queue up and the second one sees the first. The client key is
  * unique per host (`payout_host_operation_key`): a retry returns the same row.
  *
- * Admin slice: settle or reject a PENDING payout with `applyPayoutDecision`
- * inside your own transaction (it moves `reserved` to `paidOut`, or back to
- * `available`), and read the full IBAN with `revealPayoutDestination`.
+ * The admin slice settles or rejects a PENDING payout (`moderation/payouts`:
+ * reserved → paidOut, or back to available). `revealPayoutDestination` gives
+ * the operator the full IBAN for the bank transfer.
  */
 import { and, desc, eq, sql } from "@workspace/db";
 import {
@@ -43,7 +43,6 @@ import {
 } from "./earnings";
 import { maskIban, normalizeIban } from "./iban";
 
-import type { Tx } from "./earnings";
 import type { Payout } from "@workspace/db/schema";
 
 const toPayoutDto = (row: Payout) => ({
@@ -288,38 +287,4 @@ export const requestPayout = async (
 
     return { ...toPayoutDto(created), replayed: false };
   });
-};
-
-/**
- * For the admin slice: moves the reserved money of a PENDING payout when it
- * is settled (→ paidOut) or rejected (→ back to available). Call it inside
- * the transaction that updates the payout row and writes the audit log.
- */
-export const applyPayoutDecision = async (
-  tx: Tx,
-  input: {
-    payout: Pick<Payout, "hostId" | "currency" | "amountHalalas">;
-    decision: "PAID" | "REJECTED";
-  },
-) => {
-  const { hostId, currency, amountHalalas } = input.payout;
-  const balance = await lockHostBalance(tx, hostId, currency);
-  const isPaid = input.decision === PayoutStatus.PAID;
-
-  await tx
-    .update(hostBalance)
-    .set({
-      reservedHalalas: sql`${hostBalance.reservedHalalas} - ${amountHalalas}`,
-      ...(isPaid
-        ? {
-            paidOutHalalas: sql`${hostBalance.paidOutHalalas} + ${amountHalalas}`,
-          }
-        : {
-            availableHalalas: sql`${hostBalance.availableHalalas} + ${amountHalalas}`,
-          }),
-      version: balance.version + 1,
-    })
-    .where(
-      and(eq(hostBalance.hostId, hostId), eq(hostBalance.currency, currency)),
-    );
 };

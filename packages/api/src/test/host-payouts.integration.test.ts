@@ -17,9 +17,11 @@ vi.mock("@workspace/email/server", () => ({
 
 const TIMEOUT = 180_000;
 let t: HostTest;
+let moderation: typeof import("../modules/moderation/payouts");
 
 beforeAll(async () => {
   t = await setupHostTest("hostpay");
+  moderation = await import("../modules/moderation/payouts");
 }, TIMEOUT);
 
 afterAll(async () => {
@@ -335,20 +337,13 @@ describe("payout requests", () => {
         .where(t.orm.eq(t.schema.hostBalance.hostId, host.id)),
     ).rejects.toThrow(/Failed query/);
 
-    /* Admin settles (admin slice): reserved → paid out. */
-    const [row] = await t.db
-      .select()
-      .from(t.schema.payout)
-      .where(t.orm.eq(t.schema.payout.id, paidOut.id));
-    await t.db.transaction(async (tx) => {
-      await t.payouts.applyPayoutDecision(tx, {
-        payout: row!,
-        decision: "PAID",
-      });
-      await tx
-        .update(t.schema.payout)
-        .set({ status: "PAID" })
-        .where(t.orm.eq(t.schema.payout.id, paidOut.id));
+    /* The admin slice claims and settles it: reserved → paid out. */
+    const admin = { id: (await t.createUser("ADMIN")).id, name: "Ops" };
+    await moderation.claimPayout({ id: paidOut.id, actor: admin });
+    await moderation.approvePayout({
+      id: paidOut.id,
+      reference: "TRANSFER-0001",
+      actor: admin,
     });
     expect(await t.balanceOf(host.id)).toMatchObject({
       availableHalalas: 7_600,
@@ -361,19 +356,10 @@ describe("payout requests", () => {
       await request(host, 7_600, "key-second-payout"),
     );
     expect((await request(host, 5_000, "key-third-payout")).status).toBe(409);
-    const [open] = await t.db
-      .select()
-      .from(t.schema.payout)
-      .where(t.orm.eq(t.schema.payout.id, second.id));
-    await t.db.transaction(async (tx) => {
-      await t.payouts.applyPayoutDecision(tx, {
-        payout: open!,
-        decision: "REJECTED",
-      });
-      await tx
-        .update(t.schema.payout)
-        .set({ status: "REJECTED" })
-        .where(t.orm.eq(t.schema.payout.id, second.id));
+    await moderation.rejectPayout({
+      id: second.id,
+      reason: "Name does not match the account",
+      actor: admin,
     });
     const balance = await t.balanceOf(host.id);
     expect(balance).toMatchObject({
