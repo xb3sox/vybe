@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { seeded } from "../constants";
+import { signInAsAdmin } from "../helpers/admin";
 import { appPath, open, prepareContext, signIn } from "../helpers/app";
 import {
   collectBlockingViolations,
@@ -118,9 +119,9 @@ for (const locale of LOCALES) {
       expect(problems).toEqual([]);
     });
 
-    test("admin: moderation pages", async ({ page }) => {
+    test("admin: moderation pages", async ({ page, baseURL }) => {
       const problems: string[] = [];
-      await signIn(page, locale, seeded.admin);
+      await signInAsAdmin(page, baseURL!, locale);
       for (const [name, path] of ADMIN_PAGES) {
         await open(page, appPath(locale, path));
         problems.push(

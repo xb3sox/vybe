@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { seeded } from "../constants";
+import { signInAsAdmin } from "../helpers/admin";
 import { open, prepareContext, signIn } from "../helpers/app";
 import { t } from "../helpers/i18n";
 import { generatePng } from "../helpers/image";
@@ -77,15 +78,14 @@ test("host creates a listing with a photo and submits it for review", async ({
 
 /**
  * Alpha journey C: an admin approves that listing and it shows in public search.
- * TODO(security-hardening): admins will need a second factor once that branch lands on `v2`;
- * until then the seeded admin signs in with the password alone.
+ * The admin signs in with a second factor (TOTP, enrolled through the account screen).
  */
 test("admin approves the listing and it appears in public search", async ({
   page,
   browser,
   baseURL,
 }) => {
-  await signIn(page, locale, seeded.admin);
+  await signInAsAdmin(page, baseURL!, locale);
   await open(page, "/en/admin/listings?status=PENDING");
 
   await page.getByRole("link", { name: title }).click();
