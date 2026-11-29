@@ -208,6 +208,7 @@
     },
     "color": {
       "label": "Color",
+      "majlis": "Majlis",
       "orange": "Orange",
       "rose": "Rose",
       "red": "Red",

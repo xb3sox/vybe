@@ -7,10 +7,12 @@ interface HeaderProps {
 export const Header = ({ origin }: HeaderProps) => {
   return (
     <Img
-      src={`${origin}/images/logo-text.png`}
-      alt="Turbostarter Logo"
-      className="mb-10"
-      height={45}
+      src={`${origin}/images/email-header.png`}
+      alt="Vybe | فايب"
+      className="mb-10 rounded-lg"
+      width={552}
+      height={129}
+      style={{ maxWidth: "100%", height: "auto" }}
     />
   );
 };

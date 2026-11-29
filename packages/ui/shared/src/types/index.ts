@@ -15,7 +15,7 @@ export const ThemeRadius = {
 export const THEME_RADIUS_VALUES = {
   [ThemeRadius.NONE]: "0",
   [ThemeRadius.SMALL]: "0.25rem",
-  [ThemeRadius.MEDIUM]: "0.65rem",
+  [ThemeRadius.MEDIUM]: "0.75rem",
   [ThemeRadius.LARGE]: "1rem",
   [ThemeRadius.FULL]: "2rem",
 } satisfies Record<ThemeRadius, string>;
@@ -27,6 +27,8 @@ export const ThemeFont = {
 } as const;
 
 export const ThemeColor = {
+  /** Vybe brand theme (default). The kit colours below are kept for the theme customizer only. */
+  MAJLIS: "majlis",
   ORANGE: "orange",
   ROSE: "rose",
   RED: "red",
@@ -82,6 +84,8 @@ export interface ThemeColorsVariables {
   "success-foreground": ColorVariable;
   destructive: ColorVariable;
   "destructive-foreground": ColorVariable;
+  warning: ColorVariable;
+  "warning-foreground": ColorVariable;
   border: ColorVariable;
   input: ColorVariable;
   ring: ColorVariable;
