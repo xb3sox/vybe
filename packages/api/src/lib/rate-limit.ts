@@ -53,12 +53,19 @@ const resultOf = (
  * ahead. One atomic upsert: parallel requests queue on the row lock, so the
  * limit holds under a burst.
  */
-export const consumeRateLimit = async (
+export const consumeRateLimit = (
   rule: RateLimitRule,
   subject: string,
   now = Date.now(),
+): Promise<RateLimitResult> =>
+  consumeRateLimitKey(rule, rateLimitKey(rule, subject), now);
+
+/** Same as `consumeRateLimit`, for a caller that owns its (already hashed) key. */
+export const consumeRateLimitKey = async (
+  rule: RateLimitRule,
+  key: string,
+  now = Date.now(),
 ): Promise<RateLimitResult> => {
-  const key = rateLimitKey(rule, subject);
   const isExpired = sql`"rate_limit"."last_request" <= ${now - rule.windowMs}`;
 
   const [row] = await db
