@@ -6,7 +6,13 @@ export default defineConfig({
   tabWidth: 2,
   useTabs: false,
   printWidth: 80,
-  ignorePatterns: ["**/.*", "**/*.hbs"],
+  ignorePatterns: [
+    "**/.*",
+    "**/*.hbs",
+    // reference documents and generated migrations, not source
+    "docs/**",
+    "packages/db/migrations/**",
+  ],
   sortImports: {
     internalPattern: ["#", "~/", "@/", "@workspace/"],
     customGroups: [

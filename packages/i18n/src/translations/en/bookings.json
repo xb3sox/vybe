@@ -1,6 +1,181 @@
 {
   "trips": {
     "title": "Trips",
-    "description": "Your upcoming and past bookings."
+    "description": "Your upcoming and past bookings.",
+    "tabs": {
+      "label": "Trips",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "cancelled": "Cancelled"
+    },
+    "empty": {
+      "upcoming": {
+        "title": "No trips booked yet",
+        "description": "When you book an experience, it shows up here with the time, place and your receipt."
+      },
+      "past": {
+        "title": "No past trips",
+        "description": "Experiences you have been to will be listed here."
+      },
+      "cancelled": {
+        "title": "Nothing cancelled",
+        "description": "Cancelled bookings and their refunds show up here."
+      },
+      "action": "Find an experience"
+    },
+    "card": {
+      "guests": "Guests: {{count}}",
+      "view": "View trip",
+      "awaitingPayment": "Waiting for payment"
+    }
+  },
+  "trip": {
+    "title": "Trip details",
+    "back": "All trips",
+    "when": "When",
+    "where": "Where",
+    "meetingPoint": "Meeting point",
+    "host": "Host",
+    "guests": "Guests",
+    "reference": "Booking reference",
+    "openListing": "View experience",
+    "cancelledOn": "Cancelled on {{date}}",
+    "expired": "This hold expired before payment. Your seats were released and nothing was charged.",
+    "pending": "Your seats are held until {{time}}. Finish paying to confirm the booking.",
+    "payNow": "Finish payment",
+    "amendPending": "Pay {{amount}} to finish changing your party to {{count}} guests.",
+    "amendPay": "Pay the difference",
+    "openMap": "Open in maps"
+  },
+  "receipt": {
+    "title": "Receipt",
+    "line": "{{price}} × {{count}} guests",
+    "subtotal": "Subtotal",
+    "serviceFee": "Service fee",
+    "vat": "Includes VAT (15%)",
+    "total": "Total",
+    "paidWith": "Paid with",
+    "reference": "Reference",
+    "providerRef": "Payment ID",
+    "history": "Payments and refunds",
+    "charge": "Payment",
+    "refund": "Refund",
+    "netPaid": "You paid in total",
+    "method": {
+      "mada": "mada",
+      "card": "Card",
+      "applepay": "Apple Pay",
+      "stcpay": "STC Pay",
+      "simulated": "Test payment",
+      "unknown": "Not paid yet"
+    }
+  },
+  "amend": {
+    "open": "Change guests",
+    "title": "Change the number of guests",
+    "description": "The price per person stays the same as when you booked.",
+    "guests": "Guests",
+    "decrease": "Remove a guest",
+    "increase": "Add a guest",
+    "newTotal": "New total",
+    "pay": "You pay {{amount}} more.",
+    "refund": "We refund {{amount}} to your payment method.",
+    "same": "Choose a different number of guests.",
+    "range": "Between {{min}} and {{max}} guests.",
+    "submit": "Confirm change",
+    "submitPay": "Continue to pay {{amount}}",
+    "close": "Close",
+    "success": "Your booking now has {{count}} guests.",
+    "successRefund": "Done. {{amount}} is on its way back to you."
+  },
+  "cancel": {
+    "open": "Cancel booking",
+    "title": "Cancel this booking?",
+    "full": "You get a full refund of {{amount}}.",
+    "half": "The session starts in less than 24 hours, so you get back {{amount}} (half the price, without the service fee).",
+    "none": "The session has started, so it can no longer be cancelled.",
+    "deadline": "Free cancellation until {{date}}.",
+    "reason": "Reason (optional)",
+    "reasonPlaceholder": "Tell the host why, if you like",
+    "submit": "Cancel booking",
+    "keep": "Keep booking",
+    "success": "Booking cancelled. {{amount}} is on its way back to you.",
+    "successNoRefund": "Booking cancelled.",
+    "successPending": "Booking cancelled. Your refund of {{amount}} is on its way; it can take a few minutes to show."
+  },
+  "checkout": {
+    "title": "Confirm and pay",
+    "description": "Check the details, then pay on the secure payment page.",
+    "back": "Back to the experience",
+    "when": "Date and time",
+    "guests": "Guests",
+    "decrease": "Remove a guest",
+    "increase": "Add a guest",
+    "seatsLeft": "Seats left: {{count}}",
+    "summary": "Price details",
+    "pay": "Pay {{amount}}",
+    "paying": "Opening the payment page…",
+    "secure": "You pay on Moyasar's secure page: mada, Apple Pay, STC Pay or card. Vybe never sees your card details.",
+    "hold": "We hold your seats for 15 minutes while you pay.",
+    "policy": "Free cancellation until {{date}}. After that, half the price (without the service fee) is refunded until the session starts.",
+    "invalid": {
+      "title": "This session can't be booked",
+      "description": "It may be full, cancelled, or already started. Pick another date on the experience page."
+    },
+    "browse": "Browse experiences",
+    "verify": "Verify your email to book. Check your inbox for the link."
+  },
+  "pay": {
+    "title": "Test payment",
+    "description": "No real money moves. This page stands in for Moyasar while no payment keys are set.",
+    "amount": "Amount",
+    "method": "Pay with",
+    "approve": "Pay {{amount}}",
+    "decline": "Decline payment",
+    "done": "This payment is already finished.",
+    "back": "Back to your trip"
+  },
+  "return": {
+    "title": "Payment status",
+    "checking": "Checking your payment with the provider…",
+    "confirmed": {
+      "title": "You're booked",
+      "description": "The details are in your trips. See you there."
+    },
+    "amended": {
+      "title": "Booking updated",
+      "description": "Your new party size is confirmed."
+    },
+    "failed": {
+      "title": "Payment didn't go through",
+      "description": "Nothing was charged and your seats were released. You can try again."
+    },
+    "pending": {
+      "title": "Still waiting for the payment",
+      "description": "If you paid, it can take a moment to reach us. Check again in a few seconds."
+    },
+    "viewTrip": "View trip",
+    "retry": "Try again",
+    "refresh": "Check again"
+  },
+  "error": {
+    "notFound": "We couldn't find this booking.",
+    "slotUnavailable": "This session can no longer be booked.",
+    "soldOut": "Not enough seats left for this many guests.",
+    "ownListing": "You can't book your own experience.",
+    "guestsOutOfRange": "This experience doesn't take that number of guests.",
+    "alreadyBooked": "You already have a booking for this session.",
+    "idempotencyConflict": "This request was already sent with different details. Refresh the page and try again.",
+    "notCancellable": "This booking can't be cancelled.",
+    "tooLate": "The session has started, so it can't be cancelled now.",
+    "notAmendable": "This booking can't be changed any more.",
+    "staleVersion": "This booking changed in the meantime. Refresh the page and try again.",
+    "amendPending": "Finish or wait for your pending change first.",
+    "forbidden": "You can't do that with this booking.",
+    "providerUnavailable": "The payment service isn't responding. Please try again in a minute.",
+    "refundFailed": "We couldn't process the refund right now. Nothing changed; please try again.",
+    "amountMismatch": "The payment didn't match the booking. Our team will check it.",
+    "notComplete": "This booking can't be completed.",
+    "belowMinimum": "The amount is below the minimum card payment (SAR 1). Add a guest or choose another experience."
   }
 }

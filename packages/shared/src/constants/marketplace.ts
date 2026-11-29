@@ -89,6 +89,40 @@ export const PaymentStatus = {
 } as const;
 export type PaymentStatus = Values<typeof PaymentStatus>;
 
+/** One provider payment attempt for a booking: the checkout, or a party-size increase. */
+export const BookingChargeKind = {
+  INITIAL: "INITIAL",
+  AMEND: "AMEND",
+} as const;
+export type BookingChargeKind = Values<typeof BookingChargeKind>;
+
+export const BookingChargeStatus = {
+  PENDING: "PENDING",
+  PAID: "PAID",
+  FAILED: "FAILED",
+  EXPIRED: "EXPIRED",
+  /** Provider says paid but amount/currency do not match: seats released, money held for a human. */
+  REVIEW: "REVIEW",
+} as const;
+export type BookingChargeStatus = Values<typeof BookingChargeStatus>;
+
+/** One refund request to the provider, recorded BEFORE it is sent (never sent twice blindly). */
+export const BookingRefundStatus = {
+  PENDING: "PENDING",
+  SUCCEEDED: "SUCCEEDED",
+} as const;
+export type BookingRefundStatus = Values<typeof BookingRefundStatus>;
+
+export const BookingRefundKind = {
+  /** Cancellation refund: counts toward booking.refundedHalalas. */
+  CANCEL: "CANCEL",
+  /** Smaller party. */
+  AMEND: "AMEND",
+  /** Paid after the hold was gone / session started / already refunded. */
+  LATE: "LATE",
+} as const;
+export type BookingRefundKind = Values<typeof BookingRefundKind>;
+
 export const MoneyMovementType = {
   CAPTURE: "CAPTURE",
   REFUND: "REFUND",
@@ -162,6 +196,14 @@ export const SERVICE_FEE_BPS = 1200;
 /** Host share of a completed booking total: 88%. */
 export const HOST_SHARE_BPS = 8800;
 export const BPS_DENOMINATOR = 10_000;
+/**
+ * Saudi VAT: 15%. Guest prices are VAT-inclusive (ZATCA consumer pricing), so
+ * VAT is a line *inside* the total: round(total * VAT_BPS / (BPS_DENOMINATOR + VAT_BPS)).
+ * The formula lives in `@workspace/payments/pricing`.
+ */
+export const VAT_BPS = 1500;
+/** Seats are held this long while the guest pays at the provider. */
+export const BOOKING_HOLD_MINUTES = 15;
 
 export const DEFAULT_TIMEZONE = "Asia/Riyadh";
 export const DEFAULT_COUNTRY = "SA";
