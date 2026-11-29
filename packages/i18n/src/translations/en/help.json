@@ -1,0 +1,182 @@
+{
+  "title": "Help centre",
+  "seoTitle": "Help centre: bookings, payments, refunds, hosting",
+  "description": "Answers about booking, payments, refunds, hosting, your account and safety on Vybe. Every answer matches how the product works today.",
+  "intro": "Straight answers about booking, paying, hosting and staying safe.",
+  "search": {
+    "label": "Search the help centre",
+    "placeholder": "Try “refund” or “payout”",
+    "count": "Answers shown: {{count}}",
+    "empty": "No answer matches that. Try another word, or write to us.",
+    "clear": "Clear search"
+  },
+  "nav": "Help topics",
+  "groups": {
+    "guests": {
+      "title": "Guests",
+      "items": {
+        "book": {
+          "q": "How do I book an experience?",
+          "a": "Open an experience, choose a date and the number of guests, then reserve. Check the total and pay. Your seats are held for {{hold}} minutes while you pay. The confirmed booking then appears in Trips."
+        },
+        "account": {
+          "q": "Do I need an account to book?",
+          "a": "Yes. You sign up with an email address and a password, and confirm the email before your first booking. Browsing and searching need no account."
+        },
+        "meetingPoint": {
+          "q": "Where do we meet?",
+          "a": "The listing shows the city and district. The exact meeting point appears on your trip page as soon as your booking is confirmed."
+        },
+        "contactHost": {
+          "q": "How do I contact the host?",
+          "a": "Use the message button on the experience page, even before you book, or open the conversation from your trip. You need a verified account to send messages."
+        },
+        "changeGuests": {
+          "q": "Can I change the number of guests?",
+          "a": "Yes, from your trip page, any time before the start and within the group limits of the experience. If you add guests you pay the difference. If you remove guests the difference is refunded in full."
+        },
+        "reschedule": {
+          "q": "Can I move my booking to another date?",
+          "a": "Not yet. Cancel the booking (the refund rules apply) and book the new date."
+        },
+        "review": {
+          "q": "How do reviews work?",
+          "a": "After a completed experience you have {{reviewDays}} days to give 1 to 5 stars and write a review. One review per booking; you can edit it for 24 hours. The host can reply once."
+        },
+        "audience": {
+          "q": "Are there family or women-only experiences?",
+          "a": "Hosts label who an experience is for, such as families, women only, men only or children, and you can filter by that in search. The host sets and runs this; Vybe does not check guests at the door."
+        }
+      }
+    },
+    "hosts": {
+      "title": "Hosts",
+      "items": {
+        "become": {
+          "q": "How do I become a host?",
+          "a": "Create an account, confirm your email, then open Become a host and add your display name, city, a short bio and a Saudi mobile number. Listing an experience is free."
+        },
+        "approval": {
+          "q": "How does listing approval work?",
+          "a": "Our team reviews every experience before it goes live. If it is not approved, you can fix it and submit again. Editing a live listing sends it back for review."
+        },
+        "fee": {
+          "q": "What does Vybe charge hosts?",
+          "a": "Vybe keeps {{hostFee}} of your price on each completed booking, so you receive {{hostShare}}. Guests separately pay a {{fee}} service fee on top of your price. There is no fee to list."
+        },
+        "payout": {
+          "q": "When and how do I get paid?",
+          "a": "When a booking is completed, your share moves to your available balance. Add your Saudi IBAN and request a payout of {{minPayout}} or more. Our team reviews the request and sends it by bank transfer. You can have one open request at a time."
+        },
+        "cancel": {
+          "q": "What if I have to cancel?",
+          "a": "You can cancel a single booking or a whole session before it starts. Every affected guest gets a full refund. Please cancel as early as you can."
+        },
+        "photos": {
+          "q": "What photos can I upload?",
+          "a": "Up to 8 photos per listing, as JPEG, PNG or WebP, 5 MB each at most. We re-encode every photo and remove hidden data such as location."
+        },
+        "price": {
+          "q": "How do I set my price?",
+          "a": "You set a price per person in SAR, VAT included. Paid experiences start at {{minPrice}} per person. Free experiences are allowed."
+        },
+        "taxes": {
+          "q": "Who handles taxes and permits?",
+          "a": "You do. Hosts are responsible for their own taxes, including VAT where it applies to them, and for any licence or permit their activity needs."
+        },
+        "pause": {
+          "q": "Can I pause a listing?",
+          "a": "Yes, when it has no upcoming bookings. You can resume it later from your dashboard."
+        }
+      }
+    },
+    "payments": {
+      "title": "Payments and refunds",
+      "items": {
+        "methods": {
+          "q": "Which payment methods can I use?",
+          "a": "mada, Apple Pay, STC Pay and bank cards, through Moyasar. You always pay in SAR."
+        },
+        "fee": {
+          "q": "What is the service fee?",
+          "a": "{{fee}} of the experience price, added at checkout and shown before you pay. It keeps Vybe running."
+        },
+        "vat": {
+          "q": "Is VAT included?",
+          "a": "Yes. Prices include {{vat}} VAT. The receipt shows the VAT amount as a line inside the total; nothing is added on top."
+        },
+        "refund": {
+          "q": "Can I cancel and get a refund?",
+          "a": "Yes. Cancel {{hours}} hours or more before the start for a full refund, service fee included. Inside {{hours}} hours you get half of the price back and the service fee is not refunded. After the start there is no refund. If the host cancels, you get a full refund."
+        },
+        "refundTime": {
+          "q": "How long does a refund take?",
+          "a": "We send the refund to your original payment method when you cancel. How long it takes to show in your account depends on your bank."
+        },
+        "failed": {
+          "q": "My payment failed. What now?",
+          "a": "A failed payment does not confirm a booking, and the held seats are released after {{hold}} minutes. Try again or use another method. If money left your account without a confirmed booking, write to us with the time of the payment."
+        },
+        "card": {
+          "q": "Does Vybe store my card?",
+          "a": "No. You enter payment details on Moyasar's page. Vybe never sees or stores your card number."
+        }
+      }
+    },
+    "account": {
+      "title": "Account",
+      "items": {
+        "verify": {
+          "q": "Why do I have to confirm my email?",
+          "a": "A confirmed email is required to sign in, book, message, review and host. It keeps fake accounts out."
+        },
+        "password": {
+          "q": "I forgot my password.",
+          "a": "Choose “Forgot password” on the sign-in page and we will email you a link to set a new one."
+        },
+        "twoFactor": {
+          "q": "Can I add two-step verification?",
+          "a": "Yes. Turn it on in Account, then Security, using an authenticator app. Keep your backup codes somewhere safe."
+        },
+        "language": {
+          "q": "How do I change the language?",
+          "a": "Use the language switch at the top or bottom of any page. Vybe is fully available in Arabic and English."
+        },
+        "delete": {
+          "q": "How do I delete my account or get my data?",
+          "a": "There is no delete button in the app yet. Write to us through the contact page from your account email and we will handle the request. Some booking and payment records must be kept where the law requires it."
+        }
+      }
+    },
+    "safety": {
+      "title": "Safety",
+      "items": {
+        "report": {
+          "q": "How do I report something?",
+          "a": "Use Report on the listing, profile, review, community post or message. Our team reviews each report and can remove content, warn the person or suspend the account. We tell you the outcome."
+        },
+        "block": {
+          "q": "Can I block someone?",
+          "a": "Yes. Once you block a person, neither of you can message the other. They are not told that you blocked them."
+        },
+        "hostCheck": {
+          "q": "Does Vybe verify hosts?",
+          "a": "Every host has a confirmed email and every listing is reviewed by our team. We do not verify national IDs or licences yet."
+        },
+        "insurance": {
+          "q": "Am I insured during an experience?",
+          "a": "No. Vybe does not provide insurance. Ask the host about safety measures before you book if the activity carries risk."
+        },
+        "emergency": {
+          "q": "What should I do in an emergency?",
+          "a": "Call your local emergency services first. When you are safe, report it to us so we can act on the account."
+        }
+      }
+    }
+  },
+  "more": {
+    "title": "Still need help?",
+    "body": "Write to us and we will reply by email, in Arabic or English.",
+    "cta": "Contact support"
+  }
+}

@@ -1,16 +1,13 @@
-import { getMetadata } from "~/lib/metadata";
-import { PlaceholderPage } from "~/modules/common/placeholder-page";
+import { pathsConfig } from "~/config/paths";
+import { getLocale } from "~/lib/i18n";
+import { getStaticMetadata } from "~/modules/pages/lib/metadata";
+import { TrustView } from "~/modules/pages/trust/trust-view";
 
-export const generateMetadata = getMetadata({
-  title: "pages:trust.title",
-  description: "pages:trust.description",
-});
+export const generateMetadata = getStaticMetadata(
+  "trust",
+  pathsConfig.marketing.trust,
+);
 
-export default function TrustPage() {
-  return (
-    <PlaceholderPage
-      title="pages:trust.title"
-      description="pages:trust.description"
-    />
-  );
+export default async function TrustPage() {
+  return <TrustView locale={await getLocale()} />;
 }

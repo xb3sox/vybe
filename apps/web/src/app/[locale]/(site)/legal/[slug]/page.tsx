@@ -6,25 +6,17 @@ import {
   getContentItems,
 } from "@workspace/cms";
 
-import { getTranslation } from "~/lib/i18n";
-import { getMetadata } from "~/lib/metadata";
-import {
-  Section,
-  SectionBadge,
-  SectionDescription,
-  SectionHeader,
-  SectionTitle,
-} from "~/modules/common/layout/section";
-import { Mdx } from "~/modules/common/mdx";
+import { pathsConfig } from "~/config/paths";
+import { getPageMetadata } from "~/modules/experiences/lib/seo";
+import { LegalView } from "~/modules/pages/legal/legal-view";
+
+import type { Metadata } from "next";
 
 interface PageParams {
-  params: Promise<{
-    slug: string;
-    locale: string;
-  }>;
+  params: Promise<{ slug: string; locale: string }>;
 }
 
-export default async function Page({ params }: PageParams) {
+const getItem = async ({ params }: PageParams) => {
   const { slug, locale } = await params;
   const item = getContentItemBySlug({
     collection: CollectionType.LEGAL,
@@ -32,46 +24,30 @@ export default async function Page({ params }: PageParams) {
     locale,
   });
 
-  if (!item) {
-    return notFound();
-  }
+  return { item, locale };
+};
 
-  const { t } = await getTranslation({ ns: "common", locale });
+export default async function LegalPage(props: PageParams) {
+  const { item, locale } = await getItem(props);
+  if (!item) return notFound();
 
-  return (
-    <Section>
-      <SectionHeader>
-        <SectionBadge>{t("legal.label")}</SectionBadge>
-        <SectionTitle as="h1">{item.title}</SectionTitle>
-        <SectionDescription>{item.description}</SectionDescription>
-      </SectionHeader>
-      <Mdx mdx={item.mdx} />
-    </Section>
-  );
+  return <LegalView item={item} locale={locale} />;
 }
 
 export function generateStaticParams() {
   return getContentItems({ collection: CollectionType.LEGAL }).items.map(
-    ({ slug }) => ({
-      slug,
-    }),
+    ({ slug }) => ({ slug }),
   );
 }
 
-export async function generateMetadata({ params }: PageParams) {
-  const { slug, locale } = await params;
-  const item = getContentItemBySlug({
-    collection: CollectionType.LEGAL,
-    slug,
+export async function generateMetadata(props: PageParams): Promise<Metadata> {
+  const { item, locale } = await getItem(props);
+  if (!item) return notFound();
+
+  return getPageMetadata({
     locale,
-  });
-
-  if (!item) {
-    return notFound();
-  }
-
-  return getMetadata({
+    path: pathsConfig.marketing.legal(item.slug),
     title: item.title,
     description: item.description,
-  })({ params });
+  });
 }

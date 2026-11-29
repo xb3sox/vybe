@@ -7,6 +7,7 @@
       "outputs": [".next/**", "!.next/cache/**", "next-env.d.ts"],
       "env": [
         "CONTACT_EMAIL",
+        "SUPPORT_EMAIL",
 
         "BETTER_AUTH_URL",
         "BETTER_AUTH_SECRET",
