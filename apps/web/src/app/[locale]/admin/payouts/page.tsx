@@ -1,16 +1,36 @@
+import { PayoutStatus } from "@workspace/shared/constants";
+
+import { getTranslation } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
-import { PlaceholderPage } from "~/modules/common/placeholder-page";
+import { AdminPage } from "~/modules/moderation/components/admin-page";
+import { getPayouts } from "~/modules/moderation/lib/api";
+import { oneOf, pageOf } from "~/modules/moderation/lib/params";
+import { PayoutList } from "~/modules/moderation/payouts/payout-list";
+
+import type { SearchParams } from "~/modules/moderation/lib/params";
 
 export const generateMetadata = getMetadata({
   title: "moderation:payouts.title",
   description: "moderation:payouts.description",
 });
 
-export default function AdminPayoutsPage() {
+export default async function AdminPayoutsPage(props: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const params = await props.searchParams;
+  const { t } = await getTranslation({ ns: "moderation" });
+  const status =
+    oneOf(params, "status", Object.values(PayoutStatus)) ??
+    PayoutStatus.PENDING;
+
+  const data = await getPayouts({ page: String(pageOf(params)), status });
+
   return (
-    <PlaceholderPage
-      title="moderation:payouts.title"
-      description="moderation:payouts.description"
-    />
+    <AdminPage
+      title={t("payouts.title")}
+      description={t("payouts.description")}
+    >
+      <PayoutList data={data} status={status} />
+    </AdminPage>
   );
 }

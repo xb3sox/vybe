@@ -1,18 +1,442 @@
 {
+  "nav": {
+    "audit": "Audit log"
+  },
+  "common": {
+    "all": "All",
+    "search": "Search",
+    "apply": "Apply filters",
+    "reset": "Clear filters",
+    "previous": "Previous",
+    "next": "Next",
+    "pageSummary": "Page {{page}} of {{pages}} · {{total}} results",
+    "actions": "Actions",
+    "reason": "Reason",
+    "reasonPlaceholder": "What is the reason for this decision?",
+    "reasonHint": "Saved in the audit log. The affected person may see it.",
+    "cancel": "Cancel",
+    "working": "Working…",
+    "yes": "Yes",
+    "no": "No",
+    "arabic": "Arabic",
+    "english": "English"
+  },
+  "error": {
+    "conflict": "Someone else already decided on this. Refresh the page to see the latest state.",
+    "reasonRequired": "Add a reason for this decision.",
+    "confirmAdmin": "Confirm that you want to give this person full admin access.",
+    "lastAdmin": "This is the last active admin. Make someone else an admin first.",
+    "cannotSuspendSelf": "You cannot suspend your own account.",
+    "cannotSuspendAdmin": "Admin accounts cannot be suspended from a report.",
+    "notRemovable": "This content cannot be removed. Choose another action.",
+    "noOwner": "There is no account to act on for this report.",
+    "balanceMismatch": "The host balance does not match this payout. Check it before deciding."
+  },
+  "labels": {
+    "role": {
+      "GUEST": "Guest",
+      "HOST": "Host",
+      "ADMIN": "Admin"
+    },
+    "accountType": {
+      "INDIVIDUAL": "Individual",
+      "BUSINESS": "Business"
+    },
+    "category": {
+      "DESERT": "Desert",
+      "HERITAGE": "Heritage",
+      "FOOD": "Food",
+      "ADVENTURE": "Adventure",
+      "NATURE": "Nature",
+      "SEA": "Sea",
+      "ARTS": "Arts",
+      "WORKSHOP": "Workshop",
+      "WELLNESS": "Wellness",
+      "SPORTS": "Sports",
+      "FAMILY": "Family"
+    },
+    "policy": {
+      "FLEXIBLE": "Flexible",
+      "MODERATE": "Moderate",
+      "STRICT": "Strict"
+    },
+    "audience": {
+      "EVERYONE": "Everyone",
+      "FAMILIES": "Families",
+      "WOMEN_ONLY": "Women only",
+      "MEN_ONLY": "Men only",
+      "KIDS": "Kids",
+      "COUPLES": "Couples",
+      "GROUPS": "Groups"
+    },
+    "target": {
+      "EXPERIENCE": "Listing",
+      "USER": "User",
+      "POST": "Community post",
+      "REVIEW": "Review",
+      "COMMUNITY": "Community"
+    },
+    "reportStatus": {
+      "OPEN": "Open",
+      "RESOLVED": "Resolved",
+      "DISMISSED": "Dismissed"
+    }
+  },
+  "overview": {
+    "title": "Overview",
+    "description": "What needs a decision, and how the marketplace is doing.",
+    "queues": "Needs a decision",
+    "queuesHint": "Open the queue to review each item.",
+    "pendingListings": "Listings waiting for review",
+    "openReports": "Open reports",
+    "pendingPayouts": "Payout requests",
+    "reviewNow": "Review now",
+    "payoutsTotal": "{{amount}} requested",
+    "last7": "Last 7 days",
+    "last30": "Last 30 days",
+    "newUsers": "New users",
+    "bookings": "Confirmed bookings",
+    "gmv": "Booking value (GMV)"
+  },
   "listings": {
     "title": "Listings review",
-    "description": "Approve, reject or pause listings."
+    "description": "Approve, reject or pause listings.",
+    "back": "All listings",
+    "statusFilter": "Filter by status",
+    "searchPlaceholder": "Title, city or host name",
+    "empty": {
+      "title": "No listings here",
+      "description": "Nothing matches this filter right now."
+    },
+    "columns": {
+      "listing": "Listing",
+      "host": "Host",
+      "city": "City",
+      "price": "Price",
+      "status": "Status",
+      "updated": "Updated"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "suspend": "Suspend",
+      "restore": "Restore",
+      "none": "No decision is available for this status."
+    },
+    "dialogs": {
+      "approve": {
+        "title": "Approve this listing?",
+        "description": "“{{title}}” will go live and the host will be notified."
+      },
+      "reject": {
+        "title": "Reject this listing?",
+        "description": "“{{title}}” will not go live. The host sees your reason and is notified."
+      },
+      "suspend": {
+        "title": "Suspend this listing?",
+        "description": "“{{title}}” disappears from search and cannot take new bookings. The host sees your reason."
+      },
+      "restore": {
+        "title": "Restore this listing?",
+        "description": "“{{title}}” goes live again and the host is notified.",
+        "descriptionRejected": "“{{title}}” goes back to the review queue and the host is notified."
+      }
+    },
+    "toast": {
+      "approved": "Listing approved. The host was notified.",
+      "rejected": "Listing rejected. The host was notified.",
+      "suspended": "Listing suspended. The host was notified.",
+      "restored": "Listing restored. The host was notified."
+    },
+    "detail": {
+      "pageTitle": "Listing",
+      "decision": "Decision",
+      "decisionHint": "Two admins cannot decide at the same time: if someone else acted first, you will be asked to refresh.",
+      "adminLock": "Locked by admin",
+      "version": "Version {{version}}",
+      "lastReason": "Last reason",
+      "overview": "Details",
+      "category": "Category",
+      "duration": "Duration",
+      "minutes": "{{count}} min",
+      "guests": "Guests (min – max)",
+      "policy": "Cancellation policy",
+      "location": "Location",
+      "timezone": "Time zone",
+      "audience": "Audience",
+      "languages": "Languages",
+      "tags": "Tags",
+      "photos": "Photos",
+      "photoCount": "{{count}} photos",
+      "featured": "Featured",
+      "rating": "Rating (reviews)",
+      "bookings": "Bookings",
+      "created": "Created",
+      "published": "Published",
+      "content": "Content in both languages",
+      "contentHint": "Check that Arabic and English say the same thing and that both are appropriate.",
+      "title": "Title",
+      "tagline": "Tagline",
+      "description": "Description",
+      "meetingPoint": "Meeting point",
+      "highlights": "Highlights",
+      "included": "What is included",
+      "toBring": "What to bring"
+    }
+  },
+  "users": {
+    "title": "Users",
+    "description": "Find people, change roles, suspend or restore accounts.",
+    "back": "All users",
+    "searchPlaceholder": "Name or email",
+    "empty": {
+      "title": "No users found",
+      "description": "Try a different name or clear the filters."
+    },
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "status": "Status",
+      "joined": "Joined"
+    },
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "deleted": "Deleted"
+    },
+    "actions": {
+      "changeRole": "Change role",
+      "suspend": "Suspend",
+      "restore": "Restore access",
+      "revokeSessions": "Sign out everywhere",
+      "deleted": "This account was deleted. No actions are available."
+    },
+    "dialogs": {
+      "role": {
+        "title": "Change role",
+        "description": "Choose the role for {{name}}.",
+        "label": "Role",
+        "current": "current",
+        "confirmAdmin": "I understand this gives full admin access: moderation, payouts and every user account."
+      },
+      "suspend": {
+        "title": "Suspend this account?",
+        "description": "{{name}} is signed out everywhere and cannot sign in until you restore access."
+      },
+      "restore": {
+        "title": "Restore access?",
+        "description": "{{name}} can sign in again."
+      },
+      "revoke": {
+        "title": "Sign out everywhere?",
+        "description": "Every active session of {{name}} ends. They can sign in again."
+      }
+    },
+    "toast": {
+      "roleChanged": "Role updated.",
+      "suspended": "Account suspended.",
+      "restored": "Access restored.",
+      "revoked": "All sessions ended."
+    },
+    "detail": {
+      "pageTitle": "User",
+      "account": "Account",
+      "verified": "Email verified",
+      "city": "City",
+      "accountType": "Account type",
+      "sessions": "Active sessions",
+      "suspendReason": "Suspension reason",
+      "hostRevoked": "Host access removed by admin",
+      "listings": "Listings",
+      "bookings": "Bookings as a guest",
+      "bookingCode": "Booking",
+      "total": "Total",
+      "startsAt": "Starts",
+      "reportsAgainst": "Reports about this user",
+      "reportsFiled": "Reports filed by this user",
+      "none": "Nothing to show."
+    }
   },
   "reports": {
     "title": "Reports",
-    "description": "Review reports from the community."
-  },
-  "payouts": {
-    "title": "Payouts",
-    "description": "Approve and track host payouts."
+    "description": "Review reports from the community.",
+    "back": "All reports",
+    "statusFilter": "Filter by status",
+    "typeFilter": "Filter by type",
+    "targetGone": "The reported content is no longer available.",
+    "empty": {
+      "title": "No reports here",
+      "description": "Nothing matches this filter right now."
+    },
+    "columns": {
+      "reason": "Reason",
+      "type": "Type",
+      "target": "Reported",
+      "reporter": "Reported by",
+      "status": "Status",
+      "date": "Date"
+    },
+    "actions": {
+      "resolve": "Resolve report",
+      "DISMISS": "Dismiss report",
+      "REMOVE_CONTENT": "Remove content",
+      "WARN": "Warn the owner",
+      "SUSPEND_USER": "Suspend the owner"
+    },
+    "actionHints": {
+      "DISMISS": "Nothing wrong was found. No one is notified.",
+      "REMOVE_CONTENT": "Hides the post or review, or suspends the listing. The owner is notified.",
+      "WARN": "Sends the owner a warning with your reason.",
+      "SUSPEND_USER": "Suspends the owner's account and signs them out."
+    },
+    "dialogs": {
+      "title": "Resolve this report",
+      "description": "Choose what happens. Your reason is saved in the audit log.",
+      "choose": "Action"
+    },
+    "toast": {
+      "resolved": "Report closed."
+    },
+    "detail": {
+      "pageTitle": "Report",
+      "report": "Report",
+      "details": "Extra details",
+      "reportsOnTarget": "{{count}} reports on this item",
+      "context": "What was reported",
+      "contextHint": "The content as it is now.",
+      "subject": "Subject",
+      "owner": "Owner",
+      "visibility": "Visibility",
+      "hidden": "Hidden",
+      "visible": "Visible",
+      "decision": "Decision",
+      "resolvedBy": "Closed by",
+      "resolvedAt": "Closed on",
+      "resolution": "Reason given"
+    }
   },
   "content": {
     "title": "Content",
-    "description": "Moderate communities, posts and reviews."
+    "description": "Moderate communities, posts and reviews.",
+    "kindFilter": "Content type",
+    "visibilityFilter": "Visibility",
+    "kinds": {
+      "post": "Community posts",
+      "review": "Reviews"
+    },
+    "visible": "Visible",
+    "hidden": "Hidden",
+    "rating": "{{rating}} of 5",
+    "empty": {
+      "title": "Nothing to moderate",
+      "description": "No content matches this filter."
+    },
+    "columns": {
+      "content": "Content",
+      "author": "Author",
+      "community": "Community",
+      "listing": "Listing",
+      "reports": "Open reports",
+      "status": "Status",
+      "date": "Date"
+    },
+    "actions": {
+      "hide": "Hide",
+      "restore": "Restore"
+    },
+    "dialogs": {
+      "hide": {
+        "title": "Hide this content?",
+        "description": {
+          "post": "The post disappears for everyone. The author is notified.",
+          "review": "The review disappears and the listing rating is recalculated. The author is notified."
+        }
+      },
+      "restore": {
+        "title": "Restore this content?",
+        "description": {
+          "post": "The post is visible again. The author is notified.",
+          "review": "The review is visible again and the listing rating is recalculated. The author is notified."
+        }
+      }
+    },
+    "toast": {
+      "hidden": "Content hidden.",
+      "restored": "Content restored."
+    }
+  },
+  "payouts": {
+    "title": "Payouts",
+    "description": "Approve and track host payouts.",
+    "statusFilter": "Filter by status",
+    "empty": {
+      "title": "No payouts here",
+      "description": "Payout requests from hosts show up here."
+    },
+    "columns": {
+      "host": "Host",
+      "amount": "Amount",
+      "destination": "Destination",
+      "balance": "Host balance",
+      "status": "Status",
+      "requested": "Requested",
+      "reference": "Transfer reference"
+    },
+    "available": "Available {{amount}}",
+    "reserved": "Reserved {{amount}}",
+    "actions": {
+      "approve": "Approve and mark paid",
+      "reject": "Reject"
+    },
+    "dialogs": {
+      "approve": {
+        "title": "Approve this payout?",
+        "description": "You are confirming that {{amount}} was sent to {{host}}. This cannot be undone."
+      },
+      "reject": {
+        "title": "Reject this payout?",
+        "description": "{{amount}} goes back to the available balance of {{host}}, and they see your reason."
+      },
+      "reference": "Transfer reference",
+      "referenceHint": "The bank transfer number you sent the money under.",
+      "note": "Note (optional)"
+    },
+    "toast": {
+      "approved": "Payout approved and marked paid.",
+      "rejected": "Payout rejected. The amount is back in the host balance."
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "description": "Every admin decision, who made it and when. Read only.",
+    "empty": {
+      "title": "No entries",
+      "description": "No admin actions match these filters."
+    },
+    "filters": {
+      "actor": "Admin",
+      "actorPlaceholder": "Name or id",
+      "action": "Action starts with",
+      "targetType": "Target type",
+      "targetId": "Target id",
+      "from": "From date",
+      "to": "To date"
+    },
+    "targets": {
+      "experience": "Listing",
+      "user": "User",
+      "report": "Report",
+      "payout": "Payout",
+      "post": "Community post",
+      "review": "Review"
+    },
+    "columns": {
+      "time": "Time",
+      "actor": "Admin",
+      "action": "Action",
+      "target": "Target",
+      "details": "Details"
+    }
   }
 }

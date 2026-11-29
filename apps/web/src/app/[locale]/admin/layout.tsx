@@ -22,6 +22,7 @@ export default async function AdminLayout({
 }) {
   const { user } = await requireRole([UserRole.ADMIN]);
   const { t } = await getTranslation({ ns: "shell" });
+  const { t: tm } = await getTranslation({ ns: "moderation" });
 
   /* "home" / "users" / "admin" resolve from the `common` namespace in the sidebar. */
   const menu: Menu = [
@@ -62,6 +63,12 @@ export default async function AdminLayout({
           href: pathsConfig.admin.content,
           exact: false,
           icon: <Icons.MessageCircle />,
+        },
+        {
+          title: tm("nav.audit"),
+          href: pathsConfig.admin.audit,
+          exact: false,
+          icon: <Icons.ChartNoAxesGantt />,
         },
       ],
     },
