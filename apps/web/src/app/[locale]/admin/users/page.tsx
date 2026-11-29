@@ -1,57 +1,39 @@
-import {
-  createSearchParamsCache,
-  parseAsInteger,
-  parseAsString,
-  parseAsArrayOf,
-  parseAsBoolean,
-  parseAsStringEnum,
-} from "nuqs/server";
+import { UserRole } from "@workspace/shared/constants";
 
-import { getUsersResponseSchema } from "@workspace/api/schema";
-import { handle } from "@workspace/api/utils";
-import { UserRole } from "@workspace/auth";
-import { pickBy } from "@workspace/shared/utils";
-
-import { api } from "~/lib/api/server";
+import { getTranslation } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
-import { UsersDataTable } from "~/modules/admin/users/data-table/users-data-table";
-import { getSortingStateParser } from "~/modules/common/hooks/use-data-table/common";
+import { AdminPage } from "~/modules/moderation/components/admin-page";
+import { getUsers } from "~/modules/moderation/lib/api";
+import { oneOf, pageOf, str } from "~/modules/moderation/lib/params";
+import { UserList } from "~/modules/moderation/users/user-list";
 
-const searchParamsCache = createSearchParamsCache({
-  page: parseAsInteger.withDefault(1),
-  perPage: parseAsInteger.withDefault(10),
-  sort: getSortingStateParser().withDefault([{ id: "name", desc: false }]),
-  q: parseAsString,
-  role: parseAsArrayOf(parseAsStringEnum<UserRole>(Object.values(UserRole))),
-  twoFactorEnabled: parseAsArrayOf(parseAsBoolean),
-  banned: parseAsArrayOf(parseAsBoolean),
-  createdAt: parseAsArrayOf(parseAsInteger),
-});
+import type { SearchParams } from "~/modules/moderation/lib/params";
 
 export const generateMetadata = getMetadata({
-  title: "admin:users.header.title",
-  description: "admin:users.header.description",
+  title: "moderation:users.title",
+  description: "moderation:users.description",
 });
 
-export default async function UsersPage(props: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+export default async function AdminUsersPage(props: {
+  searchParams: Promise<SearchParams>;
 }) {
-  const searchParams = await props.searchParams;
-  const { page, perPage, sort, ...rest } =
-    searchParamsCache.parse(searchParams);
+  const params = await props.searchParams;
+  const { t } = await getTranslation({ ns: "moderation" });
 
-  const filters = pickBy(rest, Boolean);
+  const q = str(params, "q");
+  const role = oneOf(params, "role", Object.values(UserRole));
+  const suspended = oneOf(params, "suspended", ["true", "false"] as const);
 
-  const promise = handle(api.admin.users.$get, {
-    schema: getUsersResponseSchema,
-  })({
-    query: {
-      ...filters,
-      page: page.toString(),
-      perPage: perPage.toString(),
-      sort: JSON.stringify(sort),
-    },
+  const data = await getUsers({
+    page: String(pageOf(params)),
+    ...(q ? { q } : {}),
+    ...(role ? { role } : {}),
+    ...(suspended ? { suspended } : {}),
   });
 
-  return <UsersDataTable promise={promise} perPage={perPage} />;
+  return (
+    <AdminPage title={t("users.title")} description={t("users.description")}>
+      <UserList data={data} q={q} role={role} suspended={suspended} />
+    </AdminPage>
+  );
 }
