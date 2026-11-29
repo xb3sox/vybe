@@ -56,12 +56,14 @@ export const UserMenu = ({ user }: { user: User }) => {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("nav.userMenu")}
-        className="focus-visible:ring-ring rounded-full outline-none focus-visible:ring-2"
+        className="focus-visible:ring-ring cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         <Avatar className="size-9">
           <AvatarImage src={user.image ?? undefined} alt={user.name} />
-          <AvatarFallback>
-            <Icons.UserRound className="size-5" />
+          <AvatarFallback className="bg-accent text-accent-foreground font-heading font-medium">
+            {Array.from(user.name.trim())[0]?.toUpperCase() ?? (
+              <Icons.UserRound className="size-5" />
+            )}
           </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>

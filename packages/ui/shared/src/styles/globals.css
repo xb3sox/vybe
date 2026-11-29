@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark, .dark *));
 
 :root {
-  --radius: 0.65rem;
+  --radius: 0.75rem;
 }
 
 @theme inline {
@@ -27,6 +27,8 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

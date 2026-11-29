@@ -89,6 +89,13 @@ import {
   Circle,
   Minus,
   PanelLeft,
+  MapPin,
+  Clock,
+  Inbox,
+  CalendarDays,
+  Wallet,
+  ImageIcon,
+  StarHalf,
 } from "lucide-react";
 
 import { Icons as GlobalIcons } from "@workspace/ui/assets";
@@ -185,6 +192,13 @@ export const Icons = {
   TrendingUp,
   MoreHorizontal,
   Circle,
+  MapPin,
+  Clock,
+  Inbox,
+  CalendarDays,
+  Wallet,
+  ImageIcon,
+  StarHalf,
 };
 
 export type Icon = (typeof Icons)[keyof typeof Icons];

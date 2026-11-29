@@ -1,41 +1,35 @@
-import {
-  Geist_Mono,
-  Geist,
-  IBM_Plex_Sans_Arabic,
-  Source_Serif_4,
-} from "next/font/google";
+import { Geist_Mono, IBM_Plex_Sans_Arabic, Readex_Pro } from "next/font/google";
 
 import { isLocaleSupported, LocaleDirection } from "@workspace/i18n";
 import { cn, ThemeFont, THEME_RADIUS_VALUES } from "@workspace/ui";
 
 import { appConfig } from "~/config/app";
 
-/* Latin UI face. The Arabic face is listed first in `--font-sans` (see globals.css). */
-const latin = Geist({
-  subsets: ["latin"],
+/*
+ * Vybe type (direction A "Majlis"), see DESIGN.md:
+ * - Readex Pro: headings and the wordmark. One variable family drawn for Arabic and Latin together.
+ * - IBM Plex Sans Arabic: body and UI text. It carries its own Latin (IBM Plex Sans), so both
+ *   scripts share one voice and one download per weight.
+ */
+const heading = Readex_Pro({
+  subsets: ["arabic", "latin"],
   display: "swap",
-  variable: "--font-latin",
+  variable: "--font-display",
 });
 
-const arabic = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic"],
+const body = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
   display: "swap",
-  variable: "--font-arabic",
-  weight: ["400", "500", "600", "700"],
-});
-
-const serif = Source_Serif_4({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-serif",
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-body",
+  weight: ["400", "500", "600"],
 });
 
 const mono = Geist_Mono({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-mono",
-  weight: ["300", "400", "500"],
+  weight: ["400", "500"],
+  preload: false,
 });
 
 interface BaseLayoutProps {
@@ -48,12 +42,7 @@ export const BaseLayout = ({ children, locale }: BaseLayoutProps) => {
     <html
       lang={locale}
       dir={isLocaleSupported(locale) ? LocaleDirection[locale] : "ltr"}
-      className={cn(
-        latin.variable,
-        arabic.variable,
-        serif.variable,
-        mono.variable,
-      )}
+      className={cn(heading.variable, body.variable, mono.variable)}
       data-scroll-behavior="smooth"
       data-theme={appConfig.theme.color}
       suppressHydrationWarning

@@ -1,6 +1,7 @@
 import { blue } from "./colors/blue";
 import { gray } from "./colors/gray";
 import { green } from "./colors/green";
+import { majlis } from "./colors/majlis";
 import { orange } from "./colors/orange";
 import { red } from "./colors/red";
 import { rose } from "./colors/rose";
@@ -11,6 +12,8 @@ import { yellow } from "./colors/yellow";
 import type { ThemeColor, ThemeColors } from "../../types";
 
 export const themes: Record<ThemeColor, ThemeColors> = {
+  /* First entry is the default theme written to `:root`. */
+  majlis,
   orange,
   blue,
   gray,
