@@ -2,6 +2,7 @@ import { UserRole } from "@workspace/auth";
 import { Icons } from "@workspace/ui-web/icons";
 import { SidebarInset, SidebarProvider } from "@workspace/ui-web/sidebar";
 
+import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { requireRole } from "~/lib/auth/guards";
 import { getTranslation } from "~/lib/i18n";
@@ -78,7 +79,7 @@ export default async function AdminLayout({
           >
             <Icons.Logo className="text-primary h-8 transition-[width,height]" />
             <span className="text-lg font-semibold group-data-[collapsible=icon]:hidden">
-              Vybe
+              {appConfig.name}
             </span>
           </TurboLink>
         }

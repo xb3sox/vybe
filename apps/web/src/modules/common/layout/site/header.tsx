@@ -3,6 +3,7 @@ import { cn } from "@workspace/ui";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { getSession } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
@@ -35,7 +36,7 @@ export const SiteHeader = async () => {
         >
           <Icons.Logo className="text-primary h-8" />
           <span className="text-lg font-semibold" lang="en">
-            Vybe
+            {appConfig.name}
           </span>
         </TurboLink>
 

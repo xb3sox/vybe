@@ -12,19 +12,12 @@ const Login = async ({
 }: {
   searchParams: Promise<{
     redirectTo?: string;
-    invitationId?: string;
     email?: string;
   }>;
 }) => {
-  const { redirectTo, invitationId, email } = await searchParams;
+  const { redirectTo, email } = await searchParams;
 
-  return (
-    <LoginFlow
-      redirectTo={toInternalPath(redirectTo)}
-      invitationId={invitationId}
-      email={email}
-    />
-  );
+  return <LoginFlow redirectTo={toInternalPath(redirectTo)} email={email} />;
 };
 
 export default Login;

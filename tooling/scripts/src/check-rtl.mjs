@@ -24,6 +24,10 @@ const PHYSICAL =
 const ALLOWED = /(?:^|:)!?-?(?:left|right)-1\/2$/;
 const SKIP_MARKER = "rtl-ok";
 
+/**
+ * @param {string} dir
+ * @returns {string[]}
+ */
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -31,6 +35,7 @@ const walk = (dir) =>
     return EXTENSIONS.some((ext) => path.endsWith(ext)) ? [path] : [];
   });
 
+/** @type {string[]} */
 const violations = [];
 
 for (const file of walk(TARGET)) {

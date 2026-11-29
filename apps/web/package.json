@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "next build",
+    "build": "dotenv -c -e ../../.env -- next build",
     "clean": "git clean -xdf .cache .next .turbo node_modules",
-    "dev": "node scripts/next.mjs dev",
+    "dev": "dotenv -c -e ../../.env -- node scripts/next.mjs dev",
     "test:e2e": "playwright test",
-    "start": "node scripts/next.mjs start",
+    "start": "dotenv -c -e ../../.env -- node scripts/next.mjs start",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

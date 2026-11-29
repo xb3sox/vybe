@@ -201,6 +201,7 @@ Each parallel agent works in its own worktree with its own `.env.local` files:
   `pnpm db:create && pnpm db:migrate && pnpm db:seed`.
 - **Integration tests**: `createTestDatabase("<suffix>")` from `@workspace/db/testing` gives each test file its own empty, migrated database (`<your db>_test_<suffix>`). Example: `packages/api/src/test/foundation.integration.test.ts`.
 - The machine is short on RAM: run **one** heavy command at a time (install, build, typecheck, lint, dev server) and stop dev servers when done. Do not touch Docker containers you did not start.
+  If a command dies with "out of memory", wait and retry — it is the machine, not your change. `NEXT_BUILD_CPUS=2` (root `.env.local`) caps build workers; `next dev` is the hungriest, so prefer `pnpm --filter web build && pnpm --filter web start` to check pages.
 
 ### UI rules
 

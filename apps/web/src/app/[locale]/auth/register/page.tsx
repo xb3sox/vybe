@@ -19,11 +19,10 @@ const Register = async ({
 }: {
   searchParams: Promise<{
     redirectTo?: string;
-    invitationId?: string;
     email?: string;
   }>;
 }) => {
-  const { redirectTo, invitationId, email } = await searchParams;
+  const { redirectTo, email } = await searchParams;
   const { t } = await getTranslation({ ns: "auth" });
 
   return (

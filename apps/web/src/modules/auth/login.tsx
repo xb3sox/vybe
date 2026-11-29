@@ -30,15 +30,10 @@ type LoginStep = (typeof LoginStep)[keyof typeof LoginStep];
 
 interface LoginFlowProps {
   readonly redirectTo?: string;
-  readonly invitationId?: string;
   readonly email?: string;
 }
 
-export const LoginFlow = ({
-  redirectTo,
-  invitationId,
-  email,
-}: LoginFlowProps) => {
+export const LoginFlow = ({ redirectTo, email }: LoginFlowProps) => {
   const [step, setStep] = useState<LoginStep>(LoginStep.FORM);
 
   switch (step) {
@@ -46,7 +41,6 @@ export const LoginFlow = ({
       return (
         <Login
           redirectTo={redirectTo}
-          invitationId={invitationId}
           email={email}
           onTwoFactorRedirect={() => setStep(LoginStep.TWO_FACTOR)}
         />
@@ -60,56 +54,54 @@ interface LoginProps extends LoginFlowProps {
   readonly onTwoFactorRedirect?: () => void;
 }
 
-const Login = memo<LoginProps>(
-  ({ redirectTo, invitationId, email, onTwoFactorRedirect }) => {
-    const { t } = useTranslation("auth");
-    const options = Object.entries(authConfig.providers)
-      .filter(
-        ([provider, enabled]) =>
-          enabled && LOGIN_OPTIONS.includes(provider as LoginOption),
-      )
-      .map(([provider]) => provider as LoginOption);
+const Login = memo<LoginProps>(({ redirectTo, email, onTwoFactorRedirect }) => {
+  const { t } = useTranslation("auth");
+  const options = Object.entries(authConfig.providers)
+    .filter(
+      ([provider, enabled]) =>
+        enabled && LOGIN_OPTIONS.includes(provider as LoginOption),
+    )
+    .map(([provider]) => provider as LoginOption);
 
-    return (
-      <>
-        <AuthHeader
-          title={t("login.header.title")}
-          description={t("login.header.description")}
+  return (
+    <>
+      <AuthHeader
+        title={t("login.header.title")}
+        description={t("login.header.description")}
+      />
+
+      <div className="flex flex-col gap-2">
+        <SocialProviders
+          providers={authConfig.providers.oAuth}
+          redirectTo={redirectTo}
+          context="signin"
+        />
+        {authConfig.providers.passkey && (
+          <PasskeyLogin redirectTo={redirectTo} />
+        )}
+      </div>
+
+      {(authConfig.providers.oAuth.length > 0 ||
+        authConfig.providers.passkey) &&
+        options.length > 0 && <FieldSeparator>{t("divider")}</FieldSeparator>}
+
+      <div className="flex flex-col gap-2">
+        <LoginForm
+          options={options}
+          redirectTo={redirectTo}
+          email={email}
+          onTwoFactorRedirect={onTwoFactorRedirect}
         />
 
-        <div className="flex flex-col gap-2">
-          <SocialProviders
-            providers={authConfig.providers.oAuth}
-            redirectTo={redirectTo}
-            context="signin"
-          />
-          {authConfig.providers.passkey && (
-            <PasskeyLogin redirectTo={redirectTo} />
-          )}
-        </div>
+        {authConfig.providers.anonymous && (
+          <AnonymousLogin redirectTo={toInternalPath(redirectTo)} />
+        )}
+      </div>
 
-        {(authConfig.providers.oAuth.length > 0 ||
-          authConfig.providers.passkey) &&
-          options.length > 0 && <FieldSeparator>{t("divider")}</FieldSeparator>}
-
-        <div className="flex flex-col gap-2">
-          <LoginForm
-            options={options}
-            redirectTo={redirectTo}
-            email={email}
-            onTwoFactorRedirect={onTwoFactorRedirect}
-          />
-
-          {authConfig.providers.anonymous && (
-            <AnonymousLogin redirectTo={toInternalPath(redirectTo)} />
-          )}
-        </div>
-
-        <RegisterCta />
-      </>
-    );
-  },
-);
+      <RegisterCta />
+    </>
+  );
+});
 
 const TwoFactor = memo<LoginFlowProps>(({ redirectTo }) => {
   const [factor, setFactor] = useState<SecondFactor>(SecondFactor.TOTP);

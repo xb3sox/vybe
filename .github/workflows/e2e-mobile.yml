@@ -1,10 +1,7 @@
 name: CI / E2E / Mobile
 
+# apps/mobile is parked for Vybe v2: run this workflow manually only.
 on:
-  pull_request:
-    branches: ["*"]
-    types: [opened, synchronize, labeled]
-  merge_group:
   workflow_dispatch:
 
 concurrency:

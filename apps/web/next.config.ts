@@ -22,6 +22,13 @@ const INTERNAL_PACKAGES = [
   "@workspace/ui-web",
 ];
 
+/**
+ * Build workers are memory hungry. On a RAM-tight machine set
+ * NEXT_BUILD_CPUS=2 (see .env.example); unset = Next.js default.
+ */
+// eslint-disable-next-line no-restricted-properties, turbo/no-undeclared-env-vars
+const buildCpus = Number(process.env.NEXT_BUILD_CPUS) || undefined;
+
 const config: NextConfig = {
   reactStrictMode: true,
   /** Auto-memoize components via React Compiler (Rust path in Turbopack) */
@@ -36,11 +43,7 @@ const config: NextConfig = {
   },
 
   images: {
-    remotePatterns: [
-      {
-        hostname: "images.unsplash.com",
-      },
-    ],
+    remotePatterns: [],
   },
 
   /** Enables hot reloading for local packages without a build step */
@@ -57,6 +60,7 @@ const config: NextConfig = {
     turbopackRustReactCompiler: true,
     /** Required when `[locale]` is the root layout (Next.js 16.3 pattern) */
     globalNotFound: true,
+    ...(buildCpus ? { cpus: buildCpus } : {}),
   },
 
   /**

@@ -2,6 +2,7 @@ import Image from "next/image";
 
 import { Icons } from "@workspace/ui-web/icons";
 
+import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
 import { TurboLink } from "~/modules/common/turbo-link";
@@ -23,7 +24,9 @@ export default async function AuthLayout({
             aria-label={t("home")}
           >
             <Icons.Logo className="text-primary h-8" />
-            <span className="text-foreground text-lg font-semibold">Vybe</span>
+            <span className="text-foreground text-lg font-semibold">
+              {appConfig.name}
+            </span>
           </TurboLink>
         </header>
         <div className="mt-16 mb-auto flex w-full max-w-md flex-col gap-6 pb-16">

@@ -29,6 +29,9 @@
     "test": {
       "outputs": ["coverage.json"]
     },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
     "test:e2e": {
       "cache": false
     },
@@ -55,6 +58,7 @@
   "globalPassThroughEnv": [
     "NODE_ENV",
     "PORT",
+    "GOMEMLIMIT",
     "SKIP_ENV_VALIDATION",
     "npm_lifecycle_event"
   ]

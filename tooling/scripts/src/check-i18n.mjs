@@ -14,6 +14,11 @@ const DIR = join(ROOT, "packages/i18n/src/translations");
 /** billing + organization have no Arabic file (ar re-exports en); marketing ar is a subset. */
 const PARTIAL = new Set(["billing", "organization", "marketing"]);
 
+/**
+ * @param {unknown} value
+ * @param {string} [prefix]
+ * @returns {string[]}
+ */
 const flatten = (value, prefix = "") =>
   value !== null && typeof value === "object"
     ? Object.entries(value).flatMap(([key, child]) =>
@@ -21,6 +26,11 @@ const flatten = (value, prefix = "") =>
       )
     : [prefix];
 
+/**
+ * @param {string} locale
+ * @param {string} file
+ * @returns {Set<string> | null}
+ */
 const read = (locale, file) => {
   const path = join(DIR, locale, file);
   return existsSync(path)
@@ -28,6 +38,7 @@ const read = (locale, file) => {
     : null;
 };
 
+/** @type {string[]} */
 const problems = [];
 const files = readdirSync(join(DIR, "en")).filter((f) => f.endsWith(".json"));
 

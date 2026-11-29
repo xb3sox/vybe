@@ -44,6 +44,10 @@ overrides:
   esbuild: 0.28.1
   node-forge: 1.4.3
   sharp: 0.35.5
+  # Security: critical advisories in transitive copies (pnpm audit --prod)
+  next: 16.4.6
+  proxy-addr: ">=2.0.8"
+  shell-quote: ">=1.11.0"
 
 allowBuilds:
   "@sentry/cli": true

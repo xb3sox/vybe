@@ -25,6 +25,25 @@ jobs:
     name: 📝 Checks
     runs-on: ubuntu-latest
 
+    # Integration tests create their own empty database next to this one.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: turbostarter
+          POSTGRES_PASSWORD: turbostarter
+          POSTGRES_DB: vybe
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U turbostarter -d vybe"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://turbostarter:turbostarter@localhost:5432/vybe
+
     steps:
       - name: ✅ Checkout code
         uses: actions/checkout@v7
@@ -35,8 +54,14 @@ jobs:
       - name: 🖌️ Format
         run: node --run format
 
+      - name: 🔎 Typecheck
+        run: node --run typecheck
+
       - name: 🛻 Lint
         run: node --run lint -- --format=github
 
       - name: 🧪 Test
         run: node --run test
+
+      - name: 🛡️ Audit (production dependencies, fails on critical)
+        run: node --run audit:prod
