@@ -29,7 +29,7 @@ Guide for AI agents working on the Turbostarter monorepo.
 
 **DON'T:**
 
-- Commit, push, or modify git state unless explicitly asked
+- Commit, push, or modify git state unless explicitly asked (Vybe: see the autonomy rule below)
 - Run destructive commands (`reset --hard`, force-push) without permission
 - Invent ad-hoc scripts; use repo commands from the table below
 - Reformat unrelated code or make drive-by changes
@@ -40,41 +40,39 @@ Guide for AI agents working on the Turbostarter monorepo.
 
 ## Where to look first
 
-| Task              | Start here                                                           |
-| ----------------- | -------------------------------------------------------------------- |
-| Auth logic        | `packages/auth/` → then app-specific usage                           |
-| API endpoints     | `packages/api/src/modules/`                                          |
-| Database schema   | `packages/db/src/schema/`                                            |
-| UI components     | `packages/ui/web/` or `packages/ui/mobile/`                          |
-| Billing           | `packages/billing/{shared,web,mobile}/`                              |
-| Feature flags     | `packages/flags/` → `flags-web` / `flags-mobile` / `flags-extension` |
-| Translations      | `packages/i18n/src/translations/`                                    |
-| Email templates   | `packages/email/src/templates/`                                      |
-| Web pages         | `apps/web/src/app/[locale]/`                                         |
-| Mobile screens    | `apps/mobile/src/app/`                                               |
-| Extension entries | `apps/extension/src/app/`                                            |
+| Task            | Start here                                       |
+| --------------- | ------------------------------------------------ |
+| Auth logic      | `packages/auth/` → then app-specific usage       |
+| API endpoints   | `packages/api/src/modules/`                      |
+| Database schema | `packages/db/src/schema/`                        |
+| UI components   | `packages/ui/web/` or `packages/ui/mobile/`      |
+| Billing         | `packages/billing/{shared,web,mobile}/`          |
+| Feature flags   | `packages/flags/` → `flags-web` / `flags-mobile` |
+| Translations    | `packages/i18n/src/translations/`                |
+| Email templates | `packages/email/src/templates/`                  |
+| Web pages       | `apps/web/src/app/[locale]/`                     |
+| Mobile screens  | `apps/mobile/src/app/`                           |
 
 ## Project structure
 
 ```
 apps/
-  web/         Next.js App Router (src/app/[locale]/{(marketing),auth,dashboard,admin})
-  mobile/      Expo Router (src/app/{(setup),dashboard}, src/modules/)
-  extension/   WXT + React (src/app/{background,content,popup,options,sidepanel,...})
+  web/         Next.js App Router (src/app/[locale]/{(site),auth,admin})
+  mobile/      Expo Router — PARKED: kept in the tree, excluded from dev/build/lint/test
 
 packages/
   api/         @workspace/api       Hono modules (admin,ai,auth,billing,organization,storage)
   auth/        @workspace/auth      Better Auth server + clients (src/client/{web,mobile}.ts)
   billing/     @workspace/billing   Shared + web (Stripe,LemonSqueezy,Polar) + mobile (RevenueCat,Superwall)
-  flags/       @workspace/flags     OpenFeature helpers + flags-web / flags-mobile / flags-extension
+  flags/       @workspace/flags     OpenFeature helpers + flags-web / flags-mobile
   cms/         @workspace/cms       MDX content (blog, legal)
   db/          @workspace/db        Drizzle schema, migrations, scripts
   email/       @workspace/email     React Email templates + providers
   i18n/        @workspace/i18n      Translations + server/client utils
   shared/      @workspace/shared    Constants, schema, logger, hooks, utils
   storage/     @workspace/storage   S3 storage providers
-  analytics/   @workspace/analytics[-web|-mobile|-extension]
-  monitoring/  @workspace/monitoring[-web|-mobile|-extension]
+  analytics/   @workspace/analytics[-web|-mobile]
+  monitoring/  @workspace/monitoring[-web|-mobile]
   ui/          @workspace/ui[-web|-mobile]
 
 tooling/       oxfmt, oxlint, typescript, vitest, github, scripts
@@ -88,14 +86,14 @@ tooling/       oxfmt, oxlint, typescript, vitest, github, scripts
 | Dev (all/specific) | `pnpm dev` / `pnpm --filter <app> dev`                     |
 | Build              | `pnpm build` / `pnpm --filter <app> build`                 |
 | Mobile run         | `pnpm --filter mobile ios` / `android`                     |
-| Extension build    | `pnpm --filter extension build:chrome` / `build:firefox`   |
 | Lint/Format        | `pnpm lint` / `pnpm format`                                |
 | Fix lint/format    | `pnpm lint:fix` / `pnpm format:fix`                        |
 | Test               | `pnpm test`                                                |
 | Clean              | `pnpm clean`                                               |
 | Services           | `pnpm services:setup` / `services:start` / `services:stop` |
-| DB migrate         | `pnpm with-env pnpm -F @workspace/db db:migrate`           |
-| DB generate        | `pnpm with-env pnpm -F @workspace/db db:generate`          |
+| DB create/migrate  | `pnpm db:create` / `pnpm db:migrate`                       |
+| DB generate / seed | `pnpm db:generate --name <name>` / `pnpm db:seed`          |
+| Gate               | `pnpm gate`                                                |
 | DB studio          | `pnpm with-env pnpm -F @workspace/db db:studio`            |
 
 Environment: create `.env.local` at repo root with `DATABASE_URL`, `PRODUCT_NAME`, `URL`, `DEFAULT_LOCALE`.
@@ -115,8 +113,6 @@ Environment: create `.env.local` at repo root with `DATABASE_URL`, `PRODUCT_NAME
 
 **Mobile:** SafeAreaProvider; minimize hooks; memoize; `expo-image`; `@workspace/ui-mobile`. To run or check the app, use `npx @expo/agent-cli` from `apps/mobile` (`status`, `dev`, `smoke`) instead of raw Expo/EAS CLI; it is experimental and falls back to Expo CLI. `expo start` also prints an Expo Device Hub link for driving simulators/emulators from the browser.
 
-**Extension:** background for long tasks; content scripts for DOM; WXT messaging; `@workspace/ui-web`
-
 ## Troubleshooting
 
 | Issue            | Fix                                          |
@@ -125,3 +121,99 @@ Environment: create `.env.local` at repo root with `DATABASE_URL`, `PRODUCT_NAME
 | Services refused | `pnpm services:start`, verify Docker running |
 | Env not loaded   | Create `.env` at root; use `pnpm with-env`   |
 | Module issues    | `pnpm clean && pnpm install`                 |
+
+---
+
+## Vybe
+
+> This section overrides anything above it when the two disagree.
+
+### Product
+
+Vybe is an experiences marketplace for **Saudi Arabia + the Gulf**, **Arabic-first** with an English mirror.
+Guests discover and book experiences, hosts list and earn, admins moderate; plus communities and chat.
+Culturally appropriate content only (no alcohol, no nightlife). Money is SAR.
+
+### Talking to the owner
+
+Ultra short. Clear. Simple words. Emojis welcome ✅. Lead with the result, then what is left. No walls of text.
+
+### Autonomy
+
+- Work on branch `v2` (or a branch cut from it) and land changes through a **PR into `v2`**. Never touch `main`.
+- Schema, dependency and auth changes are pre-approved on `v2`. Commit with Conventional Commits.
+- The repo is **private** and contains licensed TurboStarter code: never publish it, never make anything public.
+- **Never weaken a test or a gate to get green.** If something cannot be done, say so plainly in the PR.
+- No secrets in git. `.env.local` files stay untracked.
+
+### Who owns what
+
+Stay inside the folders of your feature. Everything else is shared: change it only when you must, in a small separate commit.
+
+| Feature          | Routes (`apps/web/src/app/[locale]/…`)                     | Web module (`apps/web/src/modules/`) | API module (`packages/api/src/modules/`) | i18n namespace               |
+| ---------------- | ---------------------------------------------------------- | ------------------------------------ | ---------------------------------------- | ---------------------------- |
+| Discover         | `(site)/page.tsx`, `(site)/experiences/**`                 | `home`, `experiences`                | `experiences`                            | `home`, `experiences`        |
+| Booking + trips  | `(site)/(protected)/trips/**`                              | `bookings`                           | `bookings`, `payments`                   | `bookings`                   |
+| Reviews          | (inside experience + trips pages)                          | `reviews`                            | `reviews`                                | `reviews`                    |
+| Wishlist         | `(site)/(protected)/wishlist/**`                           | `wishlist`                           | `wishlist`                               | `wishlist`                   |
+| Communities      | `(site)/communities/**`                                    | `communities`                        | `communities`                            | `communities`                |
+| Messages         | `(site)/(protected)/messages/**`                           | `messages`                           | `messages`                               | `messages`                   |
+| Notifications    | (header bell)                                              | `notifications`                      | `notifications`                          | `notifications`              |
+| Profile          | `(site)/profile/**`                                        | `profile`                            | `profile`                                | `profile`                    |
+| Account settings | `(site)/(protected)/account/**`                            | `user`, `auth` (kit)                 | `user`, `auth` (kit)                     | `auth`                       |
+| Host             | `(site)/host/**`, `(site)/become-a-host`                   | `host`                               | `host`, `payouts`, `uploads`             | `host`                       |
+| Admin            | `admin/**`                                                 | `moderation` (+ kit `admin`)         | `moderation` (+ kit `admin`)             | `moderation` (+ kit `admin`) |
+| Static pages     | `(site)/how-it-works`, `trust`, `help`, `legal`, `contact` | `pages`                              | —                                        | `pages`                      |
+
+Shared (foundation-owned): `packages/db/src/schema/*`, `packages/auth`, `packages/api/src/{index,middleware}.ts`,
+`packages/i18n/src/{config.ts,translations/*/index.ts,translations/*/shell.json}`, `packages/shared/src/constants/marketplace.ts`,
+`apps/web/src/modules/common/**`, `apps/web/src/config/paths.ts`, `apps/web/src/lib/**`, root config files.
+
+### How to add things
+
+- **API route**: edit `packages/api/src/modules/<feature>/router.ts` (already registered at `/api/<feature>` in `packages/api/src/index.ts`).
+  Chain the guards from `packages/api/src/middleware.ts`:
+  `requireUser` (signed in + active, fresh DB read) → `requireVerified` (every money/social write) → `requireRole("HOST" | "ADMIN")` (admins pass both), plus `validate("json", zodSchema)`.
+  Every admin mutation writes an `admin_audit_log` row in the same transaction.
+- **Page guards (UX only, the API is the real gate)**: `requireSession()` / `requireRole([...])` from `~/lib/auth/guards`. Routes under `(site)/(protected)` already require a session; `(site)/host` requires HOST/ADMIN; `admin` requires ADMIN.
+- **Translations**: add keys to `packages/i18n/src/translations/en/<feature>.json` **and** `ar/<feature>.json` (same keys — `pnpm lint:i18n` fails otherwise). Always use namespaced keys: `t("bookings:trips.title")`, `useTranslation("bookings")`, `getTranslation({ ns: "bookings" })` from `~/lib/i18n`. A new namespace must be registered in `config.ts` and both `index.ts` files.
+- **Paths**: never hard-code hrefs — use `pathsConfig` from `~/config/paths`.
+- **Formatting**: `formatMoney`, `formatNumber`, `formatDate`, `formatTime`, `formatDateTime` from `@workspace/i18n`. Times are shown in the `timezone` of the listing (default `Asia/Riyadh`).
+- **Enums / business constants**: `@workspace/shared/constants` (`BookingStatus`, `UserRole`, `SERVICE_FEE_BPS`, …). No TypeScript `enum`s.
+
+### Database
+
+- Foundation schema lives in `packages/db/src/schema/` (one file per domain). After the foundation, **do not edit those files**:
+  put new tables/columns in a new file `packages/db/src/schema/<feature>-ext.ts`, export it from `schema/index.ts`, then run
+  `pnpm db:generate --name <feature>_<change>` to create **your own migration**. Never edit an existing migration.
+- `packages/db/src/schema/auth.ts` is hand-maintained (do not run the Better Auth CLI generator). New `user` columns must also be declared in `user.additionalFields` in `packages/auth/src/server.ts`.
+- **Money is integer halalas** (1 SAR = 100) in columns named `*_halalas`, with a `currency` column (default `SAR`) and non-negative CHECKs. Never floats, never decimal SAR in the database or on the wire.
+- Financial foreign keys are `ON DELETE RESTRICT`; `money_movement` is append-only (a trigger rejects UPDATE/DELETE). Archive or tombstone instead of deleting.
+- Change seats with atomic deltas (`seats_left = seats_left - n`) and let the CHECK reject overselling; use `version` columns for conditional writes; lock `host_balance` before reserving a payout; use `idempotency_key (actor_id, operation, key)` for retried mutations.
+- Listing images are first-party upload keys only — never remote URLs. No image → render the designed placeholder.
+
+### Your own port and database
+
+Each parallel agent works in its own worktree with its own `.env.local` files:
+
+- **Port**: `3200` is the foundation. Take `3201`–`3299`; set `PORT` and `URL` in the root `.env.local` (port `3000` belongs to the legacy app — never use it).
+- **Database**: `vybe_<name>` on the shared Postgres (`localhost:5432`). Set `DATABASE_URL=…/vybe_<name>`, then
+  `pnpm db:create && pnpm db:migrate && pnpm db:seed`.
+- **Integration tests**: `createTestDatabase("<suffix>")` from `@workspace/db/testing` gives each test file its own empty, migrated database (`<your db>_test_<suffix>`). Example: `packages/api/src/test/foundation.integration.test.ts`.
+- The machine is short on RAM: run **one** heavy command at a time (install, build, typecheck, lint, dev server) and stop dev servers when done. Do not touch Docker containers you did not start.
+
+### UI rules
+
+- **Every user-facing string is translated in `ar` and `en`.** Review each screen in Arabic first.
+- **Logical CSS only** so layouts mirror in RTL: `ms-/me-/ps-/pe-/start-/end-/text-start/text-end`. `pnpm lint:rtl` fails on `ml-/mr-/pl-/pr-/left-/right-/text-left/text-right` in `apps/web`.
+- Server components by default; build on `@workspace/ui-web`; mobile-first (the bottom tab bar is the mobile nav).
+- **No file over 400 lines.** Split by responsibility.
+
+### The gate
+
+```bash
+pnpm gate                 # typecheck + lint (oxlint, RTL, i18n parity) + tests + prod dependency audit
+pnpm --filter web build   # must also pass before a PR
+```
+
+Both must be green before you open a PR.
