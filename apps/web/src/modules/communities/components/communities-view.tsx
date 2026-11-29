@@ -176,7 +176,12 @@ export const CommunitiesView = async ({
           <ul className="grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
             {list.items.map((community) => (
               <li key={community.id} className="min-w-0">
-                <CommunityCard community={community} locale={locale} t={t} />
+                <CommunityCard
+                  community={community}
+                  locale={locale}
+                  t={t}
+                  headingLevel="h2"
+                />
               </li>
             ))}
           </ul>

@@ -14,19 +14,21 @@ const PORT = process.env.PORT ?? "3200";
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
 const isCI = Boolean(process.env.CI);
 
-const browsers = [
-  { name: "chrome", device: "Desktop Chrome" },
-  { name: "firefox", device: "Desktop Firefox" },
-  { name: "safari", device: "Desktop Safari" },
-] as const;
-
+/*
+ * One browser (Chromium): the journeys are about Vybe, not about the engine, and a
+ * three-browser matrix tripled the CI time. Mobile journeys use a phone profile.
+ * The suite expects a seeded database and the production build running with
+ * NODE_ENV=test (fake payment provider); see `e2e/README` in `docs/quality`.
+ */
 export default defineConfig({
   testDir: "./e2e",
   outputDir: "./e2e/test-results",
-  fullyParallel: true,
+  timeout: 90_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: false,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
-  workers: isCI ? 1 : undefined,
+  retries: isCI ? 1 : 0,
+  workers: 1,
   globalSetup: "./e2e/setup/global-setup.ts",
   reporter: isCI
     ? [
@@ -34,47 +36,46 @@ export default defineConfig({
         ["github"],
       ]
     : [
-        [
-          "html",
-          { open: "on-failure", outputFolder: "./e2e/playwright-report" },
-        ],
+        ["html", { open: "never", outputFolder: "./e2e/playwright-report" }],
         ["list"],
       ],
   use: {
     baseURL,
-    trace: "on-first-retry",
+    trace: isCI ? "retain-on-failure" : "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
   },
-  projects: browsers.flatMap(({ name, device }) => [
+  projects: [
     {
-      name: `${name}-setup`,
+      name: "setup",
       testMatch: /setup\/.*\.setup\.ts/,
-      use: { ...devices[device] },
+      use: { ...devices["Desktop Chrome"] },
     },
     {
-      name,
+      name: "desktop",
       testMatch: /specs\/.*\.spec\.ts/,
-      testIgnore: /specs\/.*\.authenticated\.spec\.ts/,
-      use: { ...devices[device] },
+      testIgnore: [/\.authenticated\.spec\.ts/, /\.mobile\.spec\.ts/],
+      use: { ...devices["Desktop Chrome"] },
     },
     {
-      name: `${name}-authenticated`,
-      testMatch: /specs\/.*\.authenticated\.spec\.ts/,
-      dependencies: [`${name}-setup`],
-      use: {
-        ...devices[device],
-        storageState: authStatePath,
-      },
+      name: "mobile",
+      testMatch: /specs\/.*\.mobile\.spec\.ts/,
+      use: { ...devices["Pixel 7"] },
     },
-  ]),
+    {
+      name: "desktop-authenticated",
+      testMatch: /specs\/.*\.authenticated\.spec\.ts/,
+      dependencies: ["setup"],
+      use: { ...devices["Desktop Chrome"], storageState: authStatePath },
+    },
+  ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `pnpm with-env pnpm turbo build --filter=web && pnpm --filter web start -H localhost -p ${PORT}`,
+        command: `pnpm exec dotenv -c -e .env.local -e apps/web/.env.local -- cross-env NODE_ENV=test pnpm --filter web start`,
         cwd: repoRoot,
-        reuseExistingServer: !isCI,
+        reuseExistingServer: true,
         url: `${baseURL}/api/status`,
-        timeout: 300_000,
+        timeout: 120_000,
       },
 });

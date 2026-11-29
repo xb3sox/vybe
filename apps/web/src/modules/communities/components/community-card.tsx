@@ -43,6 +43,8 @@ interface CommunityCardProps {
   readonly locale: string;
   readonly t: TFunction<"communities">;
   readonly className?: string;
+  /** `h2` where the card is a direct child of the page (no section heading above it). */
+  readonly headingLevel?: "h2" | "h3";
 }
 
 /** One community: cover, name, one line about it, and the numbers that show it is alive. */
@@ -51,11 +53,11 @@ export const CommunityCard = ({
   locale,
   t,
   className,
+  headingLevel: Heading = "h3",
 }: CommunityCardProps) => (
   <article className={cn("group relative min-w-0", className)}>
     <TurboLink
       href={localePath(locale, `/communities/${community.slug}`)}
-      aria-label={t("card.open", { name: community.name })}
       className="flex flex-col gap-3 rounded-xl outline-offset-4"
     >
       <div className="relative overflow-hidden rounded-xl">
@@ -73,9 +75,9 @@ export const CommunityCard = ({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <h3 className="type-title text-foreground line-clamp-1">
+        <Heading className="type-title text-foreground line-clamp-1">
           {community.name}
-        </h3>
+        </Heading>
         <p className="type-small text-muted-foreground line-clamp-2 text-pretty">
           {community.description}
         </p>

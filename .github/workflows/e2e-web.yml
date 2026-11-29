@@ -1,9 +1,13 @@
 name: CI / E2E / Web
 
+# One job: seeded Postgres + Mailpit, the production build running with NODE_ENV=test (fake
+# payment provider), then the Alpha journeys and the axe checks in Chromium.
+# It used to run only when a PR carried an `e2e` label, so it never ran.
+
 on:
   pull_request:
-    branches: ["*"]
-    types: [opened, synchronize, labeled]
+    branches: [v2]
+    types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
   workflow_dispatch:
 
@@ -13,25 +17,41 @@ concurrency:
 
 env:
   FORCE_COLOR: "1"
-  TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
-  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
 
 jobs:
   e2e:
-    name: ${{ matrix.label }}
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e') || contains(github.event.pull_request.labels.*.name, 'e2e-web')
+    name: 🎭 Journeys and axe
+    # Draft PRs wait until they are ready (same rule as the other checks).
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - project: chrome
-            label: 🌐 Chrome
-          - project: firefox
-            label: 🦊 Firefox
-          - project: safari
-            label: 🧭 Safari
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: turbostarter
+          POSTGRES_PASSWORD: turbostarter
+          POSTGRES_DB: vybe
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U turbostarter -d vybe"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      mailpit:
+        image: axllent/mailpit:latest
+        env:
+          MP_SMTP_AUTH: turbostarter:turbostarter
+          MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+        ports:
+          - 1025:1025
+          - 8025:8025
+
+    env:
+      PORT: "3200"
+      E2E_BASE_URL: http://localhost:3200
 
     steps:
       - name: ✅ Checkout code
@@ -40,13 +60,30 @@ jobs:
       - name: 🔨 Setup
         uses: ./tooling/github/setup
 
-      - name: 🐘 Start services
-        uses: ./tooling/github/docker
-
       - name: 📋 Setup environment
         run: |
           cp .env.example .env
           cp apps/web/.env.example apps/web/.env.local
+
+      - name: 🗄️ Migrate and seed
+        # The seed wipes and refills the disposable CI database (VYBE_ALLOW_SEED=1 in .env.example).
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+
+      - name: 🏗️ Build
+        run: pnpm with-env pnpm turbo build --filter=web
+
+      - name: 🚀 Start the app (NODE_ENV=test)
+        # Next skips .env.local in test mode, so the web env file is loaded explicitly.
+        run: |
+          pnpm exec dotenv -e .env -e apps/web/.env.local -- cross-env NODE_ENV=test pnpm --filter web start > web.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS "$E2E_BASE_URL/api/status" > /dev/null && exit 0
+            sleep 2
+          done
+          cat web.log
+          exit 1
 
       - name: 🏷️ Store Playwright version
         run: |
@@ -57,32 +94,32 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ matrix.project }}-${{ env.PLAYWRIGHT_VERSION }}
+          key: playwright-chromium-${{ env.PLAYWRIGHT_VERSION }}
 
-      - name: 🎭 Install Playwright
-        run: |
-          browser="${{ matrix.project }}"
-          [ "$browser" = "chrome" ] && browser=chromium
-          [ "$browser" = "safari" ] && browser=webkit
-          pnpm --filter web exec playwright install --with-deps "$browser"
+      - name: 🎭 Install Chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
 
-      - name: 🧪 Run E2E
-        run: pnpm with-env pnpm --filter web exec playwright test --project='${{ matrix.project }}*'
+      - name: 🧪 Run journeys and axe
+        run: pnpm --filter web test:e2e:journeys
 
       - name: 📎 Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-web-${{ matrix.project }}-report
+          name: e2e-web-report
           path: apps/web/e2e/playwright-report/
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: 📎 Upload Playwright artifacts
+      - name: 📎 Upload traces, screenshots and videos
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-web-${{ matrix.project }}-results
+          name: e2e-web-results
           path: apps/web/e2e/test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+      - name: 📜 App log
+        if: failure()
+        run: cat web.log || true

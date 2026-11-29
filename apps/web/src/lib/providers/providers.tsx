@@ -1,14 +1,16 @@
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
-import { I18nProvider, loadLocaleResources } from "@workspace/i18n";
+import {
+  coreNamespaces,
+  I18nProvider,
+  loadLocaleResources,
+} from "@workspace/i18n";
 
 import { appConfig } from "~/config/app";
 import { QueryClientProvider } from "~/lib/query/client";
 
-import { AnalyticsProvider } from "./analytics";
-import { FlagsProvider } from "./flags";
-import { MonitoringProvider } from "./monitoring";
 import { MotionProvider } from "./motion";
+import { TelemetryProvider } from "./telemetry";
 import { ThemeProvider } from "./theme";
 
 interface ProvidersProps {
@@ -30,18 +32,15 @@ export const Providers = async ({
       locale={locale}
       defaultLocale={appConfig.locale}
       resources={resources}
+      ns={coreNamespaces}
     >
       <QueryClientProvider>
         <NuqsAdapter>
-          <AnalyticsProvider>
-            <MonitoringProvider>
-              <FlagsProvider>
-                <ThemeProvider nonce={nonce}>
-                  <MotionProvider>{children}</MotionProvider>
-                </ThemeProvider>
-              </FlagsProvider>
-            </MonitoringProvider>
-          </AnalyticsProvider>
+          <TelemetryProvider>
+            <ThemeProvider nonce={nonce}>
+              <MotionProvider>{children}</MotionProvider>
+            </ThemeProvider>
+          </TelemetryProvider>
         </NuqsAdapter>
       </QueryClientProvider>
     </I18nProvider>

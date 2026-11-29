@@ -31,6 +31,21 @@ export const config = {
     "notifications",
     "emails",
   ],
+  /**
+   * Namespaces only a few routes read in the browser (admin, host, help; the rest are
+   * server-only or kit leftovers). They are not shipped with every page: those routes
+   * add them with `<NamespaceBundles>`. Everything else is in the root providers.
+   */
+  deferredNamespaces: [
+    "admin",
+    "billing",
+    "dashboard",
+    "emails",
+    "help",
+    "host",
+    "moderation",
+    "organization",
+  ],
   cookie: "locale",
 } as const;
 

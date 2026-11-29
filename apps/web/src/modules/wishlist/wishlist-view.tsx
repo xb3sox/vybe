@@ -69,6 +69,7 @@ export const WishlistView = async ({ data, locale }: WishlistViewProps) => {
                 ui={ui}
                 t={tExperiences}
                 priority={index < 4}
+                headingLevel="h2"
               />
             ))}
           </ExperienceGrid>

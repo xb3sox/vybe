@@ -1,4 +1,5 @@
-import * as z from "zod";
+import ar from "zod/v4/locales/ar.js";
+import en from "zod/v4/locales/en.js";
 
 import { logger } from "@workspace/shared/logger";
 
@@ -42,13 +43,20 @@ export const isLocaleSupported = (
   locale: string,
 ): locale is (typeof config.locales)[number] => config.locales.includes(locale);
 
+/** Every namespace not in `config.deferredNamespaces`: what each page ships by default. */
+export const coreNamespaces = config.namespaces.filter(
+  (namespace) =>
+    !(config.deferredNamespaces as readonly string[]).includes(namespace),
+);
+
 export const loadLocaleResources = async (
   locale: string,
+  only: readonly (typeof config.namespaces)[number][] = coreNamespaces,
 ): Promise<Resource> => {
   const language = isLocaleSupported(locale) ? locale : config.defaultLocale;
 
   const namespaces = await Promise.all(
-    config.namespaces.map(async (namespace) => {
+    only.map(async (namespace) => {
       const data = await loadTranslation(language, namespace);
       return [namespace, data] as const;
     }),
@@ -59,8 +67,17 @@ export const loadLocaleResources = async (
   };
 };
 
+/*
+ * Only the validation messages we ship. `z.locales[...]` would pull every zod
+ * locale (about 100 KB gzipped) into the browser bundle.
+ */
+const VALIDATION_LOCALES = { ar, en } satisfies Record<
+  (typeof config.locales)[number],
+  typeof en
+>;
+
 export const getValidationLocale = (locale?: string) =>
-  locale && isLocaleSupported(locale) ? z.locales[locale] : z.locales.en;
+  locale && isLocaleSupported(locale) ? VALIDATION_LOCALES[locale] : en;
 
 export const getPathname = ({
   locale,

@@ -255,4 +255,29 @@ export const I18nProvider = ({
   return <I18nextProvider i18n={activeClient}>{children}</I18nextProvider>;
 };
 
+/**
+ * Adds namespaces (loaded on the server, see `loadLocaleResources`) to the running
+ * instance before the children render, so a route can ship the ones it alone needs.
+ */
+export const I18nBundles = ({
+  resources,
+  children,
+}: {
+  children: React.ReactNode;
+  resources: Resource;
+}) => {
+  /* One namespace only: the default list would make the instance load every namespace. */
+  const { i18n } = useTranslationBase("common");
+
+  for (const [language, namespaces] of Object.entries(resources)) {
+    for (const [namespace, data] of Object.entries(namespaces)) {
+      if (!i18n.hasResourceBundle(language, namespace)) {
+        i18n.addResourceBundle(language, namespace, data, true, false);
+      }
+    }
+  }
+
+  return children;
+};
+
 export type { ParseKeys as TranslationKey } from "i18next";

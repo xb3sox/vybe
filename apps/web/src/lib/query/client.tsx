@@ -3,9 +3,6 @@
 import { QueryClientProvider as TanstackQueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 
-import { NodeEnv } from "@workspace/shared/constants";
-
-import env from "../../../env.config";
 import { createQueryClient } from "./utils";
 
 import type { QueryClient } from "@tanstack/react-query";
@@ -35,7 +32,7 @@ export function QueryClientProvider(props: { children: React.ReactNode }) {
   return (
     <TanstackQueryClientProvider client={queryClient}>
       {props.children}
-      {env.NODE_ENV === NodeEnv.DEVELOPMENT ? <ReactQueryDevtools /> : null}
+      {process.env.NODE_ENV === "development" ? <ReactQueryDevtools /> : null}
     </TanstackQueryClientProvider>
   );
 }

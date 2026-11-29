@@ -3,7 +3,7 @@
 
 import { useEffect } from "react";
 
-import { captureException } from "@workspace/monitoring-web";
+import { hasAnalyticsConsent } from "../modules/pages/consent/consent";
 
 export default function GlobalError({
   error,
@@ -13,7 +13,11 @@ export default function GlobalError({
   retry: () => void;
 }) {
   useEffect(() => {
-    captureException(error);
+    /* Only for visitors who opted in, and the SDK is loaded on demand. */
+    if (!hasAnalyticsConsent()) return;
+    void import("@workspace/monitoring-web").then((mod) =>
+      hasAnalyticsConsent() ? mod.captureException(error) : undefined,
+    );
   }, [error]);
 
   return (

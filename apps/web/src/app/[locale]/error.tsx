@@ -3,11 +3,11 @@
 import { useEffect } from "react";
 
 import { useTranslation } from "@workspace/i18n";
-import { captureException } from "@workspace/monitoring-web";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
 
 import { pathsConfig } from "~/config/paths";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { hasAnalyticsConsent } from "~/modules/pages/consent/consent";
 
 export default function Error({
   error,
@@ -19,7 +19,11 @@ export default function Error({
   const { t } = useTranslation("common");
 
   useEffect(() => {
-    captureException(error);
+    /* Only for visitors who opted in, and the SDK is loaded on demand. */
+    if (!hasAnalyticsConsent()) return;
+    void import("@workspace/monitoring-web").then((mod) =>
+      hasAnalyticsConsent() ? mod.captureException(error) : undefined,
+    );
   }, [error]);
 
   return (
