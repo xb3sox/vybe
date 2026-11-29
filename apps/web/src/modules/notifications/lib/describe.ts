@@ -1,4 +1,4 @@
-import { formatMoney } from "@workspace/i18n";
+import { formatMoney, formatNumber } from "@workspace/i18n";
 import { NotificationType } from "@workspace/shared/constants";
 
 import type { NotificationDto } from "@workspace/api/lib/notifications";
@@ -22,6 +22,9 @@ const EVENT_KEYS = {
   "content.restored": "content_restored",
   "report.resolved": "report_resolved",
   "report.dismissed": "report_dismissed",
+  "post.like": "post_like",
+  "post.comment": "post_comment",
+  "post.removed": "post_removed",
 } as const;
 
 type EventName = keyof typeof EVENT_KEYS;
@@ -94,6 +97,10 @@ export const describeNotification = (
     title: (isAr ? (titleAr ?? titleEn) : (titleEn ?? titleAr)) ?? "",
     code: text(data.code) ?? "",
     rating: typeof data.rating === "number" ? data.rating : "",
+    count:
+      typeof data.count === "number"
+        ? formatNumber(data.count, { locale })
+        : "",
     amount,
   };
   const link = safeLink(notification.link);
