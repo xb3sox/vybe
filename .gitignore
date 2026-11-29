@@ -40,6 +40,9 @@ web-ext.config.ts
 # production
 build
 
+# local uploads (development storage driver)
+.vybe-uploads/
+
 # misc
 .DS_Store
 *.pem

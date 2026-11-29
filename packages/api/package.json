@@ -34,6 +34,7 @@
     "envin": "catalog:",
     "hono": "4.13.18",
     "hono-status-monitor": "1.0.9",
+    "sharp": "0.35.5",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -13,6 +13,7 @@ import {
   ListingDecision,
 } from "./listings";
 import { getOverview } from "./overview";
+import { revealPayout } from "./payout-reveal";
 import {
   approvePayout,
   claimPayout,
@@ -221,6 +222,9 @@ export const moderationRouter = new Hono<ModerationEnv>()
   )
   .post("/payouts/:id/claim", async (c) =>
     c.json(await claimPayout({ id: c.req.param("id"), actor: getActor(c) })),
+  )
+  .post("/payouts/:id/reveal", async (c) =>
+    c.json(await revealPayout({ id: c.req.param("id"), actor: getActor(c) })),
   )
   .post("/payouts/:id/release", async (c) =>
     c.json(await releasePayout({ id: c.req.param("id"), actor: getActor(c) })),

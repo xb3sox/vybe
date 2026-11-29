@@ -80,6 +80,8 @@ export const payoutActions = {
     handle(m.payouts[":id"].claim.$post)({ param: { id } }),
   release: (id: string) =>
     handle(m.payouts[":id"].release.$post)({ param: { id } }),
+  reveal: (id: string) =>
+    handle(m.payouts[":id"].reveal.$post)({ param: { id } }),
   approve: (id: string, reference: string, note?: string) =>
     handle(m.payouts[":id"].approve.$post)({
       param: { id },

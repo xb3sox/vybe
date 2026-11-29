@@ -392,7 +392,8 @@
       "approve": "Approve and mark paid",
       "reject": "Reject",
       "claim": "Claim to pay",
-      "release": "Release claim"
+      "release": "Release claim",
+      "reveal": "Reveal IBAN"
     },
     "dialogs": {
       "approve": {

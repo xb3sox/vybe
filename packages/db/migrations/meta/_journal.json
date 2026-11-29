@@ -148,6 +148,13 @@
       "when": 1795962911645,
       "tag": "0020_moderation_payout_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795965996734,
+      "tag": "0021_host_area",
+      "breakpoints": true
     }
   ]
 }

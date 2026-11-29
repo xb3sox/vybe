@@ -97,7 +97,7 @@ export const getPayouts = async ({ page, perPage, status }: PayoutsQuery) => {
  * Locks `host_balance` (first, like every writer) and then the payout row, so a
  * concurrent decision, host request or second approve waits and then sees the final state.
  */
-const lockPayout = async (tx: Tx, id: string) => {
+export const lockPayout = async (tx: Tx, id: string) => {
   const [head] = await tx
     .select({ hostId: payout.hostId, currency: payout.currency })
     .from(payout)

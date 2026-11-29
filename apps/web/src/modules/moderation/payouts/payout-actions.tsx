@@ -9,6 +9,7 @@ import { Label } from "@workspace/ui-web/label";
 
 import { ActionDialog } from "../components/action-dialog";
 import { payoutActions } from "../lib/mutations";
+import { RevealIban } from "./reveal-iban";
 
 interface PayoutActionsProps {
   readonly id: string;
@@ -114,6 +115,7 @@ export const PayoutActions = ({
       <span className="type-caption text-muted-foreground">
         {t("payouts.claimedByYou")}
       </span>
+      <RevealIban id={id} />
       <ActionDialog
         triggerLabel={t("payouts.actions.approve")}
         triggerVariant="default"
