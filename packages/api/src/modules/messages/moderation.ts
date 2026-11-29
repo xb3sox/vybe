@@ -9,7 +9,7 @@ import {
 import { db } from "@workspace/db/server";
 import { ReportStatus, ReportTargetType } from "@workspace/shared/constants";
 
-import { loadPeople } from "./access";
+import { loadPeople, lockPair } from "./access";
 import { messageError } from "./errors";
 import { REPORTS_PER_DAY } from "./schema";
 
@@ -27,21 +27,27 @@ export const blockUser = async (me: string, otherId: string) => {
     .where(eq(user.id, otherId));
   if (!target) throw messageError("notFound");
 
-  await db
-    .insert(blockedUser)
-    .values({ blockerId: me, blockedId: otherId })
-    .onConflictDoNothing();
+  await db.transaction(async (tx) => {
+    await lockPair(tx, me, otherId);
+    await tx
+      .insert(blockedUser)
+      .values({ blockerId: me, blockedId: otherId })
+      .onConflictDoNothing();
+  });
 
   return { blocked: true as const };
 };
 
 /** Lift my block. Idempotent. A block the other person placed on me is untouched. */
 export const unblockUser = async (me: string, otherId: string) => {
-  await db
-    .delete(blockedUser)
-    .where(
-      and(eq(blockedUser.blockerId, me), eq(blockedUser.blockedId, otherId)),
-    );
+  await db.transaction(async (tx) => {
+    await lockPair(tx, me, otherId);
+    await tx
+      .delete(blockedUser)
+      .where(
+        and(eq(blockedUser.blockerId, me), eq(blockedUser.blockedId, otherId)),
+      );
+  });
 
   return { blocked: false as const };
 };

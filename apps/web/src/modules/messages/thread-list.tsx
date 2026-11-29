@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 
 import {
   formatDate,
@@ -14,6 +15,7 @@ import { cn } from "@workspace/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui-web/avatar";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
+import { toast } from "@workspace/ui-web/toast";
 
 import { pathsConfig } from "~/config/paths";
 import { EmptyState } from "~/modules/common/components/empty-state";
@@ -85,7 +87,7 @@ const ThreadRow = ({
               "font-medium": !unread,
             })}
           >
-            {item.other.name}
+            {item.other.name || t("inbox.anonymous")}
           </span>
           <span className="type-caption text-muted-foreground type-numeric shrink-0">
             {stamp(item, locale)}
@@ -134,21 +136,62 @@ const ThreadRow = ({
  * My conversations, newest first. Refreshes every 15 s while the tab is visible and again when
  * the window gets focus. The server renders the first page so nothing flashes on load.
  */
-export const ThreadList = ({ initial }: { initial: ThreadsData | null }) => {
+export const ThreadList = ({
+  initial,
+  userId,
+  visible,
+}: {
+  initial: ThreadsData | null;
+  /** The signed-in account: the cache key, so one account never sees another's inbox. */
+  userId: string;
+  /** False while this pane is hidden (a conversation is open on a phone): no polling then. */
+  visible: boolean;
+}) => {
   const { t, i18n } = useTranslation("messages");
   const params = useParams<{ id?: string }>();
   const locale = i18n.language;
 
   const query = useQuery({
-    queryKey: messagesKeys.threads,
-    queryFn: fetchThreads,
+    queryKey: messagesKeys.threadsFor(userId),
+    queryFn: () => fetchThreads(),
     initialData: initial ?? undefined,
     staleTime: 5_000,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: visible,
   });
-  useVisibleInterval(() => query.refetch().then(() => undefined), LIST_POLL_MS);
+  useVisibleInterval(
+    () => query.refetch().then(() => undefined),
+    LIST_POLL_MS,
+    visible,
+  );
 
-  const items = query.data?.items ?? [];
+  /* Older pages, loaded on request; the live first page is merged over them by id. */
+  const [older, setOlder] = useState<ThreadItem[]>([]);
+  const [olderHasMore, setOlderHasMore] = useState<boolean | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const firstPage = query.data?.items ?? [];
+  const hasMore = olderHasMore ?? query.data?.hasMore ?? false;
+
+  const loadMore = async () => {
+    const last = older.at(-1) ?? firstPage.at(-1);
+    if (!last || loadingMore) return;
+
+    setLoadingMore(true);
+    try {
+      const page = await fetchThreads(last.id);
+      setOlder((list) => [...list, ...page.items]);
+      setOlderHasMore(page.hasMore);
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title: error instanceof Error ? error.message : t("inbox.loadFailed"),
+      });
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const shown = new Set(firstPage.map((item) => item.id));
+  const items = [...firstPage, ...older.filter((item) => !shown.has(item.id))];
 
   return (
     <nav
@@ -203,6 +246,21 @@ export const ThreadList = ({ initial }: { initial: ThreadsData | null }) => {
             </li>
           ))}
         </ul>
+        {hasMore && (
+          <div className="flex justify-center p-3">
+            <button
+              type="button"
+              disabled={loadingMore}
+              onClick={() => void loadMore()}
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "sm" }),
+                "min-h-11",
+              )}
+            >
+              {loadingMore ? t("inbox.loadingMore") : t("inbox.loadMore")}
+            </button>
+          </div>
+        )}
       </div>
     </nav>
   );

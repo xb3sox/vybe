@@ -46,7 +46,11 @@ export const ThreadHeader = ({
   const ui = useUi();
   const locale = i18n.language;
   const [blocking, setBlocking] = useState(false);
-  const { other, listing, booking } = thread;
+  const { listing, booking } = thread;
+  const other = {
+    ...thread.other,
+    name: thread.other.name || t("inbox.anonymous"),
+  };
   const title = listing
     ? locale === "ar"
       ? listing.titleAr

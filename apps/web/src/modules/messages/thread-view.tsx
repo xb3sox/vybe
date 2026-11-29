@@ -47,6 +47,7 @@ export const ThreadView = ({
   const { t, i18n } = useTranslation("messages");
   const queryClient = useQueryClient();
   const locale = i18n.language;
+  const otherName = thread.other.name || t("inbox.anonymous");
   const timeZone = thread.listing?.timezone ?? DEFAULT_TIMEZONE;
 
   const state = useThread({
@@ -72,7 +73,7 @@ export const ThreadView = ({
   const announcement =
     incoming === 0
       ? ""
-      : `${t("thread.newMessage", { name: thread.other.name })}${incoming % 2 ? "" : "​"}`;
+      : `${t("thread.newMessage", { name: otherName })}${incoming % 2 ? "" : "​"}`;
 
   const toBottom = useCallback((smooth = false) => {
     scroller.current?.scrollTo({
@@ -133,7 +134,7 @@ export const ThreadView = ({
       await unblockUser(thread.other.id);
       toast.add({
         type: "success",
-        title: t("block.undone", { name: thread.other.name }),
+        title: t("block.undone", { name: otherName }),
       });
       void queryClient.invalidateQueries({ queryKey: messagesKeys.threads });
       await state.refresh();
@@ -175,7 +176,7 @@ export const ThreadView = ({
           ref={scroller}
           onScroll={handleScroll}
           role="region"
-          aria-label={t("thread.messagesLabel", { name: thread.other.name })}
+          aria-label={t("thread.messagesLabel", { name: otherName })}
           className="focus-visible:ring-ring flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-4 outline-none focus-visible:ring-2 focus-visible:ring-inset md:px-5"
         >
           {hasMore && (
@@ -199,7 +200,7 @@ export const ThreadView = ({
 
           {rows.length === 0 && (
             <p className="type-body text-muted-foreground m-auto text-center">
-              {t("thread.empty", { name: thread.other.name })}
+              {t("thread.empty", { name: otherName })}
             </p>
           )}
 
@@ -273,7 +274,7 @@ export const ThreadView = ({
         <div className="bg-muted/50 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
           <p className="type-small text-muted-foreground">
             {blockedByMe
-              ? t("thread.youBlocked", { name: thread.other.name })
+              ? t("thread.youBlocked", { name: otherName })
               : t("thread.readOnly")}
           </p>
           {blockedByMe && (

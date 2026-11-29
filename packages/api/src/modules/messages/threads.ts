@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, inArray, or, sql } from "@workspace/db";
+import { and, desc, eq, exists, or, sql } from "@workspace/db";
 import {
   blockedUser,
   booking,
@@ -25,7 +25,7 @@ import {
 } from "./access";
 import { contextFor, loadContext } from "./context";
 import { messageError } from "./errors";
-import { PREVIEW_MAX, THREADS_MAX } from "./schema";
+import { PREVIEW_MAX, THREADS_PAGE } from "./schema";
 
 import type { StartThreadInput } from "./schema";
 
@@ -150,9 +150,10 @@ const unreadOf = (me: string) =>
 const preview = (body: string) =>
   body.length > PREVIEW_MAX ? `${body.slice(0, PREVIEW_MAX - 1)}…` : body;
 
-/** My threads, newest activity first. A thread with no message yet stays out of the list. */
-export const listThreads = async (me: string) => {
-  const rows = await db
+/** My threads, newest activity first, one page at a time. A thread with no message yet stays out. */
+export const listThreads = async (me: string, before?: string) => {
+  const mine = or(eq(conversation.userAId, me), eq(conversation.userBId, me));
+  const found = await db
     .select({
       id: conversation.id,
       userAId: conversation.userAId,
@@ -164,52 +165,60 @@ export const listThreads = async (me: string) => {
     .from(conversation)
     .where(
       and(
-        or(eq(conversation.userAId, me), eq(conversation.userBId, me)),
+        mine,
         exists(
           db
             .select({ one: sql`1` })
             .from(message)
             .where(eq(message.conversationId, conversation.id)),
         ),
+        before
+          ? sql`(conversation.last_message_at, conversation.id) < (
+              select c.last_message_at, c.id from ${conversation} c
+              where c.id = ${before} and (c.user_a_id = ${me} or c.user_b_id = ${me}))`
+          : undefined,
       ),
     )
     .orderBy(desc(conversation.lastMessageAt), desc(conversation.id))
-    .limit(THREADS_MAX);
+    .limit(THREADS_PAGE + 1);
 
-  if (rows.length === 0) return { items: [] };
+  const hasMore = found.length > THREADS_PAGE;
+  const rows = found.slice(0, THREADS_PAGE);
+  if (rows.length === 0) return { items: [], hasMore: false };
 
   const [people, context, last, blocked] = await Promise.all([
     loadPeople(rows.map((row) => otherOf(row, me))),
     loadContext(rows),
-    db
-      .selectDistinctOn([message.conversationId], {
-        conversationId: message.conversationId,
-        id: message.id,
-        senderId: message.senderId,
-        body: message.body,
-        createdAt: message.createdAt,
-      })
-      .from(message)
-      .where(
-        inArray(
-          message.conversationId,
-          rows.map((row) => row.id),
-        ),
-      )
-      .orderBy(
-        message.conversationId,
-        desc(message.createdAt),
-        desc(message.id),
-      ),
+    /* One latest row per thread, each an indexed ORDER BY … LIMIT 1 on (conversation_id, created_at). */
+    db.execute<{
+      conversation_id: string;
+      id: string;
+      sender_id: string;
+      body: string;
+      created_at: Date;
+    }>(sql`
+      select l.conversation_id, l.id, l.sender_id, l.body, l.created_at
+      from (values ${sql.join(
+        rows.map((row) => sql`(${row.id}::text)`),
+        sql`, `,
+      )}) as t(id)
+      cross join lateral (
+        select m.conversation_id, m.id, m.sender_id, m.body, m.created_at
+        from ${message} m
+        where m.conversation_id = t.id
+        order by m.created_at desc, m.id desc
+        limit 1
+      ) l`),
     db
       .select({ id: blockedUser.blockedId })
       .from(blockedUser)
       .where(eq(blockedUser.blockerId, me)),
   ]);
-  const lastOf = new Map(last.map((item) => [item.conversationId, item]));
+  const lastOf = new Map(last.map((item) => [item.conversation_id, item]));
   const blockedIds = new Set(blocked.map((item) => item.id));
 
   return {
+    hasMore,
     items: rows.map((row) => {
       const otherId = otherOf(row, me);
       const latest = lastOf.get(row.id);
@@ -221,9 +230,9 @@ export const listThreads = async (me: string) => {
         lastMessage: latest
           ? {
               id: latest.id,
-              fromMe: latest.senderId === me,
+              fromMe: latest.sender_id === me,
               preview: preview(latest.body),
-              createdAt: latest.createdAt.toISOString(),
+              createdAt: new Date(latest.created_at).toISOString(),
             }
           : null,
         lastMessageAt: row.lastMessageAt.toISOString(),
@@ -271,22 +280,44 @@ export const unreadCount = async (me: string) => {
 };
 
 /**
- * Everything up to the newest message is read. Idempotent, only ever moves forward, and it
- * also clears the collapsed "new message" notification of this thread.
+ * Marks the thread read up to one message the reader has on screen: the position only moves
+ * forward, only to that message (so something that arrived after it stays unread), and the
+ * collapsed "new message" notification is cleared only when nothing unread is left.
  */
-export const markRead = async (me: string, id: string) => {
+export const markRead = async (me: string, id: string, upTo: string) => {
   const thread = await participantThread(me, id);
   const mine = thread.userAId === me;
   const column = mine ? conversation.lastReadAAt : conversation.lastReadBAt;
-  const newest = sql`coalesce((select max(m.created_at) from ${message} m
-    where m.conversation_id = ${conversation.id}), '-infinity'::timestamptz)`;
-  const next = sql`greatest(coalesce(${column}, '-infinity'::timestamptz), ${newest})`;
+
+  const [target] = await db
+    .select({ createdAt: message.createdAt })
+    .from(message)
+    .where(and(eq(message.id, upTo), eq(message.conversationId, id)));
+  if (!target) throw messageError("notFound");
+
+  /* Taken from the row itself (full precision), never from a JS date. */
+  const at = sql`(select m.created_at from ${message} m where m.id = ${upTo})`;
+  const next = sql`greatest(coalesce(${column}, '-infinity'::timestamptz), ${at})`;
 
   await db.transaction(async (tx) => {
     await tx
       .update(conversation)
       .set(mine ? { lastReadAAt: next } : { lastReadBAt: next })
       .where(eq(conversation.id, id));
+
+    const [left] = await tx
+      .select({ value: sql<number>`count(*)::int` })
+      .from(message)
+      .where(
+        and(
+          eq(message.conversationId, id),
+          sql`${message.senderId} <> ${me}`,
+          sql`${message.createdAt} > (select case when c.user_a_id = ${me}
+            then c.last_read_a_at else c.last_read_b_at end
+            from ${conversation} c where c.id = ${id})`,
+        ),
+      );
+    if ((left?.value ?? 0) > 0) return;
 
     await tx
       .update(notification)

@@ -41,12 +41,16 @@ const unwrap = async <T>(response: Response): Promise<T> => {
 
 export const messagesKeys = {
   all: ["messages"] as const,
+  /** Scoped to the signed-in account, so another account in the same tab never sees these. */
   threads: ["messages", "threads"] as const,
+  threadsFor: (userId: string) => ["messages", "threads", userId] as const,
   unread: ["messages", "unread"] as const,
 };
 
-export const fetchThreads = async () =>
-  unwrap<ThreadsData>(await api.messages.$get());
+export const fetchThreads = async (before?: string) =>
+  unwrap<ThreadsData>(
+    await api.messages.$get({ query: before ? { before } : {} }),
+  );
 
 export const fetchUnread = async () =>
   unwrap<{ threads: number }>(await api.messages["unread-count"].$get());
@@ -71,8 +75,10 @@ export const postMessage = async (
     duplicate: boolean;
   }>(await api.messages[":id"].messages.$post({ param: { id }, json }));
 
-export const postRead = async (id: string) =>
-  unwrap<{ ok: true }>(await api.messages[":id"].read.$post({ param: { id } }));
+export const postRead = async (id: string, upTo: string) =>
+  unwrap<{ ok: true }>(
+    await api.messages[":id"].read.$post({ param: { id }, json: { upTo } }),
+  );
 
 export const startThread = async (
   json: { experienceId: string } | { bookingId: string },

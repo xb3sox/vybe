@@ -31,11 +31,16 @@ export const THREAD_POLL_MS = 3_000;
 
 const newClientId = () => `c-${crypto.randomUUID()}`;
 
-/** Appends what is new, skipping anything already shown (a send and a poll can both return it). */
+const order = (a: ThreadMessage, b: ThreadMessage) =>
+  a.createdAt === b.createdAt
+    ? a.id.localeCompare(b.id)
+    : a.createdAt.localeCompare(b.createdAt);
+
+/** Merges what is new by id (a send and a poll can both return it), keeping time order. */
 const append = (list: ThreadMessage[], incoming: ThreadMessage[]) => {
   const known = new Set(list.map((m) => m.id));
   const fresh = incoming.filter((m) => !known.has(m.id));
-  return fresh.length > 0 ? [...list, ...fresh] : list;
+  return fresh.length > 0 ? [...list, ...fresh].sort(order) : list;
 };
 
 const prepend = (list: ThreadMessage[], incoming: ThreadMessage[]) => {
@@ -72,6 +77,9 @@ export const useThread = ({
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [incoming, setIncoming] = useState(0);
 
+  /* The polling cursor: the newest message the server has returned to a poll (or the first page).
+     A send acknowledgement never moves it, or a message that landed before my own would be skipped. */
+  const cursorRef = useRef(initial.items.at(-1)?.id ?? null);
   const itemsRef = useRef(items);
   const loadingRef = useRef(false);
   useEffect(() => {
@@ -110,8 +118,10 @@ export const useThread = ({
   );
 
   const poll = useCallback(async () => {
-    const last = itemsRef.current.at(-1);
-    const page = await fetchMessages(threadId, last ? { since: last.id } : {});
+    const since = cursorRef.current;
+    const page = await fetchMessages(threadId, since ? { since } : {});
+    const newest = page.items.at(-1);
+    if (newest) cursorRef.current = newest.id;
     apply(page, { announce: true });
   }, [threadId, apply]);
 
@@ -199,8 +209,7 @@ export const useThread = ({
   }, []);
 
   /* Mark read: the newest message is theirs, I can see it, and I have not marked it yet. */
-  const newest = items.at(-1);
-  const newestFromThem = newest && newest.senderId !== me ? newest.id : null;
+  const newestFromThem = items.findLast((m) => m.senderId !== me)?.id ?? null;
   const markRead = useCallback(async () => {
     if (
       !newestFromThem ||
@@ -213,7 +222,7 @@ export const useThread = ({
 
     markingRef.current = true;
     try {
-      await postRead(threadId);
+      await postRead(threadId, newestFromThem);
       markedRef.current = newestFromThem;
       refreshBadges();
     } catch {

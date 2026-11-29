@@ -1,3 +1,4 @@
+import { requireSession } from "~/lib/auth/guards";
 import { InboxShell } from "~/modules/messages/inbox-shell";
 import { getThreads } from "~/modules/messages/lib/server";
 
@@ -5,7 +6,14 @@ import { getThreads } from "~/modules/messages/lib/server";
 export default async function MessagesLayout(props: {
   children: React.ReactNode;
 }) {
-  const threads = await getThreads();
+  const [session, threads] = await Promise.all([
+    requireSession(),
+    getThreads(),
+  ]);
 
-  return <InboxShell threads={threads}>{props.children}</InboxShell>;
+  return (
+    <InboxShell threads={threads} userId={session.user.id}>
+      {props.children}
+    </InboxShell>
+  );
 }

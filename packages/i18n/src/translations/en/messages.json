@@ -17,6 +17,9 @@
     "you": "You: ",
     "unread": "Unread: {{count}}",
     "blocked": "Blocked",
+    "anonymous": "Vybe guest",
+    "loadMore": "Show more conversations",
+    "loadingMore": "Loading",
     "noMessages": "No messages yet"
   },
   "thread": {

@@ -137,6 +137,42 @@ describe("sending", () => {
   });
 });
 
+describe("send races", () => {
+  it("reusing one key across two threads in parallel never errors out of the database", async () => {
+    const a = await fixture();
+    const second = await t.createListing({ hostId: a.host.id });
+    const started = await call("", a.guest, {
+      json: { experienceId: second.experienceId },
+    });
+    const other = (await started.json()) as { id: string };
+    const clientId = key();
+    const results = await Promise.all([
+      send(a.guest, a.threadId, "same", clientId),
+      send(a.guest, other.id, "same", clientId),
+    ]);
+    expect(results.map((r) => r.status).sort((x, y) => x - y)).toEqual([
+      201, 409,
+    ]);
+  });
+
+  it("a send queued behind a block never lands after the block", async () => {
+    const f = await fixture();
+    for (let round = 0; round < 5; round += 1) {
+      const racers = await Promise.all([
+        call(`/blocks/${f.guest.id}`, f.host, { method: "PUT" }),
+        send(f.guest, f.threadId, `race ${round}`),
+      ]);
+      const sentOk = racers[1].status === 201;
+      expect(await messageCount(f.threadId)).toBe(sentOk ? 1 : 0);
+      expect((await send(f.guest, f.threadId, "after")).status).toBe(403);
+      await call(`/blocks/${f.guest.id}`, f.host, { method: "DELETE" });
+      await t.db
+        .delete(t.schema.message)
+        .where(t.orm.eq(t.schema.message.conversationId, f.threadId));
+    }
+  });
+});
+
 describe("blocking", () => {
   it("stops starting and sending in both directions, keeps history readable, and is reversible", async () => {
     const f = await fixture();
@@ -251,7 +287,11 @@ describe("banned and unverified accounts", () => {
         .status,
     ).toBe(403);
     expect(
-      (await call(`/${f.threadId}/read`, f.guest, { method: "POST" })).status,
+      (
+        await call(`/${f.threadId}/read`, f.guest, {
+          json: { upTo: "x" },
+        })
+      ).status,
     ).toBe(403);
 
     await t.db

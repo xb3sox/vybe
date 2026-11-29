@@ -17,6 +17,9 @@
     "you": "أنت: ",
     "unread": "غير مقروءة: {{count}}",
     "blocked": "حظرتَه",
+    "anonymous": "ضيف فايب",
+    "loadMore": "عرض المزيد من المحادثات",
+    "loadingMore": "جارٍ التحميل",
     "noMessages": "لا رسائل بعد"
   },
   "thread": {

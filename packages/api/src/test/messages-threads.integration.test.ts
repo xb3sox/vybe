@@ -157,7 +157,11 @@ describe("only participants can read or write (IDOR)", () => {
     ).toBe(404);
     expect((await send(stranger, f.threadId, "intruder")).status).toBe(404);
     expect(
-      (await call(`/${f.threadId}/read`, stranger, { method: "POST" })).status,
+      (
+        await call(`/${f.threadId}/read`, stranger, {
+          json: { upTo: first.id },
+        })
+      ).status,
     ).toBe(404);
     expect(
       (
@@ -216,7 +220,7 @@ describe("unread counts and marking read", () => {
   it("counts only the other person's messages and clears them per side", async () => {
     const f = await fixture();
     await sendOk(f.host, f.threadId, "welcome");
-    await sendOk(f.host, f.threadId, "see you soon");
+    const second = await sendOk(f.host, f.threadId, "see you soon");
     await sendOk(f.guest, f.threadId, "thanks");
 
     expect((await unreadFor(f.guest))[0]?.unread).toBe(2);
@@ -228,12 +232,20 @@ describe("unread counts and marking read", () => {
     /* A stranger cannot clear it, and it is still 2. */
     const stranger = await t.signIn();
     expect(
-      (await call(`/${f.threadId}/read`, stranger, { method: "POST" })).status,
+      (
+        await call(`/${f.threadId}/read`, stranger, {
+          json: { upTo: second.id },
+        })
+      ).status,
     ).toBe(404);
     expect((await unreadFor(f.guest))[0]?.unread).toBe(2);
 
     expect(
-      (await call(`/${f.threadId}/read`, f.guest, { method: "POST" })).status,
+      (
+        await call(`/${f.threadId}/read`, f.guest, {
+          json: { upTo: second.id },
+        })
+      ).status,
     ).toBe(200);
     expect((await unreadFor(f.guest))[0]?.unread).toBe(0);
     expect(await body(await call("/unread-count", f.guest))).toEqual({
@@ -244,6 +256,90 @@ describe("unread counts and marking read", () => {
 
     await sendOk(f.host, f.threadId, "one more");
     expect((await unreadFor(f.guest))[0]?.unread).toBe(1);
+  });
+
+  it("reads only up to the message on screen: later arrivals stay unread, foreign ids are refused", async () => {
+    const f = await fixture();
+    const shown = await sendOk(f.host, f.threadId, "on screen");
+    await sendOk(f.host, f.threadId, "arrived after");
+
+    const other = await fixture();
+    const foreign = await sendOk(other.host, other.threadId, "elsewhere");
+    expect(
+      (
+        await call(`/${f.threadId}/read`, f.guest, {
+          json: { upTo: foreign.id },
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (await call(`/${f.threadId}/read`, f.guest, { method: "POST" })).status,
+    ).toBe(422);
+
+    await call(`/${f.threadId}/read`, f.guest, { json: { upTo: shown.id } });
+    expect((await unreadFor(f.guest))[0]?.unread).toBe(1);
+  });
+
+  it("pages the inbox with a cursor and shows suspended partners as the neutral placeholder", async () => {
+    const guest = await t.signIn();
+    const made: { hostId: string; threadId: string }[] = [];
+    for (let i = 0; i < 32; i += 1) {
+      const host = await t.signIn({ role: "HOST" });
+      const listing = await t.createListing({ hostId: host.id });
+      const started = await body<{ id: string }>(
+        await call("", guest, { json: { experienceId: listing.experienceId } }),
+      );
+      made.push({ hostId: host.id, threadId: started.id });
+      await t.db.insert(t.schema.message).values({
+        conversationId: started.id,
+        senderId: host.id,
+        body: `m${i}`,
+      });
+      await t.db
+        .update(t.schema.conversation)
+        .set({ lastMessageAt: new Date(Date.now() + i * 1000) })
+        .where(t.orm.eq(t.schema.conversation.id, started.id));
+    }
+
+    interface Page {
+      items: { id: string; other: { name: string; image: string | null } }[];
+      hasMore: boolean;
+    }
+    const first = await body<Page>(await call("", guest));
+    expect(first.items).toHaveLength(30);
+    expect(first.hasMore).toBe(true);
+    const last = first.items.at(-1)?.id ?? "";
+    const second = await body<Page>(await call(`?before=${last}`, guest));
+    expect(second.items).toHaveLength(2);
+    expect(second.hasMore).toBe(false);
+    const ids = [...first.items, ...second.items].map((i) => i.id);
+    expect(new Set(ids).size).toBe(32);
+
+    const target = made[31];
+    await t.db
+      .update(t.schema.user)
+      .set({ banned: true, name: "Secret Name" })
+      .where(t.orm.eq(t.schema.user.id, target?.hostId ?? ""));
+    const after = await body<Page>(await call("", guest));
+    const row = after.items.find((i) => i.id === target?.threadId);
+    expect(row?.other).toEqual({ id: target?.hostId, name: "", image: null });
+    expect(JSON.stringify(after)).not.toContain("Secret Name");
+  });
+
+  it("never shows an email-derived name", async () => {
+    const f = await fixture();
+    const [row] = await t.db
+      .select()
+      .from(t.schema.user)
+      .where(t.orm.eq(t.schema.user.id, f.host.id));
+    await t.db
+      .update(t.schema.user)
+      .set({ name: row?.email.split("@")[0] ?? "" })
+      .where(t.orm.eq(t.schema.user.id, f.host.id));
+    const view = await body<{ other: { name: string } }>(
+      await call(`/${f.threadId}`, f.guest),
+    );
+    expect(view.other.name).toBe("");
   });
 
   it("hides a thread with no message yet, and orders the list by latest activity", async () => {

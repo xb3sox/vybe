@@ -9,7 +9,13 @@ import { db } from "@workspace/db/server";
 import { NotificationType } from "@workspace/shared/constants";
 
 import { notify } from "../notifications/notify";
-import { canWriteTo, otherOf, participantThread } from "./access";
+import {
+  canWriteTo,
+  loadPeople,
+  lockPair,
+  otherOf,
+  participantThread,
+} from "./access";
 import { messageError } from "./errors";
 import { MESSAGES_PAGE, MESSAGES_PER_MINUTE } from "./schema";
 
@@ -45,6 +51,7 @@ const notifyNewMessage = async (
     titleEn: string | null;
   },
 ) => {
+  /* Only an unread row may be bumped: if the reader cleared it meanwhile, a fresh one is made. */
   const [open] = await tx
     .select({ id: notification.id, data: notification.data })
     .from(notification)
@@ -56,18 +63,22 @@ const notifyNewMessage = async (
         sql`${notification.data}->>'conversationId' = ${input.conversationId}`,
       ),
     )
-    .limit(1);
+    .limit(1)
+    .for("update");
 
   if (open) {
     const seen = typeof open.data.count === "number" ? open.data.count : 1;
-    await tx
+    const bumped = await tx
       .update(notification)
       .set({
         data: { ...open.data, count: seen + 1, senderName: input.senderName },
         createdAt: new Date(),
       })
-      .where(eq(notification.id, open.id));
-    return;
+      .where(
+        and(eq(notification.id, open.id), sql`${notification.readAt} is null`),
+      )
+      .returning({ id: notification.id });
+    if (bumped.length > 0) return;
   }
 
   await notify(tx, {
@@ -97,17 +108,20 @@ const notifyNewMessage = async (
  */
 export const sendMessage = ({
   me,
-  senderName,
   threadId,
   input,
 }: {
   me: string;
-  senderName: string;
   threadId: string;
   input: SendMessageInput;
 }) =>
   db.transaction(async (tx) => {
     const thread = await participantThread(me, threadId, { lock: true, tx });
+
+    /* One sender at a time: the duplicate-key lookup and the rate count are both under it. */
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`message:${me}`}))`,
+    );
 
     /* A retry of the same send: answer with the first one, whatever happened since. */
     const [again] = await tx
@@ -123,13 +137,13 @@ export const sendMessage = ({
       return { message: toDto(again, me), duplicate: true };
     }
 
+    /* The pair lock is shared with block/unblock: a block that finished before this point is
+       seen here, and one that starts later waits for this send to commit. */
     const otherId = otherOf(thread, me);
+    await lockPair(tx, me, otherId);
     const access = await canWriteTo(me, otherId, tx);
     if (!access.canSend) throw messageError("unavailable");
 
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${`message:${me}`}))`,
-    );
     const [recent] = await tx
       .select({ value: count() })
       .from(message)
@@ -170,7 +184,7 @@ export const sendMessage = ({
       recipientId: otherId,
       conversationId: threadId,
       senderId: me,
-      senderName,
+      senderName: (await loadPeople([me], tx)).get(me)?.name ?? "",
       titleAr: listing?.titleAr ?? null,
       titleEn: listing?.titleEn ?? null,
     });

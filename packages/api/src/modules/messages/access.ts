@@ -7,6 +7,7 @@ import {
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 
+import { publicName } from "../../lib/public-name";
 import { messageError } from "./errors";
 
 /** A transaction on the database. */
@@ -104,26 +105,49 @@ export interface Person {
   readonly image: string | null;
 }
 
-/** Public name and avatar only: never email, phone or role. Hosts show their host name. */
-export const loadPeople = async (ids: string[]) => {
+/**
+ * Public name and avatar only: never email, phone or role. Hosts show their host name; an
+ * account named after its email gets "" (the client shows the translated "Vybe guest"); a
+ * suspended or deleted account is the same neutral placeholder, its history stays.
+ */
+export const loadPeople = async (ids: string[], client: Db = db) => {
   const people = new Map<string, Person>();
   if (ids.length === 0) return people;
 
-  const rows = await db
+  const rows = await client
     .select({
       id: user.id,
-      name: sql<string>`coalesce(${hostProfile.displayName}, ${user.name})`,
+      name: user.name,
+      email: user.email,
+      displayName: hostProfile.displayName,
       image: user.image,
+      banned: user.banned,
+      deletedAt: user.deletedAt,
     })
     .from(user)
     .leftJoin(hostProfile, eq(hostProfile.userId, user.id))
     .where(inArray(user.id, ids));
 
   for (const row of rows) {
-    people.set(row.id, { id: row.id, name: row.name, image: row.image });
+    const gone = !!row.banned || row.deletedAt !== null;
+    people.set(row.id, {
+      id: row.id,
+      name: gone
+        ? ""
+        : row.displayName?.trim() || publicName(row.name, row.email),
+      image: gone ? null : row.image,
+    });
   }
 
   return people;
+};
+
+/** Serialises writes between one pair of people (send, block, unblock), whoever is "me". */
+export const lockPair = async (tx: Tx, a: string, b: string) => {
+  const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext(${`pair:${key}`}))`,
+  );
 };
 
 export const ghost = (id: string): Person => ({ id, name: "", image: null });

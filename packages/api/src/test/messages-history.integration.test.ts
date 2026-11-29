@@ -148,13 +148,33 @@ describe("notifications", () => {
     /* The sender is never notified of their own message. */
     expect(await unreadMessageNotifications(f.guest.id)).toHaveLength(0);
 
-    await call(`/${f.threadId}/read`, f.host, { method: "POST" });
+    const newest = await t.db
+      .select()
+      .from(t.schema.message)
+      .where(t.orm.eq(t.schema.message.conversationId, f.threadId))
+      .orderBy(t.orm.desc(t.schema.message.createdAt));
+    await call(`/${f.threadId}/read`, f.host, {
+      json: { upTo: newest[0]?.id },
+    });
     expect(await unreadMessageNotifications(f.host.id)).toHaveLength(0);
 
     await sendOk(f.guest, f.threadId, "four");
     const next = await unreadMessageNotifications(f.host.id);
     expect(next).toHaveLength(1);
     expect(next[0]?.data).toMatchObject({ count: 1 });
+  });
+
+  it("makes a fresh alert when the bell already cleared the old one", async () => {
+    const f = await fixture();
+    await sendOk(f.guest, f.threadId, "one");
+    await t.db
+      .update(t.schema.notification)
+      .set({ readAt: new Date() })
+      .where(t.orm.eq(t.schema.notification.userId, f.host.id));
+    await sendOk(f.guest, f.threadId, "two");
+    const rows = await unreadMessageNotifications(f.host.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.data).toMatchObject({ count: 1 });
   });
 
   it("does not collapse across threads", async () => {
@@ -215,6 +235,24 @@ describe("reporting a message", () => {
     const detail = await t.moderation.getReport(row?.id ?? "");
     expect(detail.target.excerpt).toBe("pay me outside the app");
     expect(detail.target.titleEn).toBe("Desert dinner");
+  });
+
+  it("the generic reports service takes a message from a participant only", async () => {
+    const { createReport } = await import("../modules/reports/service");
+    const f = await fixture();
+    const theirs = await sendOk(f.guest, f.threadId, "generic route");
+    const input = {
+      targetType: "MESSAGE" as const,
+      targetId: theirs.id,
+      reason: "SPAM" as const,
+    };
+    const stranger = await t.signIn();
+    await expect(
+      createReport({ reporterId: stranger.id, input }),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      createReport({ reporterId: f.host.id, input }),
+    ).resolves.toHaveProperty("id");
   });
 
   it("refuses your own message, a duplicate, a stranger, a bad reason, and the 10-a-day cap", async () => {

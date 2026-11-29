@@ -9,6 +9,8 @@ import {
 } from "./moderation";
 import {
   listMessagesQuerySchema,
+  listThreadsQuerySchema,
+  markReadSchema,
   reportMessageSchema,
   sendMessageSchema,
   startThreadSchema,
@@ -29,7 +31,9 @@ import {
  * Someone else's thread or message is a 404, so ids cannot be probed.
  */
 export const messagesRouter = new Hono()
-  .get("/", requireUser, async (c) => c.json(await listThreads(c.var.user.id)))
+  .get("/", requireUser, validate("query", listThreadsQuerySchema), async (c) =>
+    c.json(await listThreads(c.var.user.id, c.req.valid("query").before)),
+  )
   .post(
     "/",
     requireUser,
@@ -91,13 +95,23 @@ export const messagesRouter = new Hono()
     async (c) => {
       const result = await sendMessage({
         me: c.var.user.id,
-        senderName: c.var.user.name,
         threadId: c.req.param("id"),
         input: c.req.valid("json"),
       });
       return c.json(result, result.duplicate ? 200 : 201);
     },
   )
-  .post("/:id/read", requireUser, requireVerified, async (c) =>
-    c.json(await markRead(c.var.user.id, c.req.param("id"))),
+  .post(
+    "/:id/read",
+    requireUser,
+    requireVerified,
+    validate("json", markReadSchema),
+    async (c) =>
+      c.json(
+        await markRead(
+          c.var.user.id,
+          c.req.param("id"),
+          c.req.valid("json").upTo,
+        ),
+      ),
   );

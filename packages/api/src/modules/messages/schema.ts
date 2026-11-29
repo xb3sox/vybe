@@ -7,7 +7,7 @@ export const MESSAGE_MAX = 2000;
 export const MESSAGES_PER_MINUTE = 30;
 export const MESSAGES_PAGE = 30;
 export const MESSAGES_PAGE_MAX = 50;
-export const THREADS_MAX = 100;
+export const THREADS_PAGE = 30;
 export const PREVIEW_MAX = 140;
 export const REPORT_NOTE_MAX = 500;
 export const REPORTS_PER_DAY = 10;
@@ -75,3 +75,13 @@ export const reportMessageSchema = z.object({
     .optional(),
 });
 export type ReportMessageInput = z.infer<typeof reportMessageSchema>;
+
+export const listThreadsQuerySchema = z.object({
+  /** Older than this thread (by last activity): the next page of the inbox. */
+  before: id.optional(),
+});
+
+export const markReadSchema = z.object({
+  /** The newest message from the other person that the reader has on screen. */
+  upTo: id,
+});

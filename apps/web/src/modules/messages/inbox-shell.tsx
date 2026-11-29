@@ -3,6 +3,7 @@
 import { useSelectedLayoutSegment } from "next/navigation";
 
 import { cn } from "@workspace/ui";
+import { useMediaQuery } from "@workspace/ui-web/hooks/use-media-query";
 
 import { ThreadList } from "./thread-list";
 
@@ -15,12 +16,15 @@ import type { ThreadsData } from "./lib/server";
  */
 export const InboxShell = ({
   threads,
+  userId,
   children,
 }: {
   threads: ThreadsData | null;
+  userId: string;
   children: React.ReactNode;
 }) => {
   const open = useSelectedLayoutSegment() !== null;
+  const desktop = useMediaQuery("(min-width: 768px)");
 
   return (
     <div className="mx-auto w-full max-w-[1280px] md:px-6 md:py-4 lg:px-8">
@@ -38,7 +42,11 @@ export const InboxShell = ({
             open ? "hidden" : "flex w-full",
           )}
         >
-          <ThreadList initial={threads} />
+          <ThreadList
+            initial={threads}
+            userId={userId}
+            visible={desktop || !open}
+          />
         </aside>
         <section
           className={cn(
