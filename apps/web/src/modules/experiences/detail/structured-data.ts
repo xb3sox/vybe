@@ -46,22 +46,16 @@ export const getExperienceJsonLd = (
         ? "https://schema.org/InStock"
         : "https://schema.org/SoldOut",
   };
+  /* City and district only: the exact meeting spot is never published. */
   const place = {
     "@type": "Place",
-    name: experience.meetingPoint ?? experience.cityLabel,
+    name: experience.cityLabel,
     address: {
       "@type": "PostalAddress",
       addressLocality: experience.cityLabel,
+      ...(experience.district && { addressRegion: experience.district }),
       addressCountry: experience.country,
     },
-    ...(experience.latitude !== null &&
-      experience.longitude !== null && {
-        geo: {
-          "@type": "GeoCoordinates",
-          latitude: experience.latitude,
-          longitude: experience.longitude,
-        },
-      }),
   };
   const organizer = { "@type": "Person", name: experience.host.name };
 

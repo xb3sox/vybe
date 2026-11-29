@@ -43,19 +43,42 @@ describe("experience detail", () => {
     expect(ar.body).toMatchObject({
       title: "جولة تراثية في الدرعية",
       cityLabel: "الرياض",
-      meetingPoint: "بوابة البجيري",
       included: ["مرشد مرخّص"],
     });
     expect(en.body).toMatchObject({
       title: "Diriyah heritage walk",
       cityLabel: "Riyadh",
-      meetingPoint: "Bujairi gate",
       included: ["Licensed guide"],
       priceHalalas: 18_000,
       currency: "SAR",
       cancellationPolicy: "FLEXIBLE",
       timezone: "Asia/Riyadh",
     });
+  });
+
+  it("keeps the exact meeting spot out of the public listing", async () => {
+    const { body } = await get<ExperienceDetailDto>("/diriyah-heritage-walk");
+    const text = JSON.stringify(body);
+
+    expect(body).not.toHaveProperty("meetingPoint");
+    expect(body).not.toHaveProperty("latitude");
+    expect(body).not.toHaveProperty("longitude");
+    expect(text).not.toContain("Bujairi gate");
+    expect(text).not.toContain("24.7337");
+    expect(text).not.toContain("46.5727");
+    expect(body.city).toBe("Riyadh");
+  });
+
+  it("hands the exact meeting spot to the booking slice only", async () => {
+    const { getMeetingPointForBooking } =
+      await import("../modules/experiences/detail");
+
+    expect(await getMeetingPointForBooking("e_diriyah", "ar")).toEqual({
+      meetingPoint: "بوابة البجيري",
+      latitude: 24.7337,
+      longitude: 46.5727,
+    });
+    expect(await getMeetingPointForBooking("missing", "en")).toBeNull();
   });
 
   it("lists upcoming slots only, soonest first, with seats left", async () => {

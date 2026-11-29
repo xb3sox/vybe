@@ -47,6 +47,7 @@ export const FilterForm = ({
 }: FilterFormProps) => {
   const action = localePath(locale, pathsConfig.experiences.index);
   const id = (name: string) => `${idPrefix}-${name}`;
+  const today = toLocalDay(new Date());
   /* A city or category from a shared link stays selectable even with no listings. */
   const cities = facets.cities.some((city) => city.city === filters.city)
     ? facets.cities
@@ -120,28 +121,39 @@ export const FilterForm = ({
               id={id("date")}
               name="date"
               type="date"
-              min={toLocalDay(new Date())}
+              min={today}
               defaultValue={filters.date ?? ""}
               className={controlClass}
             />
           </div>
+          {/* Kept in the form so a weekend (Fri to Sat) search survives a filter change. */}
           <div className="flex flex-col gap-1.5">
-            <FieldLabel htmlFor={id("guests")}>
-              {t("filters.guests")}
-            </FieldLabel>
-            <NativeSelect
-              id={id("guests")}
-              name="guests"
-              defaultValue={filters.guests ?? ""}
-            >
-              <option value="">{t("filters.anyGuests")}</option>
-              {GUEST_OPTIONS.map((count) => (
-                <option key={count} value={count}>
-                  {formatNumber(count, { locale })}
-                </option>
-              ))}
-            </NativeSelect>
+            <FieldLabel htmlFor={id("to")}>{t("filters.dateTo")}</FieldLabel>
+            <input
+              id={id("to")}
+              name="to"
+              type="date"
+              min={today}
+              defaultValue={filters.to ?? ""}
+              className={controlClass}
+            />
           </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel htmlFor={id("guests")}>{t("filters.guests")}</FieldLabel>
+          <NativeSelect
+            id={id("guests")}
+            name="guests"
+            defaultValue={filters.guests ?? ""}
+          >
+            <option value="">{t("filters.anyGuests")}</option>
+            {GUEST_OPTIONS.map((count) => (
+              <option key={count} value={count}>
+                {formatNumber(count, { locale })}
+              </option>
+            ))}
+          </NativeSelect>
         </div>
 
         <fieldset className="flex flex-col gap-1.5">
@@ -154,7 +166,7 @@ export const FilterForm = ({
               type="number"
               inputMode="numeric"
               min={0}
-              step={10}
+              step={1}
               defaultValue={filters.min ?? ""}
               aria-label={t("filters.priceMin")}
               placeholder={t("filters.min")}
@@ -165,7 +177,7 @@ export const FilterForm = ({
               type="number"
               inputMode="numeric"
               min={0}
-              step={10}
+              step={1}
               defaultValue={filters.max ?? ""}
               aria-label={t("filters.priceMax")}
               placeholder={t("filters.max")}

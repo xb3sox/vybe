@@ -68,6 +68,8 @@ const listings: Schema.NewExperience[] = [
     reviewCount: 4,
     meetingPointAr: "بوابة البجيري",
     meetingPointEn: "Bujairi gate",
+    latitude: 24.7337,
+    longitude: 46.5727,
     includedEn: ["Licensed guide"],
     includedAr: ["مرشد مرخّص"],
   },
@@ -114,6 +116,8 @@ const listings: Schema.NewExperience[] = [
     category: "FOOD",
     city: "Jeddah",
     audience: ["FAMILIES"],
+    /* Needs four guests: a slot with fewer seats left is not bookable. */
+    minGuests: 4,
     priceHalalas: 15_000,
     popularity: 20,
   },
@@ -190,7 +194,11 @@ export const search = async (query: string, locale = "en") => {
 const parse = (query: string) =>
   Object.fromEntries(new URLSearchParams(query).entries());
 
-export const slotDays = { near: future(3), far: future(10) };
+export const slotDays = {
+  near: future(3),
+  far: future(10),
+  beyond: future(120),
+};
 
 /** Creates `<db>_test_<suffix>`, seeds it and wires the router under test. */
 export const setupDiscover = async (suffix: string) => {
@@ -250,6 +258,10 @@ export const setupDiscover = async (suffix: string) => {
     /* 21:30 UTC is already the next calendar day in Dubai (UTC+4). */
     slot("s_dubai", "e_dubai", new Date(future(5, 21).getTime() + HOUR / 2)),
     slot("s_draft", "e_draft", slotDays.near),
+    /* One seat left, but the listing needs four guests. */
+    slot("s_too_few", "e_balad", slotDays.far, { seatsLeft: 1 }),
+    /* Open, but beyond the 90-day booking window. */
+    slot("s_too_far", "e_hike", slotDays.beyond),
   ]);
 
   const pastStart = new Date(Date.now() - 5 * DAY);

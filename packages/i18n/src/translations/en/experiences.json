@@ -40,7 +40,8 @@
     "anyCity": "Any city",
     "category": "Category",
     "anyCategory": "Any category",
-    "date": "Date",
+    "date": "From",
+    "dateTo": "To",
     "guests": "Guests",
     "anyGuests": "Any size",
     "price": "Price per person (SAR)",
@@ -106,8 +107,7 @@
     "toBring": "What to bring",
     "meetingPoint": {
       "title": "Where you will meet",
-      "note": "You get the exact spot and directions with your booking.",
-      "openMap": "Open in maps"
+      "note": "You get the exact spot and directions with your booking."
     },
     "host": {
       "title": "Your host",

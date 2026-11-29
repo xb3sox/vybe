@@ -1,8 +1,10 @@
 import * as z from "zod";
 
 import {
+  daysBetween,
   ExperienceSort,
   isCalendarDay,
+  MAX_DATE_RANGE_DAYS,
   MAX_SEARCH_GUESTS,
 } from "@workspace/api/lib/experiences";
 import {
@@ -58,6 +60,14 @@ const price = z.coerce
 
 const AUDIENCES = new Set<string>(enumValues(AudienceTag));
 
+/** A usable end date: valid, not before the start, and within the range cap. */
+const isRange = (from: string | undefined, to: string | undefined) =>
+  !!from &&
+  !!to &&
+  isCalendarDay(to) &&
+  to >= from &&
+  daysBetween(from, to) <= MAX_DATE_RANGE_DAYS;
+
 /** Reads filters from the URL. Anything invalid is dropped, never thrown. */
 export const parseSearchParams = (raw: RawSearchParams): SearchFilters => {
   const date = first(raw.date);
@@ -81,8 +91,7 @@ export const parseSearchParams = (raw: RawSearchParams): SearchFilters => {
       .parse(first(raw.category)),
     audience: [...new Set(audienceValues)],
     date: validDate,
-    to:
-      validDate && to && isCalendarDay(to) && to >= validDate ? to : undefined,
+    to: isRange(validDate, to) ? to : undefined,
     guests: positiveInt(MAX_SEARCH_GUESTS).parse(first(raw.guests)),
     min,
     max: max !== undefined && min !== undefined && max < min ? undefined : max,

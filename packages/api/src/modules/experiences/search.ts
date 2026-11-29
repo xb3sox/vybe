@@ -62,9 +62,12 @@ export const parseSearchQuery = (query: string) => {
   };
 };
 
-/** Every term must match, each as a prefix ("diri" finds "Diriyah"). */
+/**
+ * Every term must match, each as a prefix ("diri" finds "Diriyah"). A single
+ * letter is matched whole: as a prefix it would match half the catalogue.
+ */
 const prefixQuery = (terms: string[]) =>
-  sql`to_tsquery('simple', vybe_search_normalize(${terms.map((term) => `${term}:*`).join(" & ")}))`;
+  sql`to_tsquery('simple', vybe_search_normalize(${terms.map((term) => (term.length > 1 ? `${term}:*` : term)).join(" & ")}))`;
 
 const HAS_LATIN = /[a-z]/i;
 
@@ -77,9 +80,20 @@ const textMatch = (terms: string[], raw: string): SQL => {
   ];
 
   if (HAS_LATIN.test(raw)) {
-    /* English stemming: "hikes" finds "hike". */
+    const latin = terms.filter((term) => HAS_LATIN.test(term));
+    const other = terms.filter((term) => !HAS_LATIN.test(term));
+
+    /*
+     * English stemming: "hikes" finds "hike". In a mixed query
+     * ("pottery عائلات") the Arabic terms must still match.
+     */
     matches.push(
-      sql`${searchVector} @@ plainto_tsquery('english', ${terms.filter((term) => HAS_LATIN.test(term)).join(" ")})`,
+      and(
+        sql`${searchVector} @@ plainto_tsquery('english', ${latin.join(" ")})`,
+        other.length > 0
+          ? sql`${searchVector} @@ ${prefixQuery(other)}`
+          : undefined,
+      ) ?? sql`false`,
     );
   }
 

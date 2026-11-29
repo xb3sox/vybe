@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, ne, sql } from "@workspace/db";
+import { and, asc, count, desc, eq, ne, sql } from "@workspace/db";
 import {
   availabilitySlot,
   experience,
@@ -10,13 +10,14 @@ import { SlotStatus } from "@workspace/shared/constants";
 
 import {
   cardColumns,
+  inBookingWindow,
   isPublic,
   pick,
   pickList,
   selectCards,
   toCard,
 } from "./queries";
-import { REVIEWS_PAGE_SIZE, SLOT_WINDOW_DAYS } from "./schema";
+import { REVIEWS_PAGE_SIZE } from "./schema";
 
 import type {
   ExperienceCardDto,
@@ -55,8 +56,7 @@ export const getSlots = async (experienceId: string): Promise<SlotDto[]> => {
       and(
         eq(availabilitySlot.experienceId, experienceId),
         ne(availabilitySlot.status, SlotStatus.CANCELLED),
-        gt(availabilitySlot.startsAt, sql`now()`),
-        sql`${availabilitySlot.startsAt} < now() + make_interval(days => ${SLOT_WINDOW_DAYS})`,
+        inBookingWindow,
       ),
     )
     .orderBy(asc(availabilitySlot.startsAt))
@@ -190,10 +190,6 @@ const detailColumns = {
   toBringEn: experience.toBringEn,
   languages: experience.languages,
   district: experience.district,
-  meetingPointAr: experience.meetingPointAr,
-  meetingPointEn: experience.meetingPointEn,
-  latitude: experience.latitude,
-  longitude: experience.longitude,
   minGuests: experience.minGuests,
   cancellationPolicy: experience.cancellationPolicy,
   publishedAt: experience.publishedAt,
@@ -230,9 +226,6 @@ export const getExperienceBySlug = async (
     toBring: pickList(locale, row.toBringAr, row.toBringEn),
     languages: row.languages,
     district: row.district,
-    meetingPoint: pick(locale, row.meetingPointAr, row.meetingPointEn) || null,
-    latitude: row.latitude,
-    longitude: row.longitude,
     minGuests: row.minGuests,
     cancellationPolicy: row.cancellationPolicy,
     images: row.images,
@@ -241,6 +234,38 @@ export const getExperienceBySlug = async (
     host,
     slots,
     reviews: { ...summary, items: reviews.items },
+  };
+};
+
+/**
+ * The exact meeting spot of a listing. NOT public: the anonymous API and the
+ * experience page only ever show city + district.
+ *
+ * TODO(booking): call this from the booking confirmation / trip page, after
+ * checking that the caller holds a confirmed booking for this listing (or is
+ * its host or an admin). There is deliberately no route for it here.
+ */
+export const getMeetingPointForBooking = async (
+  experienceId: string,
+  locale: string,
+) => {
+  const [row] = await db
+    .select({
+      meetingPointAr: experience.meetingPointAr,
+      meetingPointEn: experience.meetingPointEn,
+      latitude: experience.latitude,
+      longitude: experience.longitude,
+    })
+    .from(experience)
+    .where(eq(experience.id, experienceId))
+    .limit(1);
+
+  if (!row) return null;
+
+  return {
+    meetingPoint: pick(locale, row.meetingPointAr, row.meetingPointEn) || null,
+    latitude: row.latitude,
+    longitude: row.longitude,
   };
 };
 

@@ -10,6 +10,7 @@ export {
 } from "../modules/experiences/queries";
 export {
   getExperienceBySlug,
+  getMeetingPointForBooking,
   getReviews,
   getSimilarExperiences,
   getSlots,

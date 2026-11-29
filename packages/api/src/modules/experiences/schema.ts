@@ -28,20 +28,33 @@ export const DEFAULT_PAGE_SIZE = 12;
 export const MAX_PAGE_SIZE = 48;
 export const MAX_SEARCH_GUESTS = 16;
 export const REVIEWS_PAGE_SIZE = 6;
-/** Slots are listed this many days ahead. */
+/** Slots can be booked (and are searched and listed) this many days ahead. */
 export const SLOT_WINDOW_DAYS = 90;
+/** Longest day range one search may ask for. */
+export const MAX_DATE_RANGE_DAYS = 31;
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Rejects shapes like 2026-02-30 that `Date` would silently roll over. */
 export const isCalendarDay = (value: string) => {
-  if (!ISO_DAY.test(value)) return false;
+  /* JavaScript accepts year 0000; PostgreSQL dates do not. */
+  if (!ISO_DAY.test(value) || value.startsWith("0000")) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
 
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 };
 
 const day = z.string().refine(isCalendarDay, { message: "Invalid date" });
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Whole days from one calendar day to another (both already validated). */
+export const daysBetween = (from: string, to: string) =>
+  Math.round(
+    (new Date(`${to}T00:00:00.000Z`).getTime() -
+      new Date(`${from}T00:00:00.000Z`).getTime()) /
+      DAY_MS,
+  );
 
 const csv = <T extends string>(values: readonly [T, ...T[]]) =>
   z
@@ -86,6 +99,13 @@ export const listExperiencesQuerySchema = z
     message: "Invalid date range",
     path: ["dateTo"],
   })
+  .refine(
+    (v) =>
+      !v.date ||
+      !v.dateTo ||
+      daysBetween(v.date, v.dateTo) <= MAX_DATE_RANGE_DAYS,
+    { message: "Date range too long", path: ["dateTo"] },
+  )
   .refine(
     (v) =>
       v.minPriceHalalas === undefined ||
@@ -202,10 +222,8 @@ export interface ExperienceDetailDto extends ExperienceCardDto {
   included: string[];
   toBring: string[];
   languages: string[];
+  /** Public location is city + district only; the exact spot comes with a booking. */
   district: string | null;
-  meetingPoint: string | null;
-  latitude: number | null;
-  longitude: number | null;
   minGuests: number;
   cancellationPolicy: CancellationPolicy;
   images: string[];

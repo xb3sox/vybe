@@ -117,7 +117,7 @@ describe("no PII leaves the API", () => {
       expect(text).not.toContain(GUEST_EMAIL);
       expect(text).not.toContain("@test.local");
       expect(text).not.toMatch(
-        /"(email|emailVerified|phone|role|banned|banReason|hostId|hostRevokedByAdmin|rejectionNote|suspendedByAdmin|viewCount)"/,
+        /"(email|emailVerified|phone|role|banned|banReason|hostId|hostRevokedByAdmin|rejectionNote|suspendedByAdmin|viewCount|meetingPoint|latitude|longitude)"/,
       );
     }
   });
@@ -185,6 +185,18 @@ describe("search", () => {
       "edge-of-the-world-hike",
     ]);
     expect(await search("q=أُمْسِيَة", "ar")).toEqual(["desert-coffee-evening"]);
+  });
+
+  it("requires the Arabic terms of a mixed Arabic and English query", async () => {
+    /* "heritage" alone finds the Diriyah walk; that listing has no "القهوة". */
+    expect(await search("q=heritage")).toContain("diriyah-heritage-walk");
+    expect(await search("q=heritage القهوة")).toEqual([]);
+    expect(await search("q=hikes حافة")).toEqual(["edge-of-the-world-hike"]);
+    expect(await search("q=coffee القهوة")).toEqual(["desert-coffee-evening"]);
+  });
+
+  it("matches a single letter whole, not as a prefix", async () => {
+    expect(await search("q=d")).toEqual([]);
   });
 
   it("understands a city named in the query, in either language", async () => {
@@ -270,6 +282,29 @@ describe("filters", () => {
     ).toEqual([]);
   });
 
+  it("never offers a date the picker could not book", async () => {
+    const far = dayIn(slotDays.far, "Asia/Riyadh");
+    const beyond = dayIn(slotDays.beyond, "Asia/Riyadh");
+
+    /* Al-Balad needs four guests and has one seat left on that day. */
+    expect(await search(`date=${far}`)).toEqual(["diriyah-heritage-walk"]);
+    expect(await search(`date=${far}&city=Jeddah`)).toEqual([]);
+    /* The hike's only open slot is past the booking window. */
+    expect(await search(`date=${beyond}`)).toEqual([]);
+
+    const { body } = await get<ExperienceListDto>("?pageSize=48");
+    const nextDate = (slug: string) =>
+      body.items.find((item) => item.slug === slug)?.nextSlotAt;
+
+    expect(nextDate("al-balad-food-walk")).toBeNull();
+    expect(nextDate("edge-of-the-world-hike")).toBeNull();
+    expect(nextDate("diriyah-heritage-walk")).not.toBeNull();
+  });
+
+  it("accepts a day range up to the cap", async () => {
+    expect((await get("?date=2030-01-01&dateTo=2030-02-01")).status).toBe(200);
+  });
+
   it("reads the day in the listing's own time zone", async () => {
     const instant = new Date(future(5, 21).getTime() + HOUR / 2);
     const dubaiDay = dayIn(instant, "Asia/Dubai");
@@ -292,6 +327,9 @@ describe("filters", () => {
 
   it.each([
     "date=2026-02-30",
+    "date=0000-01-01",
+    "date=2030-01-01&dateTo=0000-01-01",
+    "date=2030-01-01&dateTo=2030-03-15",
     "date=tomorrow",
     "dateTo=2030-01-01",
     "date=2030-01-05&dateTo=2030-01-01",
@@ -364,13 +402,15 @@ describe("sorting and pagination", () => {
     expect(body).toMatchObject({ page: 1, pageSize: 12 });
   });
 
-  it("lets shared caches keep the list, but never the live detail", async () => {
-    expect((await get("")).headers.get("cache-control")).toContain("public");
-    expect(
-      (await get("/diriyah-heritage-walk")).headers.get("cache-control"),
-    ).toBe("no-store");
-    expect(
-      (await get("/diriyah-heritage-walk/slots")).headers.get("cache-control"),
-    ).toBe("no-store");
+  it.each([
+    "",
+    "/facets",
+    "/diriyah-heritage-walk",
+    "/diriyah-heritage-walk/slots",
+    "/diriyah-heritage-walk/reviews",
+    "/diriyah-heritage-walk/similar",
+  ])("never lets a shared cache keep %s", async (path) => {
+    /* Moderation and language negotiation must reach every visitor at once. */
+    expect((await get(path)).headers.get("cache-control")).toBe("no-store");
   });
 });

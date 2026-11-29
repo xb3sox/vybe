@@ -11,10 +11,15 @@ import {
 } from "@workspace/db";
 import { availabilitySlot, experience } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
-import { ExperienceStatus, SlotStatus } from "@workspace/shared/constants";
+import {
+  ExperienceStatus,
+  HttpStatusCode,
+  SlotStatus,
+} from "@workspace/shared/constants";
+import { HttpException } from "@workspace/shared/utils";
 
 import { getCityLabel } from "./cities";
-import { ExperienceSort } from "./schema";
+import { ExperienceSort, SLOT_WINDOW_DAYS } from "./schema";
 import { buildSearchClause } from "./search";
 
 import type {
@@ -46,13 +51,24 @@ const isoUtc = (value: SQL) =>
     string | null
   >`to_char(${value} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
 
-/** A slot that can still be booked for `guests` people. */
+/** Slots start in the future and inside the booking window. */
+export const inBookingWindow = and(
+  sql`${availabilitySlot.startsAt} > now()`,
+  sql`${availabilitySlot.startsAt} < now() + make_interval(days => ${SLOT_WINDOW_DAYS})`,
+);
+
+/**
+ * A slot of the current listing that can really be booked for `guests` people:
+ * open, inside the booking window, and with seats for the party AND for the
+ * listing's own minimum. Search, the card's "next date" and the picker all
+ * follow this one rule (the picker applies the same seat rule in the browser).
+ */
 export const bookableSlot = (guests = 1) =>
   and(
     eq(availabilitySlot.experienceId, experience.id),
     eq(availabilitySlot.status, SlotStatus.OPEN),
-    sql`${availabilitySlot.startsAt} > now()`,
-    gte(availabilitySlot.seatsLeft, guests),
+    inBookingWindow,
+    sql`${availabilitySlot.seatsLeft} >= greatest(${guests}, ${experience.minGuests})`,
   );
 
 const nextSlotAt = isoUtc(
@@ -81,7 +97,11 @@ export const cardColumns = {
   nextSlotAt,
 };
 
-export const selectCards = () => db.select(cardColumns).from(experience);
+/** The database, or a transaction on it. */
+type Executor = Pick<typeof db, "select">;
+
+export const selectCards = (executor: Executor = db) =>
+  executor.select(cardColumns).from(experience);
 
 type CardRow = Awaited<ReturnType<typeof selectCards>>[number];
 
@@ -146,6 +166,16 @@ const orderFor = (sort: ExperienceSort, rank?: SQL<number>): SQL[] => {
 const hasSlotBetween = (from: string, to: string, guests: number) =>
   sql`exists (select 1 from ${availabilitySlot} where ${bookableSlot(guests)} and (${availabilitySlot.startsAt} AT TIME ZONE ${experience.timezone})::date between ${from}::date and ${to}::date)`;
 
+/** A search may not hold a connection longer than this. */
+const SEARCH_TIMEOUT_MS = 4000;
+const QUERY_CANCELED = "57014";
+
+const isTimeout = (error: unknown) => {
+  const source = (error as { cause?: unknown }).cause ?? error;
+
+  return (source as { code?: string }).code === QUERY_CANCELED;
+};
+
 export const listExperiences = async (
   input: ListExperiencesInput,
   locale: string,
@@ -184,16 +214,36 @@ export const listExperiences = async (
     input.sort ??
     (search ? ExperienceSort.RELEVANCE : ExperienceSort.RECOMMENDED);
 
-  const [rows, totals] = await Promise.all([
-    selectCards()
-      .where(where)
-      .orderBy(...orderFor(sort, search?.rank))
-      .limit(input.pageSize)
-      .offset((input.page - 1) * input.pageSize),
-    db.select({ total: count() }).from(experience).where(where),
-  ]);
+  /*
+   * Bounded work: both statements run under a statement timeout, so a broad
+   * anonymous search cannot keep the database busy. The API route and the
+   * server-rendered pages both come through here.
+   */
+  const { rows, total } = await db
+    .transaction(async (tx) => {
+      await tx.execute(
+        sql.raw(`set local statement_timeout = ${SEARCH_TIMEOUT_MS}`),
+      );
 
-  const total = totals[0]?.total ?? 0;
+      const rows = await selectCards(tx)
+        .where(where)
+        .orderBy(...orderFor(sort, search?.rank))
+        .limit(input.pageSize)
+        .offset((input.page - 1) * input.pageSize);
+      const totals = await tx
+        .select({ total: count() })
+        .from(experience)
+        .where(where);
+
+      return { rows, total: totals[0]?.total ?? 0 };
+    })
+    .catch((error: unknown) => {
+      if (!isTimeout(error)) throw error;
+
+      throw new HttpException(HttpStatusCode.SERVICE_UNAVAILABLE, {
+        code: "error.general",
+      });
+    });
 
   return {
     items: rows.map((row) => toCard(row, locale)),
@@ -258,10 +308,17 @@ export const getFacets = async (locale: string): Promise<FacetsDto> => {
   };
 };
 
-/** Slugs for the sitemap. */
+/**
+ * A sitemap file holds 50,000 URLs and every listing takes two (ar + en).
+ * TODO(sitemap index): past this many listings, split into a sitemap index.
+ */
+const MAX_SITEMAP_SLUGS = 20_000;
+
+/** Slugs for the sitemap, newest changes first so the cap drops the stalest. */
 export const listPublicSlugs = async () =>
   db
     .select({ slug: experience.slug, updatedAt: experience.updatedAt })
     .from(experience)
     .where(isPublic)
-    .orderBy(asc(experience.slug));
+    .orderBy(desc(experience.updatedAt), asc(experience.slug))
+    .limit(MAX_SITEMAP_SLUGS);

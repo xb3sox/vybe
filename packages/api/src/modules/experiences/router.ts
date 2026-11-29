@@ -21,8 +21,12 @@ import {
 
 import type { Context } from "hono";
 
-/** Listing data is the same for every visitor: shared caches may keep it briefly. */
-const PUBLIC_CACHE = "public, s-maxage=60, stale-while-revalidate=300";
+/*
+ * Never shared-cached: a response depends on moderation state (a suspended
+ * listing or a hidden review must vanish at once) and on the negotiated
+ * language (cookie / Accept-Language), which a shared cache would not vary on.
+ */
+const NO_STORE = "no-store";
 
 const localeOf = (c: Context, requested?: string) => {
   const fromRequest: unknown = c.get("locale");
@@ -41,11 +45,11 @@ export const experiencesRouter = new Hono()
   .get("/", validate("query", listExperiencesQuerySchema), async (c) => {
     const { locale, ...input } = c.req.valid("query");
 
-    c.header("Cache-Control", PUBLIC_CACHE);
+    c.header("Cache-Control", NO_STORE);
     return c.json(await listExperiences(input, localeOf(c, locale)));
   })
   .get("/facets", validate("query", localeQuerySchema), async (c) => {
-    c.header("Cache-Control", PUBLIC_CACHE);
+    c.header("Cache-Control", NO_STORE);
     return c.json(await getFacets(localeOf(c, c.req.valid("query").locale)));
   })
   .get(
@@ -60,8 +64,7 @@ export const experiencesRouter = new Hono()
 
       if (!experience) throw notFound();
 
-      /* Carries live seat counts: never cached. */
-      c.header("Cache-Control", "no-store");
+      c.header("Cache-Control", NO_STORE);
       return c.json(experience);
     },
   )
@@ -69,7 +72,7 @@ export const experiencesRouter = new Hono()
     const id = await getPublicExperienceId(c.req.valid("param").slug);
     if (!id) throw notFound();
 
-    c.header("Cache-Control", "no-store");
+    c.header("Cache-Control", NO_STORE);
     return c.json({ slots: await getSlots(id) });
   })
   .get(
@@ -80,7 +83,7 @@ export const experiencesRouter = new Hono()
       const id = await getPublicExperienceId(c.req.valid("param").slug);
       if (!id) throw notFound();
 
-      c.header("Cache-Control", PUBLIC_CACHE);
+      c.header("Cache-Control", NO_STORE);
       return c.json(await getReviews(id, c.req.valid("query")));
     },
   )
@@ -93,7 +96,7 @@ export const experiencesRouter = new Hono()
       const id = await getPublicExperienceId(slug);
       if (!id) throw notFound();
 
-      c.header("Cache-Control", PUBLIC_CACHE);
+      c.header("Cache-Control", NO_STORE);
       return c.json({
         items: await getSimilarExperiences(
           slug,

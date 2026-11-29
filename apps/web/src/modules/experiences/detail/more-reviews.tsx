@@ -33,17 +33,24 @@ export const MoreReviews = ({
   labels,
 }: MoreReviewsProps) => {
   const [extra, setExtra] = useState<ReviewDto[]>([]);
+  /* The next page is tracked on its own: reviews can be hidden after the page rendered. */
+  const [nextPage, setNextPage] = useState(Math.floor(shown / pageSize) + 1);
+  const [liveTotal, setLiveTotal] = useState(total);
+  const [isDone, setIsDone] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const hasMore = shown + extra.length < total;
+  const hasMore = !isDone && shown + extra.length < liveTotal;
 
   const loadMore = () =>
     startTransition(async () => {
-      const page = Math.floor((shown + extra.length) / pageSize) + 1;
       const result = await handle(api.experiences[":slug"].reviews.$get)({
         param: { slug },
-        query: { page: String(page), pageSize: String(pageSize) },
+        query: { page: String(nextPage), pageSize: String(pageSize) },
       });
 
+      setLiveTotal(result.total);
+      setNextPage(nextPage + 1);
+      /* An empty page is the end, whatever the old total said. */
+      setIsDone(result.items.length === 0);
       setExtra((current) => [
         ...current,
         ...result.items.filter(

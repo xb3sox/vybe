@@ -103,8 +103,11 @@ export const CheckList = ({
   );
 };
 
+/**
+ * Where the experience happens, as far as the public may know: district and
+ * city. The exact spot is sent with the booking, never published here.
+ */
 export const MeetingPoint = ({ experience, t, locale }: SectionProps) => {
-  const { latitude, longitude } = experience;
   const place = [experience.district, experience.cityLabel]
     .filter(Boolean)
     .join(locale === "ar" ? "، " : ", ");
@@ -120,31 +123,12 @@ export const MeetingPoint = ({ experience, t, locale }: SectionProps) => {
           className="text-primary mt-1 size-[1.125rem] shrink-0"
         />
         <div className="flex flex-col gap-1">
-          <p className="type-body text-foreground font-medium">
-            {experience.meetingPoint ?? place}
-          </p>
-          {experience.meetingPoint && (
-            <p className="type-body text-muted-foreground">{place}</p>
-          )}
+          <p className="type-body text-foreground font-medium">{place}</p>
           <p className="type-small text-muted-foreground text-pretty">
             {t("detail.meetingPoint.note")}
           </p>
         </div>
       </div>
-      {latitude !== null && longitude !== null && (
-        <a
-          href={`https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={buttonVariants({
-            variant: "outline",
-            className: "h-11 w-fit rounded-lg",
-          })}
-        >
-          {t("detail.meetingPoint.openMap")}
-          <Icons.ArrowUpRight aria-hidden className="size-4 rtl:-scale-x-100" />
-        </a>
-      )}
     </section>
   );
 };
