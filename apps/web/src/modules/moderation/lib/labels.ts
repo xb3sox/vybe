@@ -23,4 +23,5 @@ export const ACTIONS_BY_TARGET: Record<string, readonly ReportAction[]> = {
   POST: ["DISMISS", "REMOVE_CONTENT", "WARN", "SUSPEND_USER"],
   REVIEW: ["DISMISS", "REMOVE_CONTENT", "WARN", "SUSPEND_USER"],
   COMMUNITY: ["DISMISS", "WARN", "SUSPEND_USER"],
+  MESSAGE: ["DISMISS", "WARN", "SUSPEND_USER"],
 };

@@ -7,6 +7,7 @@ import { getSession } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
 import { Logo } from "~/modules/common/components/logo";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { MessagesLink } from "~/modules/messages/unread-badge";
 import { NotificationBell } from "~/modules/notifications/bell";
 
 import { HeaderNav } from "./header-nav";
@@ -59,6 +60,7 @@ export const SiteHeader = async () => {
           </TurboLink>
           {user && <NotificationBell />}
           <LanguageSwitcher />
+          {user && <MessagesLink />}
           {user ? (
             <UserMenu user={user} />
           ) : (

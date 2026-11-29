@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { memo } from "react";
 
@@ -38,10 +38,13 @@ export const UserNavigation = memo<UserNavigationProps>(({ user }) => {
   const { t } = useTranslation(["common", "auth"]);
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
+  const queryClient = useQueryClient();
 
   const signOut = useMutation({
     ...auth.mutations.signOut,
     onSuccess: () => {
+      /* Private data must not outlive the session. */
+      queryClient.clear();
       router.replace(pathsConfig.index);
       router.refresh();
     },
