@@ -4,7 +4,7 @@
  * stays and is anonymised in ONE transaction. Personal data goes; financial and
  * booking history stays (legal retention), now pointing at a nameless account.
  */
-import { and, eq, gt, inArray, ne, or } from "@workspace/db";
+import { and, eq, gt, inArray, isNull, lte, ne, or } from "@workspace/db";
 import {
   account,
   blockedUser,
@@ -13,6 +13,7 @@ import {
   experience,
   favorite,
   hostBalance,
+  hostEarning,
   hostProfile,
   notification,
   passkey,
@@ -37,8 +38,10 @@ import {
 } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
 
+import { getAvatarPath } from "../../lib/avatar";
 import { writeAudit } from "../moderation/audit";
 import { removeUploadObjects } from "../uploads/service";
+import { isAvatarKey } from "../uploads/storage";
 
 import type { AuditActor } from "../moderation/audit";
 
@@ -50,6 +53,7 @@ export const DeletionBlocker = {
   HOSTED_BOOKINGS: "hostedBookings",
   PENDING_PAYOUTS: "pendingPayouts",
   BALANCE: "balance",
+  EARNINGS_PENDING: "earningsPending",
   ADMIN: "admin",
 } as const;
 export type DeletionBlocker =
@@ -72,7 +76,7 @@ export const getDeletionBlockers = async (
     .from(user)
     .where(eq(user.id, userId));
 
-  const [asGuest, asHost, payouts, balances] = await Promise.all([
+  const [asGuest, asHost, payouts, balances, unsettled] = await Promise.all([
     tx
       .select({ id: booking.id })
       .from(booking)
@@ -116,6 +120,31 @@ export const getDeletionBlockers = async (
         ),
       )
       .limit(1),
+    /*
+     * Earnings not credited yet: sessions that ended but are not completed, or
+     * completed ones the accrual job has not credited. Deleting now would
+     * credit a tombstone with no payout destination.
+     */
+    tx
+      .select({ id: booking.id })
+      .from(booking)
+      .leftJoin(hostEarning, eq(hostEarning.bookingId, booking.id))
+      .where(
+        and(
+          eq(booking.hostId, userId),
+          or(
+            and(
+              eq(booking.status, BookingStatus.CONFIRMED),
+              lte(booking.endsAt, now),
+            ),
+            and(
+              eq(booking.status, BookingStatus.COMPLETED),
+              isNull(hostEarning.id),
+            ),
+          ),
+        ),
+      )
+      .limit(1),
   ]);
 
   return [
@@ -124,6 +153,7 @@ export const getDeletionBlockers = async (
     ...(asHost.length ? [DeletionBlocker.HOSTED_BOOKINGS] : []),
     ...(payouts.length ? [DeletionBlocker.PENDING_PAYOUTS] : []),
     ...(balances.length ? [DeletionBlocker.BALANCE] : []),
+    ...(unsettled.length ? [DeletionBlocker.EARNINGS_PENDING] : []),
   ];
 };
 
@@ -140,7 +170,12 @@ const blocked = (reason: DeletionBlocker) =>
 const tombstone = async (tx: Tx, userId: string, now: Date) => {
   /* Lock the row: two deletions (or a deletion racing a checkout) serialise here. */
   const [target] = await tx
-    .select({ id: user.id, email: user.email, deletedAt: user.deletedAt })
+    .select({
+      id: user.id,
+      email: user.email,
+      image: user.image,
+      deletedAt: user.deletedAt,
+    })
     .from(user)
     .where(eq(user.id, userId))
     .for("update");
@@ -217,7 +252,12 @@ const tombstone = async (tx: Tx, userId: string, now: Date) => {
       and(eq(upload.ownerId, userId), ne(upload.status, UploadStatus.DELETED)),
     )
     .returning({ key: upload.key });
-  const keys = removed.map((row) => row.key);
+  /* The current profile photo goes through the same outbox (kit avatar key). */
+  const avatar = getAvatarPath({ avatar: target.image, ownerId: userId });
+  const keys = [
+    ...removed.map((row) => row.key),
+    ...(avatar && isAvatarKey(avatar) ? [avatar] : []),
+  ];
   if (keys.length) {
     await tx
       .insert(uploadObjectDeletion)

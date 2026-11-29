@@ -19,7 +19,12 @@ import { HttpStatusCode, UploadStatus } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
 import { OUTPUT_CONTENT_TYPE, processImage, uploadError } from "./image";
-import { getObjectStore, isStorageKey } from "./storage";
+import {
+  deleteAvatarObject,
+  getObjectStore,
+  isAvatarKey,
+  isStorageKey,
+} from "./storage";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -55,7 +60,10 @@ export const removeUploadObjects = async (keys: string[]) => {
   let removed = 0;
   for (const key of keys) {
     try {
-      await getObjectStore().delete(key);
+      /* Account deletion also queues the profile photo (kit bucket, own key shape). */
+      await (isAvatarKey(key)
+        ? deleteAvatarObject(key)
+        : getObjectStore().delete(key));
       await db
         .delete(uploadObjectDeletion)
         .where(eq(uploadObjectDeletion.key, key));
