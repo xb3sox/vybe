@@ -1,10 +1,197 @@
 {
   "index": {
     "title": "Explore experiences",
-    "description": "Browse experiences by city, category and date."
+    "description": "Browse experiences by city, category and date.",
+    "titleIn": "Things to do in {{city}}",
+    "titleCategory": "{{category}} experiences",
+    "titleCategoryIn": "{{category}} experiences in {{city}}",
+    "titleQuery": "Results for “{{query}}”",
+    "seoDescription": "Small-group experiences led by local hosts. Compare dates, group sizes and prices in SAR, then reserve your spot.",
+    "results": "Experiences found: {{count}}"
+  },
+  "categories": {
+    "DESERT": "Desert",
+    "HERITAGE": "Heritage",
+    "FOOD": "Food and cooking",
+    "ADVENTURE": "Adventure",
+    "NATURE": "Nature",
+    "SEA": "Sea",
+    "ARTS": "Arts and crafts",
+    "WORKSHOP": "Workshops",
+    "WELLNESS": "Wellness",
+    "SPORTS": "Sports",
+    "FAMILY": "Family"
+  },
+  "audience": {
+    "EVERYONE": "Everyone welcome",
+    "FAMILIES": "Family-friendly",
+    "WOMEN_ONLY": "Women only",
+    "MEN_ONLY": "Men only",
+    "KIDS": "Good for kids",
+    "COUPLES": "For couples",
+    "GROUPS": "Good for groups"
+  },
+  "filters": {
+    "title": "Filters",
+    "open": "Filters",
+    "search": "Search",
+    "searchPlaceholder": "Try “coffee”, “hike” or “Diriyah”",
+    "city": "City",
+    "anyCity": "Any city",
+    "category": "Category",
+    "anyCategory": "Any category",
+    "date": "Date",
+    "guests": "Guests",
+    "anyGuests": "Any size",
+    "price": "Price per person (SAR)",
+    "priceMin": "Minimum price",
+    "priceMax": "Maximum price",
+    "min": "Min",
+    "max": "Max",
+    "audience": "Who it is for",
+    "sort": "Sort by",
+    "apply": "Show results",
+    "clear": "Clear all",
+    "active": "Active filters",
+    "remove": "Remove filter: {{label}}",
+    "guestsValue": "Guests: {{count}}",
+    "priceFrom": "From {{price}}",
+    "priceUpTo": "Up to {{price}}"
+  },
+  "sort": {
+    "recommended": "Recommended",
+    "relevance": "Best match",
+    "price_asc": "Price: low to high",
+    "price_desc": "Price: high to low",
+    "rating": "Top rated",
+    "newest": "Newest"
+  },
+  "empty": {
+    "title": "Nothing matches these filters",
+    "description": "Try another date, a wider price range or a different city.",
+    "action": "Clear all filters"
+  },
+  "pagination": {
+    "label": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}}",
+    "status": "Page {{page}} of {{total}}"
+  },
+  "card": {
+    "save": "Save to wishlist: {{title}}"
   },
   "detail": {
     "title": "Experience",
-    "description": "Everything you need to decide and book."
+    "description": "Everything you need to decide and book.",
+    "breadcrumb": {
+      "label": "Breadcrumb",
+      "home": "Home",
+      "experiences": "Experiences"
+    },
+    "facts": {
+      "label": "At a glance",
+      "duration": "Duration",
+      "groupSize": "Group size",
+      "groupSizeValue": "Up to {{count}} guests",
+      "languages": "Languages"
+    },
+    "languages": {
+      "ar": "Arabic",
+      "en": "English"
+    },
+    "about": "About this experience",
+    "highlights": "Highlights",
+    "included": "What is included",
+    "toBring": "What to bring",
+    "meetingPoint": {
+      "title": "Where you will meet",
+      "note": "You get the exact spot and directions with your booking.",
+      "openMap": "Open in maps"
+    },
+    "host": {
+      "title": "Your host",
+      "hostedBy": "Hosted by {{name}}",
+      "since": "On Vybe since {{date}}",
+      "listings": "Experiences on Vybe: {{count}}",
+      "viewProfile": "View profile"
+    },
+    "policy": {
+      "title": "Cancellation policy",
+      "FLEXIBLE": {
+        "name": "Flexible",
+        "summary": "Free cancellation up to 24 hours before the start",
+        "early": {
+          "when": "24 hours or more before the start",
+          "what": "Full refund."
+        },
+        "late": {
+          "when": "Less than 24 hours before the start",
+          "what": "Half of the experience price. The service fee is not refunded."
+        }
+      },
+      "MODERATE": {
+        "name": "Moderate",
+        "summary": "This host uses the moderate policy. The refund terms are shown at checkout before you pay."
+      },
+      "STRICT": {
+        "name": "Strict",
+        "summary": "This host uses the strict policy. The refund terms are shown at checkout before you pay."
+      }
+    },
+    "booking": {
+      "title": "Reserve your spot",
+      "chooseDate": "Choose a date",
+      "chooseTime": "Choose a time",
+      "guests": "Guests",
+      "decrease": "One guest fewer",
+      "increase": "One more guest",
+      "seatsLeft": "Seats left: {{count}}",
+      "soldOut": "Sold out",
+      "noDates": {
+        "title": "No dates open right now",
+        "body": "The host has not opened new dates yet. Save it and check back soon."
+      },
+      "unit": "{{price}} × {{count}}",
+      "serviceFee": "Service fee ({{percent}}%)",
+      "total": "Total",
+      "reserve": "Reserve",
+      "pickFirst": "Choose a date and time",
+      "notCharged": "You will not be charged yet.",
+      "check": "Check availability",
+      "timezone": "Times are shown in {{city}} time.",
+      "nextDate": "Next date: {{date}}"
+    },
+    "reviews": {
+      "title": "Reviews",
+      "few": "Reviews so far: {{count}}",
+      "verified": "Only guests who completed a booking can leave a review.",
+      "empty": {
+        "title": "No reviews yet",
+        "body": "Be among the first guests. Reviews appear here after a completed booking."
+      },
+      "guest": "Vybe guest",
+      "hostReply": "Reply from the host",
+      "more": "Show more reviews"
+    },
+    "share": {
+      "label": "Share",
+      "whatsapp": "Share on WhatsApp",
+      "copied": "Link copied",
+      "text": "{{title}} on Vybe"
+    },
+    "save": "Save",
+    "similar": {
+      "title": "You might also like"
+    },
+    "gallery": {
+      "label": "Photos",
+      "photo": "Photo {{index}} of {{total}}: {{title}}"
+    },
+    "notFound": {
+      "title": "This experience is not available",
+      "description": "It may have been paused or removed. There is plenty more to explore.",
+      "action": "Browse experiences"
+    }
   }
 }
