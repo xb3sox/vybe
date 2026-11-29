@@ -5,7 +5,11 @@
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const secret = vi.hoisted(() => ({ value: undefined as string | undefined }));
+const secret = vi.hoisted(() => {
+  /* No real environment in CI: skip validation, the secret is mocked below. */
+  process.env.SKIP_ENV_VALIDATION = "1";
+  return { value: undefined as string | undefined };
+});
 
 vi.mock("@workspace/payments/env", () => ({
   env: {
