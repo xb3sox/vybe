@@ -16,6 +16,7 @@ const INTERNAL_PACKAGES = [
   "@workspace/flags-web",
   "@workspace/i18n",
   "@workspace/monitoring-web",
+  "@workspace/payments",
   "@workspace/shared",
   "@workspace/storage",
   "@workspace/ui",

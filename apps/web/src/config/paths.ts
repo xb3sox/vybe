@@ -20,6 +20,11 @@ const pathsConfig = {
   checkout: (slotId: string, guests: number) =>
     `/checkout?slot=${encodeURIComponent(slotId)}&guests=${guests}`,
   trips: "/trips",
+  trip: (id: string) => `/trips/${id}`,
+  /** Fake provider hosted page (never in production). */
+  checkoutPay: (ref: string) => `/checkout/pay?ref=${encodeURIComponent(ref)}`,
+  checkoutReturn: (bookingId: string, isAmend = false) =>
+    `/checkout/return?booking=${bookingId}${isAmend ? "&kind=amend" : ""}`,
   messages: "/messages",
   wishlist: "/wishlist",
   profile: (id: string) => `/profile/${id}`,

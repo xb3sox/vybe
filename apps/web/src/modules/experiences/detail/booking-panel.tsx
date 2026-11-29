@@ -61,6 +61,8 @@ export const BookingPanel = ({
   className,
 }: BookingPanelProps) => {
   const { t } = useTranslation("experiences");
+  /* Same VAT wording as the checkout receipt. */
+  const { t: tBookings } = useTranslation("bookings");
 
   const { data: slots } = useQuery({
     queryKey: ["experiences", slug, "slots"],
@@ -265,6 +267,10 @@ export const BookingPanel = ({
         <div className="text-foreground flex items-baseline justify-between gap-4 border-t pt-3 text-lg font-semibold">
           <dt>{t("detail.booking.total")}</dt>
           <dd>{money(price.totalHalalas)}</dd>
+        </div>
+        <div className="type-small text-muted-foreground flex items-baseline justify-between gap-4">
+          <dt>{tBookings("receipt.vat")}</dt>
+          <dd>{money(price.vatHalalas)}</dd>
         </div>
       </dl>
 

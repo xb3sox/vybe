@@ -27,6 +27,7 @@
     "@workspace/email": "workspace:*",
     "@workspace/i18n": "workspace:*",
     "@workspace/monitoring-web": "workspace:*",
+    "@workspace/payments": "workspace:*",
     "@workspace/shared": "workspace:*",
     "@workspace/storage": "workspace:*",
     "ai": "7.0.166",
