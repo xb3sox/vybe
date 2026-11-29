@@ -99,7 +99,8 @@
     "submit": "Cancel booking",
     "keep": "Keep booking",
     "success": "Booking cancelled. {{amount}} is on its way back to you.",
-    "successNoRefund": "Booking cancelled."
+    "successNoRefund": "Booking cancelled.",
+    "successPending": "Booking cancelled. Your refund of {{amount}} is on its way; it can take a few minutes to show."
   },
   "checkout": {
     "title": "Confirm and pay",
@@ -173,6 +174,7 @@
     "providerUnavailable": "The payment service isn't responding. Please try again in a minute.",
     "refundFailed": "We couldn't process the refund right now. Nothing changed; please try again.",
     "amountMismatch": "The payment didn't match the booking. Our team will check it.",
-    "notComplete": "This booking can't be completed."
+    "notComplete": "This booking can't be completed.",
+    "belowMinimum": "The amount is below the minimum card payment (SAR 1). Add a guest or choose another experience."
   }
 }

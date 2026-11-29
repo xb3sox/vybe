@@ -1,0 +1,531 @@
+/**
+ * Refunds, in three steps so no provider call ever runs inside the slot /
+ * booking locks and no refund is ever sent twice:
+ *
+ * 1. `planRefund` (inside the caller's short locked transaction) writes one
+ *    PENDING `booking_refund` row per provider charge — the money owed, with
+ *    the provider's refunded total at that moment (`base`).
+ * 2. `processRefunds` (no locks) reads the charge back from the provider,
+ *    claims the row (`postedAt`), sends ONE refund request.
+ * 3. A short transaction writes the immutable REFUND ledger row.
+ *
+ * A request that timed out stays PENDING. It is resolved by reading the charge
+ * from the provider (`refunded >= base + amount` = done) and is re-sent only
+ * after `REFUND_RETRY_GRACE_MS` with the provider still at `base`.
+ * Refunds made outside Vybe (provider dashboard) are reconciled into the
+ * ledger before anything new is computed.
+ */
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  or,
+  sql,
+} from "@workspace/db";
+import {
+  booking,
+  bookingCharge,
+  bookingRefund,
+  moneyMovement,
+  payment,
+} from "@workspace/db/schema";
+import { db } from "@workspace/db/server";
+import {
+  BookingChargeStatus,
+  BookingRefundKind,
+  BookingRefundStatus,
+  MoneyMovementType,
+} from "@workspace/shared/constants";
+import { logger } from "@workspace/shared/logger";
+
+import { bookingError } from "./errors";
+import { SANDBOX_PROVIDER, settledTotals, syncPaymentTotals } from "./ledger";
+import { getPaymentProvider } from "./provider";
+
+import type { Tx } from "./ledger";
+import type { Booking, BookingRefund, Payment } from "@workspace/db/schema";
+
+/** A posted refund the provider does not show yet is re-sent only after this. */
+export const REFUND_RETRY_GRACE_MS = 10 * 60_000;
+
+type Reader = Pick<Tx, "select">;
+
+/** Refunds already in OUR ledger for one provider charge. */
+const ledgerRefundedOn = async (
+  reader: Reader,
+  provider: string,
+  chargeRef: string,
+) => {
+  const [row] = await reader
+    .select({
+      refunded: sql<number>`coalesce(sum(${moneyMovement.amountHalalas}), 0)::int`,
+    })
+    .from(moneyMovement)
+    .where(
+      and(
+        eq(moneyMovement.type, MoneyMovementType.REFUND),
+        eq(moneyMovement.provider, provider),
+        eq(moneyMovement.providerRef, chargeRef),
+      ),
+    );
+  return row?.refunded ?? 0;
+};
+
+/** Money still owed by open (unresolved) refund attempts of a booking. */
+export const openRefundTotal = async (reader: Reader, bookingId: string) => {
+  const [row] = await reader
+    .select({
+      total: sql<number>`coalesce(sum(${bookingRefund.amountHalalas} - ${bookingRefund.refundedHalalas}), 0)::int`,
+    })
+    .from(bookingRefund)
+    .where(
+      and(
+        eq(bookingRefund.bookingId, bookingId),
+        eq(bookingRefund.status, BookingRefundStatus.PENDING),
+      ),
+    );
+  return row?.total ?? 0;
+};
+
+const lockPaymentRow = async (tx: Tx, paymentId: string) => {
+  const [row] = await tx
+    .select()
+    .from(payment)
+    .where(eq(payment.id, paymentId))
+    .for("update");
+  return row ?? null;
+};
+
+/** Writes a REFUND row for money the provider already returned (once per state). */
+const recordRefund = async (
+  tx: Tx,
+  input: {
+    paymentId: string;
+    bookingId: string;
+    provider: string;
+    chargeRef: string;
+    currency: string;
+    amountHalalas: number;
+    operationKey: string;
+  },
+) => {
+  if (input.amountHalalas <= 0) return 0;
+  const inserted = await tx
+    .insert(moneyMovement)
+    .values({
+      type: MoneyMovementType.REFUND,
+      paymentId: input.paymentId,
+      bookingId: input.bookingId,
+      provider: input.provider,
+      providerRef: input.chargeRef,
+      currency: input.currency,
+      amountHalalas: input.amountHalalas,
+      operationKey: input.operationKey,
+    })
+    .onConflictDoNothing({ target: moneyMovement.operationKey })
+    .returning({ id: moneyMovement.id });
+  return inserted.length === 1 ? input.amountHalalas : 0;
+};
+
+/**
+ * Step 1 — inside the caller's locked transaction: record what is owed, per
+ * charge (newest first), WITHOUT calling the provider. Returns the attempt ids
+ * to pass to `processRefunds` after commit.
+ */
+export const planRefund = async (
+  tx: Tx,
+  input: {
+    booking: Booking;
+    payment: Payment;
+    amountHalalas: number;
+    kind: BookingRefundKind;
+    /** Only refund this charge (late payments). */
+    chargeId?: string;
+  },
+) => {
+  const provider = getPaymentProvider();
+  let remaining = input.amountHalalas;
+  let recordedHalalas = 0;
+  const attemptIds: string[] = [];
+  if (remaining <= 0) return { attemptIds, recordedHalalas };
+
+  const charges = await tx
+    .select()
+    .from(bookingCharge)
+    .where(
+      and(
+        eq(bookingCharge.bookingId, input.booking.id),
+        eq(bookingCharge.status, BookingChargeStatus.PAID),
+        input.chargeId ? eq(bookingCharge.id, input.chargeId) : undefined,
+      ),
+    )
+    .orderBy(desc(bookingCharge.settledAt))
+    .for("update");
+  const open = new Set(
+    (
+      await tx
+        .select({ chargeId: bookingRefund.chargeId })
+        .from(bookingRefund)
+        .where(
+          and(
+            eq(bookingRefund.bookingId, input.booking.id),
+            eq(bookingRefund.status, BookingRefundStatus.PENDING),
+          ),
+        )
+    ).map((row) => row.chargeId),
+  );
+
+  for (const charge of charges) {
+    if (remaining <= 0) break;
+    if (!charge.providerChargeRef || open.has(charge.id)) continue;
+    const already = await ledgerRefundedOn(
+      tx,
+      charge.provider,
+      charge.providerChargeRef,
+    );
+    const part = Math.min(remaining, charge.amountHalalas - already);
+    if (part <= 0) continue;
+
+    const [attempt] = await tx
+      .insert(bookingRefund)
+      .values({
+        bookingId: input.booking.id,
+        paymentId: input.payment.id,
+        chargeId: charge.id,
+        kind: input.kind,
+        provider: charge.provider,
+        providerChargeRef: charge.providerChargeRef,
+        currency: charge.currency,
+        amountHalalas: part,
+        baseRefundedHalalas: already,
+      })
+      .returning({ id: bookingRefund.id });
+    if (attempt) attemptIds.push(attempt.id);
+    remaining -= part;
+  }
+
+  /* Seeded demo payments have no provider charge: settle locally, fake provider only. */
+  if (
+    remaining > 0 &&
+    input.payment.provider === SANDBOX_PROVIDER &&
+    provider.isFake
+  ) {
+    const totals = await settledTotals(tx, input.payment.id);
+    recordedHalalas = await recordRefund(tx, {
+      paymentId: input.payment.id,
+      bookingId: input.booking.id,
+      provider: SANDBOX_PROVIDER,
+      chargeRef: `sandbox_refund_${input.booking.code}`,
+      currency: input.payment.currency,
+      amountHalalas: Math.min(remaining, totals.held),
+      operationKey: `refund:${input.payment.id}:sandbox:${totals.refunded}`,
+    });
+    remaining -= recordedHalalas;
+    if (input.kind === BookingRefundKind.CANCEL && recordedHalalas > 0) {
+      await tx
+        .update(booking)
+        .set({
+          refundedHalalas: sql`LEAST(${booking.totalHalalas}, ${booking.refundedHalalas} + ${recordedHalalas})`,
+        })
+        .where(eq(booking.id, input.booking.id));
+    }
+    await syncPaymentTotals(tx, input.payment);
+  }
+
+  if (remaining > 0) {
+    logger.error("refund could not be allocated to a charge", {
+      bookingId: input.booking.id,
+      remaining,
+    });
+    throw bookingError("refundFailed");
+  }
+
+  return { attemptIds, recordedHalalas };
+};
+
+/** Step 3 — short transaction: close the attempt and write the ledger row. */
+const finalize = async (attemptId: string, confirmedHalalas: number) =>
+  db.transaction(async (tx) => {
+    const [attempt] = await tx
+      .select()
+      .from(bookingRefund)
+      .where(eq(bookingRefund.id, attemptId))
+      .for("update");
+    if (attempt?.status !== BookingRefundStatus.PENDING) return 0;
+
+    const actual = Math.max(
+      0,
+      Math.min(confirmedHalalas, attempt.amountHalalas),
+    );
+    const paymentRow = await lockPaymentRow(tx, attempt.paymentId);
+    await recordRefund(tx, {
+      paymentId: attempt.paymentId,
+      bookingId: attempt.bookingId,
+      provider: attempt.provider,
+      chargeRef: attempt.providerChargeRef,
+      currency: attempt.currency,
+      amountHalalas: actual,
+      operationKey: `refund:${attempt.id}`,
+    });
+    await tx
+      .update(bookingRefund)
+      .set({
+        status: BookingRefundStatus.SUCCEEDED,
+        refundedHalalas: actual,
+        settledAt: new Date(),
+      })
+      .where(eq(bookingRefund.id, attempt.id));
+    if (attempt.kind === BookingRefundKind.CANCEL && actual > 0) {
+      await tx
+        .update(booking)
+        .set({
+          refundedHalalas: sql`LEAST(${booking.totalHalalas}, ${booking.refundedHalalas} + ${actual})`,
+        })
+        .where(eq(booking.id, attempt.bookingId));
+    }
+    if (paymentRow) await syncPaymentTotals(tx, paymentRow);
+    return actual;
+  });
+
+/**
+ * Money the provider shows as refunded beyond `base` before we ever sent this
+ * attempt (an operator refund in the dashboard): record it, and owe only the rest.
+ */
+const absorbExternal = async (
+  attempt: BookingRefund,
+  providerRefunded: number,
+) =>
+  db.transaction(async (tx) => {
+    const [locked] = await tx
+      .select()
+      .from(bookingRefund)
+      .where(eq(bookingRefund.id, attempt.id))
+      .for("update");
+    if (locked?.status !== BookingRefundStatus.PENDING || locked.postedAt) {
+      return locked ?? null;
+    }
+    const external = providerRefunded - locked.baseRefundedHalalas;
+    const paymentRow = await lockPaymentRow(tx, locked.paymentId);
+    await recordRefund(tx, {
+      paymentId: locked.paymentId,
+      bookingId: locked.bookingId,
+      provider: locked.provider,
+      chargeRef: locked.providerChargeRef,
+      currency: locked.currency,
+      amountHalalas: external,
+      operationKey: `refund:${locked.chargeId}:external:${locked.baseRefundedHalalas}`,
+    });
+    const covered = Math.min(external, locked.amountHalalas);
+    if (locked.kind === BookingRefundKind.CANCEL && covered > 0) {
+      await tx
+        .update(booking)
+        .set({
+          refundedHalalas: sql`LEAST(${booking.totalHalalas}, ${booking.refundedHalalas} + ${covered})`,
+        })
+        .where(eq(booking.id, locked.bookingId));
+    }
+    const rest = locked.amountHalalas - covered;
+    const [updated] = await tx
+      .update(bookingRefund)
+      .set(
+        rest > 0
+          ? { amountHalalas: rest, baseRefundedHalalas: providerRefunded }
+          : {
+              status: BookingRefundStatus.SUCCEEDED,
+              refundedHalalas: 0,
+              settledAt: new Date(),
+            },
+      )
+      .where(eq(bookingRefund.id, locked.id))
+      .returning();
+    if (paymentRow) await syncPaymentTotals(tx, paymentRow);
+    return updated ?? null;
+  });
+
+/** Step 2 — no locks held. Returns what the provider confirmed for this attempt. */
+const processOne = async (attemptId: string, now: Date) => {
+  const provider = getPaymentProvider();
+  let [attempt] = await db
+    .select()
+    .from(bookingRefund)
+    .where(eq(bookingRefund.id, attemptId));
+  if (attempt?.status !== BookingRefundStatus.PENDING) return 0;
+
+  let state;
+  try {
+    state = await provider.fetchCharge(attempt.providerChargeRef);
+  } catch {
+    return 0; /* Unresolved: try again later. */
+  }
+
+  const target = attempt.baseRefundedHalalas + attempt.amountHalalas;
+  if (attempt.postedAt) {
+    if (state.refundedHalalas >= target) {
+      return finalize(attempt.id, attempt.amountHalalas);
+    }
+    if (state.refundedHalalas > attempt.baseRefundedHalalas) {
+      logger.error("refund only partly visible at the provider", {
+        attemptId: attempt.id,
+      });
+      return finalize(
+        attempt.id,
+        state.refundedHalalas - attempt.baseRefundedHalalas,
+      );
+    }
+    /* The provider may still be processing a timed-out request: never re-send early. */
+    if (now.getTime() - attempt.postedAt.getTime() < REFUND_RETRY_GRACE_MS) {
+      return 0;
+    }
+  } else if (state.refundedHalalas > attempt.baseRefundedHalalas) {
+    const updated = await absorbExternal(attempt, state.refundedHalalas);
+    if (updated?.status !== BookingRefundStatus.PENDING) return 0;
+    attempt = updated;
+  }
+
+  /* Claim the send: only one worker wins, and a re-send needs the old postedAt. */
+  const claimed = await db
+    .update(bookingRefund)
+    .set({ postedAt: new Date() })
+    .where(
+      and(
+        eq(bookingRefund.id, attempt.id),
+        eq(bookingRefund.status, BookingRefundStatus.PENDING),
+        attempt.postedAt
+          ? eq(bookingRefund.postedAt, attempt.postedAt)
+          : isNull(bookingRefund.postedAt),
+      ),
+    )
+    .returning({ id: bookingRefund.id });
+  if (claimed.length !== 1) return 0;
+
+  try {
+    const result = await provider.refund({
+      chargeRef: attempt.providerChargeRef,
+      amountHalalas: attempt.amountHalalas,
+    });
+    return finalize(
+      attempt.id,
+      result.refundedTotalHalalas - attempt.baseRefundedHalalas,
+    );
+  } catch (error) {
+    logger.error("refund request unresolved", {
+      attemptId: attempt.id,
+      error: error instanceof Error ? error.message : "unknown",
+    });
+    return 0;
+  }
+};
+
+/** Runs attempts after the caller's transaction committed. Returns the confirmed total. */
+export const processRefunds = async (
+  attemptIds: string[],
+  now = new Date(),
+) => {
+  let confirmed = 0;
+  for (const id of attemptIds) confirmed += await processOne(id, now);
+  return confirmed;
+};
+
+/** Cron + pre-step of every refund: resolve open attempts (oldest first). */
+export const resolvePendingRefunds = async (
+  options: { bookingId?: string; now?: Date; limit?: number } = {},
+) => {
+  const open = await db
+    .select({ id: bookingRefund.id })
+    .from(bookingRefund)
+    .where(
+      and(
+        eq(bookingRefund.status, BookingRefundStatus.PENDING),
+        options.bookingId
+          ? eq(bookingRefund.bookingId, options.bookingId)
+          : undefined,
+      ),
+    )
+    .orderBy(asc(bookingRefund.createdAt))
+    .limit(options.limit ?? 100);
+  const confirmed = await processRefunds(
+    open.map((row) => row.id),
+    options.now,
+  );
+  return { attempted: open.length, confirmedHalalas: confirmed };
+};
+
+/**
+ * Before computing what is still owed: pull refunds made outside Vybe into
+ * the ledger (charges without an open attempt). Throws when the provider
+ * cannot be read — computing a refund on stale numbers is not safe.
+ */
+export const reconcileExternalRefunds = async (bookingId: string) => {
+  const provider = getPaymentProvider();
+  const charges = await db
+    .select()
+    .from(bookingCharge)
+    .where(
+      and(
+        eq(bookingCharge.bookingId, bookingId),
+        eq(bookingCharge.status, BookingChargeStatus.PAID),
+      ),
+    );
+  const open = await db
+    .select({ chargeId: bookingRefund.chargeId })
+    .from(bookingRefund)
+    .where(
+      and(
+        eq(bookingRefund.bookingId, bookingId),
+        eq(bookingRefund.status, BookingRefundStatus.PENDING),
+        inArray(
+          bookingRefund.chargeId,
+          charges.map((charge) => charge.id).concat(["-"]),
+        ),
+      ),
+    );
+  const openIds = new Set(open.map((row) => row.chargeId));
+
+  for (const charge of charges) {
+    if (!charge.providerChargeRef || openIds.has(charge.id)) continue;
+    if (charge.provider !== provider.name) continue;
+    let state;
+    try {
+      state = await provider.fetchCharge(charge.providerChargeRef);
+    } catch {
+      throw bookingError("providerUnavailable");
+    }
+    const chargeRef = charge.providerChargeRef;
+    await db.transaction(async (tx) => {
+      const paymentRow = await lockPaymentRow(tx, charge.paymentId);
+      const ledger = await ledgerRefundedOn(tx, charge.provider, chargeRef);
+      const external =
+        Math.min(state.refundedHalalas, charge.amountHalalas) - ledger;
+      if (external <= 0) return;
+      await recordRefund(tx, {
+        paymentId: charge.paymentId,
+        bookingId: charge.bookingId,
+        provider: charge.provider,
+        chargeRef,
+        currency: charge.currency,
+        amountHalalas: external,
+        operationKey: `refund:${charge.id}:external:${ledger}`,
+      });
+      if (paymentRow) await syncPaymentTotals(tx, paymentRow);
+    });
+  }
+};
+
+/** Open attempts that are stuck (for monitoring / admin). */
+export const listStuckRefunds = (olderThan: Date) =>
+  db
+    .select()
+    .from(bookingRefund)
+    .where(
+      and(
+        eq(bookingRefund.status, BookingRefundStatus.PENDING),
+        or(
+          isNull(bookingRefund.postedAt),
+          lt(bookingRefund.postedAt, olderThan),
+        ),
+      ),
+    );

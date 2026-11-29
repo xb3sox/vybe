@@ -16,52 +16,47 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json" },
   });
 
+const moyasarEvent = (secret: string | undefined, live = false) => ({
+  rawBody: JSON.stringify({
+    id: "evt_1",
+    type: "payment_paid",
+    secret_token: secret,
+    live,
+    data: { id: "pay_ok", invoice_id: "inv_1" },
+  }),
+  headers: new Headers(),
+});
+
 describe("createPaymentProvider", () => {
   it("uses the fake provider without keys outside production", () => {
-    const provider = createPaymentProvider({
-      nodeEnv: "development",
-      appUrl: "http://localhost:3202",
-      simulatorUrl,
-    });
-    expect(provider.isFake).toBe(true);
+    for (const nodeEnv of ["development", "test"]) {
+      expect(createPaymentProvider({ nodeEnv, simulatorUrl }).isFake).toBe(
+        true,
+      );
+    }
   });
 
-  it("refuses the fake provider in production (fails closed)", () => {
-    const run = () =>
-      createPaymentProvider({
-        nodeEnv: "production",
-        appUrl: "https://vybe.sa",
-        simulatorUrl,
-      });
-    expect(run).toThrow(/MOYASAR_SECRET_KEY is required/);
-  });
-
-  it("refuses the fake in production on a public host even when allowed", () => {
+  it("never uses the fake provider in production (fails closed)", () => {
     expect(() =>
-      createPaymentProvider({
-        nodeEnv: "production",
-        appUrl: "https://vybe.sa",
-        allowFake: true,
-        simulatorUrl,
-      }),
+      createPaymentProvider({ nodeEnv: "production", simulatorUrl }),
     ).toThrow(/MOYASAR_SECRET_KEY is required/);
   });
 
-  it("allows an explicit local production walk-through", () => {
+  it("uses Moyasar in production when keys are set", () => {
     const provider = createPaymentProvider({
       nodeEnv: "production",
-      appUrl: "http://localhost:3202",
-      allowFake: true,
+      moyasarSecretKey: "sk_live_x",
+      moyasarWebhookSecret: "whsec",
       simulatorUrl,
     });
-    expect(provider.isFake).toBe(true);
+    expect(provider).toMatchObject({ name: "moyasar", isFake: false });
+    expect(provider.minimumAmountHalalas).toBe(100);
   });
 
   it("requires a webhook secret with a Moyasar key", () => {
     expect(() =>
       createPaymentProvider({
         nodeEnv: "development",
-        appUrl: "http://localhost:3202",
         moyasarSecretKey: "sk_test_x",
         simulatorUrl,
       }),
@@ -70,11 +65,7 @@ describe("createPaymentProvider", () => {
 });
 
 describe("fake provider", () => {
-  const provider = createPaymentProvider({
-    nodeEnv: "test",
-    appUrl: "http://localhost:3202",
-    simulatorUrl,
-  });
+  const provider = createPaymentProvider({ nodeEnv: "test", simulatorUrl });
 
   const create = () =>
     provider.createPayment({
@@ -82,21 +73,25 @@ describe("fake provider", () => {
       currency: "SAR",
       description: "Test",
       reference: "charge_1",
-      notifyUrl: "http://localhost/webhook",
+      notifyUrl: "http://localhost/callback",
       returnUrl: "http://localhost/return",
       backUrl: "http://localhost/back",
       expiresAt: new Date(Date.now() + 60_000),
       locale: "ar",
     });
 
-  it("is pending until settled, then paid with a charge ref", async () => {
+  it("is pending until settled, then paid with a captured charge", async () => {
     const { providerRef, redirectUrl } = await create();
     expect(redirectUrl).toContain(providerRef);
     expect((await provider.fetchPayment(providerRef)).status).toBe("PENDING");
 
     fakePaymentControls.settle(providerRef, "paid");
     const paid = await provider.fetchPayment(providerRef);
-    expect(paid.status).toBe("PAID");
+    expect(paid).toMatchObject({
+      status: "PAID",
+      capturedHalalas: 22_400,
+      chargeCurrency: "SAR",
+    });
     expect(paid.chargeRef).toBeTruthy();
   });
 
@@ -121,53 +116,39 @@ describe("fake provider", () => {
     ).toBeNull();
   });
 
-  it("refunds partially then fully, and replays a duplicate refund", async () => {
+  it("refunds partially then fully and never past the charge", async () => {
     const { providerRef } = await create();
     fakePaymentControls.settle(providerRef, "paid");
     const chargeRef =
       (await provider.fetchPayment(providerRef)).chargeRef ?? "";
 
-    const first = await provider.refund({
-      chargeRef,
-      amountHalalas: 10_000,
-      alreadyRefundedHalalas: 0,
-    });
-    expect(first).toEqual({ refundedTotalHalalas: 10_000, replayed: false });
-
-    /* Same call again (our DB write was lost): provider already has it. */
-    const replay = await provider.refund({
-      chargeRef,
-      amountHalalas: 10_000,
-      alreadyRefundedHalalas: 0,
-    });
-    expect(replay.replayed).toBe(true);
-
-    const rest = await provider.refund({
-      chargeRef,
-      amountHalalas: 12_400,
-      alreadyRefundedHalalas: 10_000,
-    });
-    expect(rest.refundedTotalHalalas).toBe(22_400);
-
+    expect(await provider.refund({ chargeRef, amountHalalas: 10_000 })).toEqual(
+      { refundedTotalHalalas: 10_000 },
+    );
+    expect(
+      (await provider.refund({ chargeRef, amountHalalas: 12_400 }))
+        .refundedTotalHalalas,
+    ).toBe(22_400);
+    expect((await provider.fetchCharge(chargeRef)).refundedHalalas).toBe(
+      22_400,
+    );
     await expect(
-      provider.refund({
-        chargeRef,
-        amountHalalas: 1,
-        alreadyRefundedHalalas: 22_400,
-      }),
+      provider.refund({ chargeRef, amountHalalas: 1 }),
     ).rejects.toSatisfy(isPaymentError);
   });
-});
 
-const moyasarEvent = (secret: string | undefined, live = false) => ({
-  rawBody: JSON.stringify({
-    id: "evt_1",
-    type: "payment_paid",
-    secret_token: secret,
-    live,
-    data: { id: "pay_ok", invoice_id: "inv_1" },
-  }),
-  headers: new Headers(),
+  it("a timed-out refund still moved money (reconcile with fetchCharge)", async () => {
+    const { providerRef } = await create();
+    fakePaymentControls.settle(providerRef, "paid");
+    const chargeRef =
+      (await provider.fetchPayment(providerRef)).chargeRef ?? "";
+    fakePaymentControls.timeoutRefunds(providerRef, 1);
+
+    await expect(
+      provider.refund({ chargeRef, amountHalalas: 5_000 }),
+    ).rejects.toSatisfy(isPaymentError);
+    expect((await provider.fetchCharge(chargeRef)).refundedHalalas).toBe(5_000);
+  });
 });
 
 describe("Moyasar provider", () => {
@@ -194,7 +175,7 @@ describe("Moyasar provider", () => {
       currency: "SAR",
       description: "Desert dinner × 2",
       reference: "charge_1",
-      notifyUrl: "https://vybe.sa/api/payments/webhooks/moyasar",
+      notifyUrl: "https://vybe.sa/api/payments/callbacks/moyasar",
       returnUrl: "https://vybe.sa/checkout/return",
       backUrl: "https://vybe.sa/checkout",
       expiresAt: new Date("2026-12-01T10:15:00Z"),
@@ -216,14 +197,15 @@ describe("Moyasar provider", () => {
     expect(body).toMatchObject({
       amount: 22_400,
       currency: "SAR",
-      callback_url: "https://vybe.sa/api/payments/webhooks/moyasar",
+      /* The invoice callback goes to the dedicated callback route, not the webhook. */
+      callback_url: "https://vybe.sa/api/payments/callbacks/moyasar",
       success_url: "https://vybe.sa/checkout/return",
       expired_at: "2026-12-01T10:15:00.000Z",
     });
     expect(Object.keys(body)).not.toContain("source");
   });
 
-  it("maps a paid invoice and its mada charge", async () => {
+  it("maps a paid invoice and its mada charge, with the captured amount", async () => {
     const provider = createMoyasarProvider({
       secretKey: "sk_test_abc",
       webhookSecret: "whsec",
@@ -245,6 +227,7 @@ describe("Moyasar provider", () => {
                 id: "pay_ok",
                 status: "paid",
                 amount: 22_400,
+                captured: 22_400,
                 currency: "SAR",
                 refunded: 0,
                 source: { type: "creditcard", company: "mada" },
@@ -254,12 +237,43 @@ describe("Moyasar provider", () => {
         ),
     });
 
-    const fetched = await provider.fetchPayment("inv_1");
-    expect(fetched).toMatchObject({
+    expect(await provider.fetchPayment("inv_1")).toMatchObject({
       status: "PAID",
       amountHalalas: 22_400,
+      capturedHalalas: 22_400,
+      chargeCurrency: "SAR",
+      refundedHalalas: 0,
       chargeRef: "pay_ok",
       method: "mada",
+    });
+  });
+
+  it("reports the refunded total of an invoice refunded at the provider", async () => {
+    const provider = createMoyasarProvider({
+      secretKey: "sk_test_abc",
+      webhookSecret: "whsec",
+      fetch: () =>
+        Promise.resolve(
+          json({
+            ...invoice,
+            status: "refunded",
+            payments: [
+              {
+                id: "pay_ok",
+                status: "refunded",
+                amount: 22_400,
+                captured: 22_400,
+                currency: "SAR",
+                refunded: 22_400,
+              },
+            ],
+          }),
+        ),
+    });
+    expect(await provider.fetchPayment("inv_1")).toMatchObject({
+      status: "PAID",
+      capturedHalalas: 22_400,
+      refundedHalalas: 22_400,
     });
   });
 
@@ -288,15 +302,18 @@ describe("Moyasar provider", () => {
     ).toBeNull();
   });
 
-  it("does not re-send a refund Moyasar already applied", async () => {
-    const fetchMock = vi.fn<typeof fetch>(() =>
+  it("refund is one POST; fetchCharge reads the refunded total", async () => {
+    const fetchMock = vi.fn<typeof fetch>((input) =>
       Promise.resolve(
         json({
           id: "pay_ok",
           status: "refunded",
           amount: 22_400,
+          captured: 22_400,
           currency: "SAR",
-          refunded: 22_400,
+          refunded: (typeof input === "string" ? input : "").endsWith("/refund")
+            ? 10_000
+            : 0,
         }),
       ),
     );
@@ -306,13 +323,19 @@ describe("Moyasar provider", () => {
       fetch: fetchMock,
     });
 
-    const result = await provider.refund({
+    expect(await provider.fetchCharge("pay_ok")).toEqual({
       chargeRef: "pay_ok",
       amountHalalas: 22_400,
-      alreadyRefundedHalalas: 0,
+      currency: "SAR",
+      refundedHalalas: 0,
     });
-    expect(result.replayed).toBe(true);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(
+      await provider.refund({ chargeRef: "pay_ok", amountHalalas: 10_000 }),
+    ).toEqual({ refundedTotalHalalas: 10_000 });
+    const [url, init] = fetchMock.mock.calls[1] ?? [];
+    expect(url).toBe("https://api.moyasar.com/v1/payments/pay_ok/refund");
+    expect(init?.method).toBe("POST");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("does not leak provider error bodies", async () => {

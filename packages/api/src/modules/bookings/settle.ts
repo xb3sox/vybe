@@ -1,8 +1,10 @@
 /**
  * Settlement — the ONLY code that confirms a booking or applies a paid
  * amendment. It never trusts a redirect, a client or a webhook body: it
- * fetches the payment from the provider, checks amount + currency, then
- * writes the CAPTURE ledger row exactly once (operation key per charge).
+ * fetches the payment from the provider, checks the invoice AND the
+ * underlying captured charge (amount, currency, refunds), then writes the
+ * CAPTURE ledger row exactly once (operation key per charge). Refunds it owes
+ * are recorded under the lock and sent after commit (see refunds.ts).
  */
 import { and, eq } from "@workspace/db";
 import {
@@ -16,6 +18,7 @@ import { ProviderPaymentStatus } from "@workspace/payments";
 import {
   BookingChargeKind,
   BookingChargeStatus,
+  BookingRefundKind,
   BookingStatus,
   MoneyMovementType,
   NotificationType,
@@ -28,11 +31,11 @@ import {
   lockPayment,
   lockSlot,
   notify,
-  refundThroughProvider,
   releaseSeats,
   syncPaymentTotals,
 } from "./ledger";
 import { getPaymentProvider } from "./provider";
+import { planRefund, processRefunds } from "./refunds";
 
 import type { Tx } from "./ledger";
 import type { BookingCharge } from "@workspace/db/schema";
@@ -43,8 +46,10 @@ export const SettleOutcome = {
   AMENDED: "AMENDED",
   PENDING: "PENDING",
   FAILED: "FAILED",
-  /** Paid after the hold was gone: captured and refunded in full. */
+  /** Paid too late / after session start / already refunded: captured and refunded in full. */
   REFUNDED_LATE: "REFUNDED_LATE",
+  /** Provider amount/currency does not match: seats released, money left for a human. */
+  REVIEW: "REVIEW",
   /** Already settled earlier (duplicate webhook / return / retry). */
   UNCHANGED: "UNCHANGED",
 } as const;
@@ -52,24 +57,13 @@ export type SettleOutcome = (typeof SettleOutcome)[keyof typeof SettleOutcome];
 
 const tripsLink = (bookingId: string) => `/trips/${bookingId}`;
 
-/** Marks a pending charge failed/expired and gives its seats back. */
-export const releaseCharge = async (
-  tx: Tx,
-  charge: BookingCharge,
-  status:
-    | typeof BookingChargeStatus.FAILED
-    | typeof BookingChargeStatus.EXPIRED,
-) => {
+/** Gives back the seats an open charge was holding (exactly once: conditional on state). */
+const releaseHeld = async (tx: Tx, charge: BookingCharge) => {
   const [current] = await tx
     .select()
     .from(booking)
     .where(eq(booking.id, charge.bookingId));
   if (!current) return;
-
-  await tx
-    .update(bookingCharge)
-    .set({ status, settledAt: new Date() })
-    .where(eq(bookingCharge.id, charge.id));
 
   if (charge.kind === BookingChargeKind.INITIAL) {
     /* Conditional: only a still-pending booking releases its seats (exactly once). */
@@ -95,6 +89,22 @@ export const releaseCharge = async (
 
   /* AMEND: the extra seats were held on top of the current party. */
   await releaseSeats(tx, current.slotId, charge.guests - current.guests);
+};
+
+/** Closes a pending charge (failed / expired / under review) and gives its seats back. */
+export const releaseCharge = async (
+  tx: Tx,
+  charge: BookingCharge,
+  status:
+    | typeof BookingChargeStatus.FAILED
+    | typeof BookingChargeStatus.EXPIRED
+    | typeof BookingChargeStatus.REVIEW,
+) => {
+  await tx
+    .update(bookingCharge)
+    .set({ status, settledAt: new Date() })
+    .where(eq(bookingCharge.id, charge.id));
+  await releaseHeld(tx, charge);
 };
 
 const capture = async (
@@ -127,11 +137,17 @@ const capture = async (
     .where(eq(bookingCharge.id, charge.id));
 };
 
+interface Applied {
+  outcome: SettleOutcome;
+  attemptIds: string[];
+}
+
 const applyPaid = async (
   tx: Tx,
   charge: BookingCharge,
   remote: FetchedPayment,
-): Promise<SettleOutcome> => {
+  now: Date,
+): Promise<Applied> => {
   const current = await lockBooking(tx, charge.bookingId);
   const paymentRow = await lockPayment(tx, charge.bookingId);
   if (!current || !paymentRow) throw bookingError("notFound");
@@ -140,12 +156,32 @@ const applyPaid = async (
   const wasOpen = charge.status === BookingChargeStatus.PENDING;
   await capture(tx, charge, remote);
 
+  /* Refunded at the provider before we ever settled it (e.g. by an operator): ledger it. */
+  const preRefunded = Math.min(remote.refundedHalalas, charge.amountHalalas);
+  if (preRefunded > 0) {
+    await tx
+      .insert(moneyMovement)
+      .values({
+        type: MoneyMovementType.REFUND,
+        paymentId: charge.paymentId,
+        bookingId: charge.bookingId,
+        provider: charge.provider,
+        providerRef: remote.chargeRef ?? remote.providerRef,
+        currency: charge.currency,
+        amountHalalas: preRefunded,
+        operationKey: `refund:${charge.id}:external:0`,
+      })
+      .onConflictDoNothing({ target: moneyMovement.operationKey });
+  }
+
+  const canApply =
+    wasOpen && preRefunded === 0 && current.startsAt.getTime() > now.getTime();
   const isInitialOnHold =
-    wasOpen &&
+    canApply &&
     charge.kind === BookingChargeKind.INITIAL &&
     current.status === BookingStatus.PENDING_PAYMENT;
   const isAmendInPlace =
-    wasOpen &&
+    canApply &&
     charge.kind === BookingChargeKind.AMEND &&
     current.status === BookingStatus.CONFIRMED &&
     current.version === charge.bookingVersion;
@@ -155,7 +191,7 @@ const applyPaid = async (
       .update(booking)
       .set({
         status: BookingStatus.CONFIRMED,
-        confirmedAt: new Date(),
+        confirmedAt: now,
         holdExpiresAt: null,
         version: current.version + 1,
       })
@@ -180,7 +216,7 @@ const applyPaid = async (
         link: "/host/bookings",
       });
     }
-    return SettleOutcome.CONFIRMED;
+    return { outcome: SettleOutcome.CONFIRMED, attemptIds: [] };
   }
 
   if (isAmendInPlace) {
@@ -205,24 +241,31 @@ const applyPaid = async (
         link: tripsLink(amended.id),
       });
     }
-    return SettleOutcome.AMENDED;
+    return { outcome: SettleOutcome.AMENDED, attemptIds: [] };
   }
 
-  /* Paid too late (hold expired / booking cancelled / booking changed): give it all back. */
+  /*
+   * Too late (hold gone, session started, booking changed or cancelled) or
+   * already refunded at the provider: give back any seats this charge still
+   * held, and owe the rest of the charge back (sent after commit).
+   */
+  if (wasOpen) await releaseHeld(tx, charge);
   await syncPaymentTotals(tx, paymentRow);
   const [fresh] = await tx
     .select()
-    .from(payment)
-    .where(eq(payment.id, paymentRow.id));
-  await refundThroughProvider(tx, {
-    booking: current,
-    payment: fresh ?? paymentRow,
-    amountHalalas: charge.amountHalalas,
-    provider: getPaymentProvider(),
+    .from(booking)
+    .where(eq(booking.id, current.id));
+  const plan = await planRefund(tx, {
+    booking: fresh ?? current,
+    payment: paymentRow,
+    amountHalalas: charge.amountHalalas - preRefunded,
+    kind: BookingRefundKind.LATE,
+    chargeId: charge.id,
   });
-  await syncPaymentTotals(tx, paymentRow);
-  logger.warn("late payment refunded", { chargeId: charge.id });
-  return SettleOutcome.REFUNDED_LATE;
+  logger.warn("late or pre-refunded payment: refunding", {
+    chargeId: charge.id,
+  });
+  return { outcome: SettleOutcome.REFUNDED_LATE, attemptIds: plan.attemptIds };
 };
 
 const findCharge = async (where: { id?: string; providerRef?: string }) => {
@@ -243,19 +286,23 @@ const findCharge = async (where: { id?: string; providerRef?: string }) => {
 
 /**
  * Fetch-to-confirm. Safe to call any number of times, from the webhook, the
- * return page, the expiry job or a retry: the charge row lock + status check
- * make every effect happen once.
+ * invoice callback, the return page, the expiry job or a retry: the charge
+ * row lock + status check make every effect happen once.
  */
 export const settleCharge = async (
   where: { id: string } | { providerRef: string },
+  now = new Date(),
 ): Promise<{ outcome: SettleOutcome; bookingId: string | null }> => {
   const charge = await findCharge(where);
   if (!charge) return { outcome: SettleOutcome.UNCHANGED, bookingId: null };
   if (!charge.providerRef) {
     return { outcome: SettleOutcome.PENDING, bookingId: charge.bookingId };
   }
-  /* PAID is final. EXPIRED/FAILED are re-checked: a payment can still land after the hold. */
-  if (charge.status === BookingChargeStatus.PAID) {
+  /* PAID and REVIEW are final. EXPIRED/FAILED are re-checked: a payment can still land after the hold. */
+  if (
+    charge.status === BookingChargeStatus.PAID ||
+    charge.status === BookingChargeStatus.REVIEW
+  ) {
     return { outcome: SettleOutcome.UNCHANGED, bookingId: charge.bookingId };
   }
 
@@ -271,24 +318,23 @@ export const settleCharge = async (
     };
   }
 
-  if (
+  /* Paid must match on the invoice AND on the underlying captured charge. */
+  const isMismatch =
     remote.status === ProviderPaymentStatus.PAID &&
     (remote.providerRef !== charge.providerRef ||
       remote.amountHalalas !== charge.amountHalalas ||
-      remote.currency !== charge.currency)
-  ) {
-    logger.error("payment amount mismatch — not confirming", {
-      chargeId: charge.id,
-    });
-    throw bookingError("amountMismatch");
-  }
+      remote.currency !== charge.currency ||
+      !remote.chargeRef ||
+      remote.capturedHalalas !== charge.amountHalalas ||
+      remote.chargeCurrency !== charge.currency);
 
   const [slotRow] = await db
     .select({ slotId: booking.slotId })
     .from(booking)
     .where(eq(booking.id, charge.bookingId));
 
-  const outcome = await db.transaction(async (tx) => {
+  const applied = await db.transaction(async (tx): Promise<Applied> => {
+    const none = { attemptIds: [] };
     /* Lock order: slot → booking → charge. */
     if (slotRow) await lockSlot(tx, slotRow.slotId);
     await lockBooking(tx, charge.bookingId);
@@ -297,16 +343,36 @@ export const settleCharge = async (
       .from(bookingCharge)
       .where(eq(bookingCharge.id, charge.id))
       .for("update");
-    if (!locked || locked.status === BookingChargeStatus.PAID) {
-      return SettleOutcome.UNCHANGED;
+    if (
+      !locked ||
+      locked.status === BookingChargeStatus.PAID ||
+      locked.status === BookingChargeStatus.REVIEW
+    ) {
+      return { ...none, outcome: SettleOutcome.UNCHANGED };
+    }
+
+    if (isMismatch) {
+      /* Out of the expiry queue for good; seats go back now, the money waits for a human. */
+      logger.error("payment amount mismatch: charge sent to REVIEW", {
+        chargeId: locked.id,
+      });
+      if (locked.status === BookingChargeStatus.PENDING) {
+        await releaseCharge(tx, locked, BookingChargeStatus.REVIEW);
+      } else {
+        await tx
+          .update(bookingCharge)
+          .set({ status: BookingChargeStatus.REVIEW })
+          .where(eq(bookingCharge.id, locked.id));
+      }
+      return { ...none, outcome: SettleOutcome.REVIEW };
     }
 
     if (remote.status === ProviderPaymentStatus.PAID) {
       /* An expired/failed charge that got paid anyway lands in the late-refund branch. */
-      return applyPaid(tx, locked, remote);
+      return applyPaid(tx, locked, remote, now);
     }
     if (locked.status !== BookingChargeStatus.PENDING) {
-      return SettleOutcome.UNCHANGED;
+      return { ...none, outcome: SettleOutcome.UNCHANGED };
     }
 
     await releaseCharge(
@@ -316,8 +382,10 @@ export const settleCharge = async (
         ? BookingChargeStatus.EXPIRED
         : BookingChargeStatus.FAILED,
     );
-    return SettleOutcome.FAILED;
+    return { ...none, outcome: SettleOutcome.FAILED };
   });
 
-  return { outcome, bookingId: charge.bookingId };
+  /* Refunds owed by a late payment are sent outside the locks. */
+  await processRefunds(applied.attemptIds, now);
+  return { outcome: applied.outcome, bookingId: charge.bookingId };
 };

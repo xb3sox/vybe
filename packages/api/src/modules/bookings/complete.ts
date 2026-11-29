@@ -60,7 +60,8 @@ export const completeBooking = async (input: {
 
     const paymentRow = await lockPayment(tx, row.id);
     const held = paymentRow ? (await settledTotals(tx, paymentRow.id)).held : 0;
-    if (held <= 0) throw bookingError("notComplete");
+    /* Free bookings (total 0) complete without money; paid ones need a settled capture. */
+    if (held <= 0 && row.totalHalalas > 0) throw bookingError("notComplete");
 
     const [completed] = await tx
       .update(booking)

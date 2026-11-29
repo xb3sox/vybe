@@ -8,8 +8,13 @@ import type { FakeProviderConfig } from "./providers/fake";
 import type { PaymentProvider } from "./types";
 
 export * from "./types";
-export { createMoyasarProvider, moyasarMethod } from "./providers/moyasar";
 export {
+  createMoyasarProvider,
+  moyasarMethod,
+  MOYASAR_MINIMUM_HALALAS,
+} from "./providers/moyasar";
+export {
+  FAKE_MINIMUM_HALALAS,
   createFakeProvider,
   fakePaymentControls,
   FAKE_SIGNATURE_HEADER,
@@ -17,28 +22,16 @@ export {
 
 export interface PaymentProviderConfig extends FakeProviderConfig {
   nodeEnv: string;
-  /** Public base URL of the app (used to decide if a production run is local). */
-  appUrl: string;
   moyasarSecretKey?: string;
   moyasarWebhookSecret?: string;
   moyasarApiUrl?: string;
-  allowFake?: boolean;
   fetch?: typeof fetch;
 }
 
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-
-const isLocalUrl = (url: string) => {
-  try {
-    return LOCAL_HOSTS.has(new URL(url).hostname);
-  } catch {
-    return false;
-  }
-};
-
 /**
- * Picks the provider. Fails closed: production without Moyasar keys throws
- * (the fake is only allowed in production for an explicit local run).
+ * Picks the provider. Fails closed: with NODE_ENV=production the fake provider
+ * is NEVER used, whatever the URL or flags — missing Moyasar keys throw.
+ * Local production-build smoke tests run the build with NODE_ENV=test.
  */
 export const createPaymentProvider = (
   config: PaymentProviderConfig,
@@ -61,7 +54,7 @@ export const createPaymentProvider = (
     });
   }
 
-  if (isProduction && !(config.allowFake && isLocalUrl(config.appUrl))) {
+  if (isProduction) {
     throw paymentError(
       PaymentErrorCode.CONFIG,
       "MOYASAR_SECRET_KEY is required in production; the fake provider is disabled.",

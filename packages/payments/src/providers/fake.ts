@@ -22,7 +22,15 @@ import {
   paymentError,
 } from "../types";
 
-import type { FetchedPayment, PaymentProvider, WebhookInput } from "../types";
+import type {
+  ChargeState,
+  FetchedPayment,
+  PaymentProvider,
+  WebhookInput,
+} from "../types";
+
+/** Same floor as Moyasar, so local runs fail the same way. */
+export const FAKE_MINIMUM_HALALAS = 100;
 
 export const FAKE_SIGNATURE_HEADER = "x-vybe-fake-signature";
 
@@ -36,7 +44,10 @@ interface FakePayment {
   method: string | null;
   metadata: Record<string, string>;
   expiresAt: Date;
+  /** Next refunds fail before moving money. */
   failRefunds: number;
+  /** Next refunds move money, then the client sees a timeout. */
+  timeoutRefunds: number;
 }
 
 interface FakeStore {
@@ -72,11 +83,32 @@ const get = (providerRef: string) => {
   return payment;
 };
 
+const byCharge = (chargeRef: string) => {
+  const payment = [...store().payments.values()].find(
+    (entry) => entry.chargeRef === chargeRef,
+  );
+  if (payment?.status !== ProviderPaymentStatus.PAID) {
+    throw paymentError(PaymentErrorCode.PROVIDER, "Charge is not refundable.");
+  }
+  return payment;
+};
+
+const chargeState = (payment: FakePayment): ChargeState => ({
+  chargeRef: payment.chargeRef,
+  amountHalalas: payment.amountHalalas,
+  currency: payment.currency,
+  refundedHalalas: payment.refundedHalalas,
+});
+
 const snapshot = (payment: FakePayment): FetchedPayment => ({
   providerRef: payment.providerRef,
   status: payment.status,
   amountHalalas: payment.amountHalalas,
   currency: payment.currency,
+  capturedHalalas:
+    payment.status === ProviderPaymentStatus.PAID ? payment.amountHalalas : 0,
+  chargeCurrency:
+    payment.status === ProviderPaymentStatus.PAID ? payment.currency : null,
   refundedHalalas: payment.refundedHalalas,
   chargeRef:
     payment.status === ProviderPaymentStatus.PAID ? payment.chargeRef : null,
@@ -94,6 +126,7 @@ export const createFakeProvider = (
 ): PaymentProvider => ({
   name: "fake",
   isFake: true,
+  minimumAmountHalalas: FAKE_MINIMUM_HALALAS,
 
   createPayment: (input) => {
     const providerRef = `fake_${randomUUID()}`;
@@ -108,6 +141,7 @@ export const createFakeProvider = (
       metadata: { ...input.metadata, reference: input.reference },
       expiresAt: input.expiresAt,
       failRefunds: 0,
+      timeoutRefunds: 0,
     });
 
     return Promise.resolve({
@@ -118,25 +152,20 @@ export const createFakeProvider = (
 
   fetchPayment: (providerRef) => Promise.resolve(snapshot(get(providerRef))),
 
-  refund: ({ chargeRef, amountHalalas, alreadyRefundedHalalas }) => {
-    const payment = [...store().payments.values()].find(
-      (entry) => entry.chargeRef === chargeRef,
-    );
-    if (payment?.status !== ProviderPaymentStatus.PAID) {
-      return Promise.reject(
-        paymentError(PaymentErrorCode.PROVIDER, "Charge is not refundable."),
-      );
+  fetchCharge: (chargeRef) => {
+    try {
+      return Promise.resolve(chargeState(byCharge(chargeRef)));
+    } catch (error) {
+      return Promise.reject(error as Error);
     }
-    if (payment.refundedHalalas >= alreadyRefundedHalalas + amountHalalas) {
-      return Promise.resolve({
-        refundedTotalHalalas: payment.refundedHalalas,
-        replayed: true,
-      });
-    }
-    if (payment.refundedHalalas !== alreadyRefundedHalalas) {
-      return Promise.reject(
-        paymentError(PaymentErrorCode.REFUND_DRIFT, "Refund drift."),
-      );
+  },
+
+  refund: ({ chargeRef, amountHalalas }) => {
+    let payment: FakePayment;
+    try {
+      payment = byCharge(chargeRef);
+    } catch (error) {
+      return Promise.reject(error as Error);
     }
     if (payment.failRefunds > 0) {
       payment.failRefunds -= 1;
@@ -151,10 +180,13 @@ export const createFakeProvider = (
     }
 
     payment.refundedHalalas += amountHalalas;
-    return Promise.resolve({
-      refundedTotalHalalas: payment.refundedHalalas,
-      replayed: false,
-    });
+    if (payment.timeoutRefunds > 0) {
+      payment.timeoutRefunds -= 1;
+      return Promise.reject(
+        paymentError(PaymentErrorCode.PROVIDER, "Simulated refund timeout."),
+      );
+    }
+    return Promise.resolve({ refundedTotalHalalas: payment.refundedHalalas });
   },
 
   verifyWebhook: ({ rawBody, headers }) => {
@@ -217,6 +249,18 @@ export const fakePaymentControls = {
   /** Test only: pretend the provider reports a different amount. */
   tamperAmount: (providerRef: string, amountHalalas: number) => {
     get(providerRef).amountHalalas = amountHalalas;
+  },
+  /** Test only: the next `count` refunds move money but the caller sees a timeout. */
+  timeoutRefunds: (providerRef: string, count: number) => {
+    get(providerRef).timeoutRefunds = count;
+  },
+  /** Test only: an operator refunds in the provider dashboard (outside Vybe). */
+  externalRefund: (providerRef: string, amountHalalas: number) => {
+    const payment = get(providerRef);
+    payment.refundedHalalas = Math.min(
+      payment.amountHalalas,
+      payment.refundedHalalas + amountHalalas,
+    );
   },
   /** Test only: make the next `count` refunds on this payment fail. */
   failRefunds: (providerRef: string, count: number) => {

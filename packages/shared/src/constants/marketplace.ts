@@ -101,8 +101,27 @@ export const BookingChargeStatus = {
   PAID: "PAID",
   FAILED: "FAILED",
   EXPIRED: "EXPIRED",
+  /** Provider says paid but amount/currency do not match: seats released, money held for a human. */
+  REVIEW: "REVIEW",
 } as const;
 export type BookingChargeStatus = Values<typeof BookingChargeStatus>;
+
+/** One refund request to the provider, recorded BEFORE it is sent (never sent twice blindly). */
+export const BookingRefundStatus = {
+  PENDING: "PENDING",
+  SUCCEEDED: "SUCCEEDED",
+} as const;
+export type BookingRefundStatus = Values<typeof BookingRefundStatus>;
+
+export const BookingRefundKind = {
+  /** Cancellation refund: counts toward booking.refundedHalalas. */
+  CANCEL: "CANCEL",
+  /** Smaller party. */
+  AMEND: "AMEND",
+  /** Paid after the hold was gone / session started / already refunded. */
+  LATE: "LATE",
+} as const;
+export type BookingRefundKind = Values<typeof BookingRefundKind>;
 
 export const MoneyMovementType = {
   CAPTURE: "CAPTURE",

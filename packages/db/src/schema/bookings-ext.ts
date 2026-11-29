@@ -13,6 +13,8 @@ import {
 import {
   BookingChargeKind,
   BookingChargeStatus,
+  BookingRefundKind,
+  BookingRefundStatus,
   enumValues,
 } from "@workspace/shared/constants";
 
@@ -92,6 +94,70 @@ export const bookingCharge = pgTable(
     index("booking_charge_status_hold_idx").on(t.status, t.holdExpiresAt),
   ],
 );
+
+export const bookingRefundKindEnum = pgEnum(
+  "booking_refund_kind",
+  enumValues(BookingRefundKind),
+);
+export const bookingRefundStatusEnum = pgEnum(
+  "booking_refund_status",
+  enumValues(BookingRefundStatus),
+);
+
+/**
+ * A refund owed on one provider charge, written BEFORE the provider is called.
+ * Provider refunds are not idempotent: a PENDING row that was already posted
+ * (`postedAt`) is resolved by reading the charge back from the provider
+ * (`refunded >= base + amount` = done), and re-posted only after a grace
+ * period with the provider still at `baseRefundedHalalas`.
+ * At most one open attempt per charge.
+ */
+export const bookingRefund = pgTable(
+  "booking_refund",
+  {
+    id: pk(),
+    bookingId: text()
+      .notNull()
+      .references(() => booking.id, { onDelete: "restrict" }),
+    paymentId: text()
+      .notNull()
+      .references(() => payment.id, { onDelete: "restrict" }),
+    chargeId: text()
+      .notNull()
+      .references(() => bookingCharge.id, { onDelete: "restrict" }),
+    kind: bookingRefundKindEnum().notNull(),
+    status: bookingRefundStatusEnum()
+      .notNull()
+      .default(BookingRefundStatus.PENDING),
+    provider: text().notNull(),
+    providerChargeRef: text().notNull(),
+    currency: currency(),
+    amountHalalas: integer().notNull(),
+    /** Provider refunded total on the charge when this attempt was recorded. */
+    baseRefundedHalalas: integer().notNull(),
+    /** What the provider confirmed for this attempt (set on success). */
+    refundedHalalas: integer().notNull().default(0),
+    /** Last time the request was sent; null = never sent. */
+    postedAt: tstz(),
+    settledAt: tstz(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("booking_refund_amount_positive", sql`${t.amountHalalas} > 0`),
+    check(
+      "booking_refund_amounts_valid",
+      sql`${t.baseRefundedHalalas} >= 0 AND ${t.refundedHalalas} >= 0 AND ${t.refundedHalalas} <= ${t.amountHalalas}`,
+    ),
+    uniqueIndex("booking_refund_one_open_per_charge_key")
+      .on(t.chargeId)
+      .where(sql`${t.status} = 'PENDING'`),
+    index("booking_refund_booking_idx").on(t.bookingId),
+    index("booking_refund_status_created_idx").on(t.status, t.createdAt),
+  ],
+);
+
+export type BookingRefund = typeof bookingRefund.$inferSelect;
 
 export const bookingChargeRelations = relations(bookingCharge, ({ one }) => ({
   booking: one(booking, {

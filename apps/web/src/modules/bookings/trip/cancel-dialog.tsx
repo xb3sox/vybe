@@ -73,9 +73,15 @@ export const CancelDialog = (props: CancelDialogProps) => {
       toast.add({
         type: "success",
         title:
-          result.refundedHalalas > 0
-            ? t("cancel.success", { amount: money(result.refundedHalalas) })
-            : t("cancel.successNoRefund"),
+          result.pendingRefundHalalas > 0
+            ? t("cancel.successPending", {
+                amount: money(
+                  result.refundedHalalas + result.pendingRefundHalalas,
+                ),
+              })
+            : result.refundedHalalas > 0
+              ? t("cancel.success", { amount: money(result.refundedHalalas) })
+              : t("cancel.successNoRefund"),
       });
       setOpen(false);
       router.refresh();

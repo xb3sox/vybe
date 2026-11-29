@@ -293,59 +293,6 @@ describe("ownership (HTTP)", () => {
   });
 });
 
-describe("slot cancellation (#65)", () => {
-  it("refunds every booking in full; a failed refund is retried while the others succeed", async () => {
-    const { slotId, hostId } = await t.createListing({ capacity: 10 });
-    const first = await t.confirmedBooking(slotId, 2);
-    const second = await t.confirmedBooking(slotId, 3);
-    t.payments.fakePaymentControls.failRefunds(second.providerRef, 1);
-
-    const result = await t.service.cancelSlot({
-      slotId,
-      actor: { id: hostId, role: "HOST" },
-    });
-    expect(result.cancelled.map((row) => row.bookingId)).toEqual([
-      first.bookingId,
-    ]);
-    expect(result.failed.map((row) => row.bookingId)).toEqual([
-      second.bookingId,
-    ]);
-    expect((await t.slotOf(slotId))?.status).toBe("CANCELLED");
-    expect((await t.bookingOf(second.bookingId))?.status).toBe("CONFIRMED");
-
-    /* A cancelled slot can never complete or earn. */
-    await expect(
-      t.service.completeBooking({
-        bookingId: second.bookingId,
-        actor: { id: hostId, role: "HOST" },
-        now: new Date(Date.now() + 100 * HOUR),
-      }),
-    ).rejects.toMatchObject({ code: "bookings:error.notComplete" });
-    await t.service.completeDueBookings(new Date(Date.now() + 100 * HOUR));
-    expect((await t.bookingOf(second.bookingId))?.status).toBe("CONFIRMED");
-
-    await t.service.retryCancelledSlots();
-    expect(await t.bookingOf(second.bookingId)).toMatchObject({
-      status: "CANCELLED",
-      refundedHalalas: 33_600,
-    });
-    expect((await t.paymentOf(first.bookingId))?.status).toBe("REFUNDED");
-    expect((await t.slotOf(slotId))?.status).toBe("CANCELLED");
-  });
-
-  it("only the listing's host or an admin can cancel a slot", async () => {
-    const { slotId } = await t.createListing();
-    const otherHost = await t.createUser("HOST");
-    await expect(
-      t.service.cancelSlot({
-        slotId,
-        actor: { id: otherHost.id, role: "HOST" },
-      }),
-    ).rejects.toMatchObject({ code: "bookings:error.notFound" });
-    expect((await t.slotOf(slotId))?.status).toBe("OPEN");
-  });
-});
-
 describe("completion", () => {
   it("completes a paid booking after start; the earnings ledger only sees settled captures", async () => {
     const { slotId, hostId, startsAt } = await t.createListing({

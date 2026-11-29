@@ -288,17 +288,30 @@ describe("payment confirmation", () => {
     expect((await t.slotOf(slotId))?.seatsLeft).toBe(2);
   });
 
-  it("rejects an amount mismatch and keeps the booking unconfirmed", async () => {
+  it("an amount mismatch confirms nothing, frees the seats and leaves the expiry queue (REVIEW)", async () => {
     const guest = await t.createUser();
-    const { slotId } = await t.createListing();
-    const { bookingId, providerRef } = await t.checkout(guest.id, slotId, 1);
+    const { slotId } = await t.createListing({ capacity: 4 });
+    const { bookingId, providerRef } = await t.checkout(guest.id, slotId, 2);
     t.payments.fakePaymentControls.settle(providerRef, "paid");
     t.payments.fakePaymentControls.tamperAmount(providerRef, 100);
 
     const response = await t.deliverWebhook(providerRef);
-    expect(response.status).toBe(409);
-    expect((await t.bookingOf(bookingId))?.status).toBe("PENDING_PAYMENT");
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { outcome: string }).outcome).toBe(
+      "REVIEW",
+    );
+    expect((await t.bookingOf(bookingId))?.status).toBe("EXPIRED");
+    expect((await t.slotOf(slotId))?.seatsLeft).toBe(4);
     expect(await t.movementsOf(bookingId)).toHaveLength(0);
+    const [charge] = await t.chargesOf(bookingId);
+    expect(charge?.status).toBe("REVIEW");
+
+    /* Never picked again by the expiry job; replays change nothing. */
+    const later = new Date(Date.now() + 60 * 60_000);
+    await t.service.expireHolds({ now: later });
+    expect((await t.chargesOf(bookingId))[0]?.status).toBe("REVIEW");
+    expect((await t.deliverWebhook(providerRef)).status).toBe(200);
+    expect((await t.slotOf(slotId))?.seatsLeft).toBe(4);
   });
 
   it("a declined payment releases the seats once", async () => {

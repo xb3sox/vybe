@@ -1,5 +1,5 @@
 {
-  "id": "e5092fcf-601d-434a-a93d-fa162ad648ea",
+  "id": "7b83fbc7-a1a4-47b7-a420-abc2bcf6011a",
   "prevId": "b5fdebe3-f1ea-4756-9bd4-69c2874e4ad6",
   "version": "7",
   "dialect": "postgresql",
@@ -2825,6 +2825,224 @@
       },
       "isRLSEnabled": false
     },
+    "public.booking_refund": {
+      "name": "booking_refund",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "booking_id": {
+          "name": "booking_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payment_id": {
+          "name": "payment_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "charge_id": {
+          "name": "charge_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "booking_refund_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "booking_refund_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'PENDING'"
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_charge_ref": {
+          "name": "provider_charge_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'SAR'"
+        },
+        "amount_halalas": {
+          "name": "amount_halalas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "base_refunded_halalas": {
+          "name": "base_refunded_halalas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "refunded_halalas": {
+          "name": "refunded_halalas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "posted_at": {
+          "name": "posted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "settled_at": {
+          "name": "settled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "booking_refund_one_open_per_charge_key": {
+          "name": "booking_refund_one_open_per_charge_key",
+          "columns": [
+            {
+              "expression": "charge_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"booking_refund\".\"status\" = 'PENDING'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "booking_refund_booking_idx": {
+          "name": "booking_refund_booking_idx",
+          "columns": [
+            {
+              "expression": "booking_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "booking_refund_status_created_idx": {
+          "name": "booking_refund_status_created_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "booking_refund_booking_id_booking_id_fk": {
+          "name": "booking_refund_booking_id_booking_id_fk",
+          "tableFrom": "booking_refund",
+          "tableTo": "booking",
+          "columnsFrom": [
+            "booking_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "booking_refund_payment_id_payment_id_fk": {
+          "name": "booking_refund_payment_id_payment_id_fk",
+          "tableFrom": "booking_refund",
+          "tableTo": "payment",
+          "columnsFrom": [
+            "payment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "booking_refund_charge_id_booking_charge_id_fk": {
+          "name": "booking_refund_charge_id_booking_charge_id_fk",
+          "tableFrom": "booking_refund",
+          "tableTo": "booking_charge",
+          "columnsFrom": [
+            "charge_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "booking_refund_amount_positive": {
+          "name": "booking_refund_amount_positive",
+          "value": "\"booking_refund\".\"amount_halalas\" > 0"
+        },
+        "booking_refund_amounts_valid": {
+          "name": "booking_refund_amounts_valid",
+          "value": "\"booking_refund\".\"base_refunded_halalas\" >= 0 AND \"booking_refund\".\"refunded_halalas\" >= 0 AND \"booking_refund\".\"refunded_halalas\" <= \"booking_refund\".\"amount_halalas\""
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.host_balance": {
       "name": "host_balance",
       "schema": "",
@@ -5365,7 +5583,25 @@
         "PENDING",
         "PAID",
         "FAILED",
-        "EXPIRED"
+        "EXPIRED",
+        "REVIEW"
+      ]
+    },
+    "public.booking_refund_kind": {
+      "name": "booking_refund_kind",
+      "schema": "public",
+      "values": [
+        "CANCEL",
+        "AMEND",
+        "LATE"
+      ]
+    },
+    "public.booking_refund_status": {
+      "name": "booking_refund_status",
+      "schema": "public",
+      "values": [
+        "PENDING",
+        "SUCCEEDED"
       ]
     },
     "public.booking_payment_status": {

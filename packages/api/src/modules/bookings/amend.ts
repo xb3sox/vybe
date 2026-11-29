@@ -3,7 +3,8 @@
  * original unit price. Requires the booking version the caller read.
  * - bigger party: extra seats held now + an AMEND charge the guest pays at the
  *   provider; applied only by `settleCharge` once the provider confirms it.
- * - smaller party: seats released + the difference refunded through the provider.
+ * - smaller party: seats released + the difference owed back; the refund is
+ *   recorded under the lock and sent to the provider after commit.
  */
 import { and, eq } from "@workspace/db";
 import { booking, bookingCharge, experience } from "@workspace/db/schema";
@@ -12,26 +13,33 @@ import { amendQuoteFor } from "@workspace/payments/pricing";
 import {
   BookingChargeKind,
   BookingChargeStatus,
+  BookingRefundKind,
   BookingStatus,
   NotificationType,
   SlotStatus,
   UserRole,
 } from "@workspace/shared/constants";
 
-import { holdUntil } from "./checkout";
+import { assertPayable, holdUntil } from "./checkout";
 import { bookingError, isUniqueViolation } from "./errors";
 import {
   lockBooking,
   lockPayment,
   lockSlot,
   notify,
-  refundThroughProvider,
   releaseSeats,
   reserveSeats,
   settledTotals,
   syncPaymentTotals,
 } from "./ledger";
 import { getPaymentProvider } from "./provider";
+import {
+  openRefundTotal,
+  planRefund,
+  processRefunds,
+  reconcileExternalRefunds,
+  resolvePendingRefunds,
+} from "./refunds";
 
 import type { Actor } from "./cancel";
 
@@ -47,7 +55,10 @@ export interface AmendResult {
   outcome: AmendOutcome;
   bookingId: string;
   deltaHalalas: number;
+  /** Refund confirmed by the provider during this call. */
   refundedHalalas: number;
+  /** Refund owed but not confirmed yet (retried by the cron). */
+  pendingRefundHalalas: number;
   /** Set when the guest must pay the difference at the provider. */
   chargeId: string | null;
 }
@@ -66,8 +77,13 @@ export const amendBooking = async (input: {
     .where(eq(booking.id, input.bookingId));
   if (!snapshot) throw bookingError("notFound");
 
+  /* Reconcile with the provider BEFORE computing what is still held. */
+  await resolvePendingRefunds({ bookingId: input.bookingId });
+  await reconcileExternalRefunds(input.bookingId);
+
+  let planned;
   try {
-    return await db.transaction(async (tx) => {
+    planned = await db.transaction(async (tx) => {
       const slot = await lockSlot(tx, snapshot.slotId);
       const row = await lockBooking(tx, input.bookingId);
       if (!row || !slot) throw bookingError("notFound");
@@ -115,13 +131,17 @@ export const amendBooking = async (input: {
       const base = {
         bookingId: row.id,
         refundedHalalas: 0,
+        pendingRefundHalalas: 0,
         chargeId: null,
+        attemptIds: [] as string[],
       };
       if (input.guests === row.guests) {
         return { ...base, outcome: AmendOutcome.UNCHANGED, deltaHalalas: 0 };
       }
 
       const { quote, deltaHalalas } = amendQuoteFor(row, input.guests);
+      /* Before any seat is held: the provider would refuse a tiny difference. */
+      if (deltaHalalas > 0) assertPayable(deltaHalalas);
       const seatDelta = input.guests - row.guests;
       if (seatDelta > 0 && !(await reserveSeats(tx, slot.id, seatDelta))) {
         throw bookingError("soldOut");
@@ -146,7 +166,7 @@ export const amendBooking = async (input: {
             newServiceFeeHalalas: quote.serviceFeeHalalas,
             newTotalHalalas: quote.totalHalalas,
             bookingVersion: row.version,
-            holdExpiresAt: holdUntil(now),
+            holdExpiresAt: holdUntil(now, row.startsAt),
           })
           .returning({ id: bookingCharge.id });
         return {
@@ -158,20 +178,19 @@ export const amendBooking = async (input: {
       }
 
       /* Smaller party (or a free listing): apply now, refund what is no longer owed. */
-      const { held } = await settledTotals(tx, paymentRow.id);
+      const held =
+        (await settledTotals(tx, paymentRow.id)).held -
+        (await openRefundTotal(tx, row.id));
       const refund = Math.min(
         -deltaHalalas,
         Math.max(0, held - quote.totalHalalas),
       );
-      const refunded =
-        refund > 0
-          ? await refundThroughProvider(tx, {
-              booking: row,
-              payment: paymentRow,
-              amountHalalas: refund,
-              provider: getPaymentProvider(),
-            })
-          : 0;
+      const plan = await planRefund(tx, {
+        booking: row,
+        payment: paymentRow,
+        amountHalalas: refund,
+        kind: BookingRefundKind.AMEND,
+      });
 
       if (seatDelta < 0) await releaseSeats(tx, slot.id, -seatDelta);
       const [amended] = await tx
@@ -197,13 +216,27 @@ export const amendBooking = async (input: {
 
       return {
         ...base,
-        outcome: refunded > 0 ? AmendOutcome.REFUNDED : AmendOutcome.APPLIED,
+        outcome: refund > 0 ? AmendOutcome.REFUNDED : AmendOutcome.APPLIED,
         deltaHalalas,
-        refundedHalalas: refunded,
+        refundedHalalas: plan.recordedHalalas,
+        pendingRefundHalalas: refund,
+        attemptIds: plan.attemptIds,
       };
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw bookingError("amendPending");
     throw error;
   }
+
+  const { attemptIds, ...result } = planned;
+  const refundedHalalas =
+    result.refundedHalalas + (await processRefunds(attemptIds, now));
+  return {
+    ...result,
+    refundedHalalas,
+    pendingRefundHalalas: Math.max(
+      0,
+      result.pendingRefundHalalas - refundedHalalas,
+    ),
+  };
 };

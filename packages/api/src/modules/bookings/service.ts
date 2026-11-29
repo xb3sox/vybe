@@ -22,6 +22,11 @@ export { expireHolds } from "./holds";
 export { settledTotals, derivePaymentStatus } from "./ledger";
 export { getPaymentProvider } from "./provider";
 export {
+  reconcileExternalRefunds,
+  resolvePendingRefunds,
+  REFUND_RETRY_GRACE_MS,
+} from "./refunds";
+export {
   getTrip,
   listHostBookings,
   listSlotBookings,

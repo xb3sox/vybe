@@ -14,8 +14,6 @@ export const preset = {
     MOYASAR_WEBHOOK_SECRET: z.string().optional(),
     /** Override for the Moyasar API base URL (defaults to https://api.moyasar.com/v1). */
     MOYASAR_API_URL: z.url().optional(),
-    /** "1" lets a production build on localhost use the fake provider (local walk-throughs only). */
-    PAYMENTS_ALLOW_FAKE: z.string().optional(),
     /** Shared secret for cron routes (e.g. POST /api/bookings/cron/expire-holds). */
     CRON_SECRET: z.string().optional(),
     /** Public app URL — builds the provider return / webhook URLs. */

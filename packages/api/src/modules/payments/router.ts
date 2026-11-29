@@ -5,7 +5,8 @@ import { and, eq } from "@workspace/db";
 import { booking, bookingCharge } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { fakePaymentControls } from "@workspace/payments";
-import { HttpStatusCode } from "@workspace/shared/constants";
+import { env } from "@workspace/payments/env";
+import { HttpStatusCode, NodeEnv } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 import { HttpException } from "@workspace/shared/utils";
 
@@ -16,6 +17,8 @@ import { settleCharge } from "../bookings/settle";
 
 /** A pending/settled charge on the fake provider that belongs to this user. */
 const ownFakeCharge = async (providerRef: string, userId: string) => {
+  /* Never in production, whatever the provider config says. */
+  if (env.NODE_ENV === NodeEnv.PRODUCTION) throw bookingError("notFound");
   const provider = getPaymentProvider();
   if (!provider.isFake) throw bookingError("notFound");
 
@@ -33,6 +36,9 @@ const ownFakeCharge = async (providerRef: string, userId: string) => {
   if (!row) throw bookingError("notFound");
   return row;
 };
+
+/** Moyasar invoice callback body: only the invoice id is read (never trusted for money). */
+const invoiceCallbackSchema = z.object({ id: z.string().min(1).max(128) });
 
 const fakeSettleSchema = z.object({
   ref: z.string().min(1).max(128),
@@ -66,6 +72,25 @@ export const paymentsRouter = new Hono<{ Variables: { locale: string } }>()
     if (!event.providerRef) return c.json({ received: true });
 
     const result = await settleCharge({ providerRef: event.providerRef });
+    return c.json({ received: true, outcome: result.outcome });
+  })
+  /*
+   * Invoice `callback_url` (Moyasar POSTs the invoice object when it is paid).
+   * Unauthenticated by design, so it is only a trigger: the id must be one of
+   * our charges, and the status always comes from a fetch to the provider.
+   */
+  .post("/callbacks/:provider", async (c) => {
+    const provider = getPaymentProvider();
+    if (c.req.param("provider") !== provider.name) {
+      throw new HttpException(HttpStatusCode.NOT_FOUND);
+    }
+    const parsed = invoiceCallbackSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      throw new HttpException(HttpStatusCode.BAD_REQUEST);
+    }
+    const result = await settleCharge({ providerRef: parsed.data.id });
     return c.json({ received: true, outcome: result.outcome });
   })
   /* ---- Fake provider simulator (404 whenever a real provider is configured) ---- */

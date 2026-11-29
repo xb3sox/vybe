@@ -25,7 +25,9 @@ import { completeDueBookings } from "./complete";
 import { requireCronSecret } from "./cron";
 import { bookingError } from "./errors";
 import { expireHolds } from "./holds";
+import { localePath } from "./provider";
 import { getTrip, listHostBookings, listTrips } from "./queries";
+import { resolvePendingRefunds } from "./refunds";
 import {
   amendSchema,
   cancelSchema,
@@ -105,10 +107,18 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
     async (c) => {
       const body = c.req.valid("json");
       const result = await createCheckout({ ...body, userId: c.var.user.id });
-      const { redirectUrl } = await ensureProviderPayment({
-        chargeId: result.chargeId,
-        locale: localeOf(c),
-      });
+      /* A free booking is confirmed already: straight to the confirmation page. */
+      const redirectUrl = result.chargeId
+        ? (
+            await ensureProviderPayment({
+              chargeId: result.chargeId,
+              locale: localeOf(c),
+            })
+          ).redirectUrl
+        : localePath(
+            localeOf(c),
+            `/checkout/return?booking=${result.bookingId}`,
+          );
       return c.json({ ...result, redirectUrl }, 201);
     },
   )
@@ -147,6 +157,7 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
   .post("/cron/sweep", requireCronSecret, async (c) =>
     c.json({
       holds: await expireHolds(),
+      refunds: await resolvePendingRefunds(),
       cancelledSlots: (await retryCancelledSlots()).length,
       completion: await completeDueBookings(),
     }),

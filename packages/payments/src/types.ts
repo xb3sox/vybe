@@ -57,6 +57,10 @@ export interface FetchedPayment {
   status: ProviderPaymentStatus;
   amountHalalas: number;
   currency: string;
+  /** Of the underlying captured charge (0 until paid). */
+  capturedHalalas: number;
+  /** Currency of the underlying captured charge (null until paid). */
+  chargeCurrency: string | null;
   refundedHalalas: number;
   /** Provider id of the captured charge (refunds target it). Null until paid. */
   chargeRef: string | null;
@@ -64,19 +68,26 @@ export interface FetchedPayment {
   metadata: Record<string, string>;
 }
 
-export interface RefundInput {
-  /** The charge (not the hosted session) to refund. */
+/** State of one captured charge at the provider (refund reconciliation). */
+export interface ChargeState {
   chargeRef: string;
   amountHalalas: number;
-  /** What OUR ledger says was already refunded on this charge before this call. */
-  alreadyRefundedHalalas: number;
+  currency: string;
+  refundedHalalas: number;
+}
+
+/**
+ * One raw refund request. NOT idempotent at the provider: callers must record
+ * the attempt first and reconcile with `fetchCharge` before ever re-sending.
+ */
+export interface RefundInput {
+  chargeRef: string;
+  amountHalalas: number;
 }
 
 export interface RefundResult {
   /** Provider total refunded on the charge after this call. */
   refundedTotalHalalas: number;
-  /** True when the provider already had this refund (safe retry after a crash). */
-  replayed: boolean;
 }
 
 export interface WebhookInput {
@@ -95,8 +106,11 @@ export interface PaymentProvider {
   /** Stored on `payment.provider` / ledger rows. */
   name: string;
   isFake: boolean;
+  /** Smallest amount the provider accepts for a payment (Moyasar: 100 halalas). */
+  minimumAmountHalalas: number;
   createPayment: (input: CreatePaymentInput) => Promise<CreatedPayment>;
   fetchPayment: (providerRef: string) => Promise<FetchedPayment>;
+  fetchCharge: (chargeRef: string) => Promise<ChargeState>;
   refund: (input: RefundInput) => Promise<RefundResult>;
   /** Returns null when the request is not authentic. Never throws on bad input. */
   verifyWebhook: (input: WebhookInput) => Promise<WebhookEvent | null>;

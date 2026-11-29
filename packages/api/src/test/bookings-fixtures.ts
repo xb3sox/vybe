@@ -187,7 +187,7 @@ export const setupBookingsTest = async (suffix: string) => {
       idempotencyKey: `key_${unique()}`,
     });
     const created = await service.ensureProviderPayment({
-      chargeId: result.chargeId,
+      chargeId: result.chargeId ?? "",
       locale: "ar",
     });
     return { ...result, providerRef: created.providerRef ?? "" };

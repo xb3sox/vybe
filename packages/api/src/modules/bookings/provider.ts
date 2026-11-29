@@ -22,11 +22,9 @@ export const getPaymentProvider = (): PaymentProvider => {
 
   cached ??= createPaymentProvider({
     nodeEnv: env.NODE_ENV,
-    appUrl: appUrl(),
     moyasarSecretKey: env.MOYASAR_SECRET_KEY || undefined,
     moyasarWebhookSecret: env.MOYASAR_WEBHOOK_SECRET || undefined,
     moyasarApiUrl: env.MOYASAR_API_URL,
-    allowFake: env.PAYMENTS_ALLOW_FAKE === "1",
     simulatorUrl: (providerRef, locale) =>
       localePath(
         locale,

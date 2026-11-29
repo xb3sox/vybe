@@ -26,6 +26,7 @@ import type {
 } from "../types";
 
 export const MOYASAR_API_URL = "https://api.moyasar.com/v1";
+export const MOYASAR_MINIMUM_HALALAS = 100;
 const TIMEOUT_MS = 10_000;
 
 export interface MoyasarConfig {
@@ -186,6 +187,9 @@ export const createMoyasarProvider = (
       status: invoiceStatus(invoice.status),
       amountHalalas: invoice.amount,
       currency: invoice.currency,
+      /* `captured` is the settled amount of the underlying payment (falls back to amount when paid). */
+      capturedHalalas: charge ? (charge.captured ?? charge.amount) : 0,
+      chargeCurrency: charge?.currency ?? null,
       refundedHalalas: charge?.refunded ?? 0,
       chargeRef: charge?.id ?? null,
       method: moyasarMethod(charge?.source),
@@ -196,6 +200,8 @@ export const createMoyasarProvider = (
   return {
     name: "moyasar",
     isFake: false,
+    /* Moyasar rejects invoices below 100 halalas (docs: amount >= 100). */
+    minimumAmountHalalas: MOYASAR_MINIMUM_HALALAS,
 
     createPayment: async (input) => {
       const invoice = await request("/invoices", invoiceSchema, {
@@ -227,28 +233,27 @@ export const createMoyasarProvider = (
 
     fetchPayment,
 
-    refund: async ({ chargeRef, amountHalalas, alreadyRefundedHalalas }) => {
-      const path = `/payments/${encodeURIComponent(chargeRef)}`;
-      const before = await request(path, paymentSchema);
+    fetchCharge: async (chargeRef) => {
+      const payment = await request(
+        `/payments/${encodeURIComponent(chargeRef)}`,
+        paymentSchema,
+      );
+      return {
+        chargeRef: payment.id,
+        amountHalalas: payment.captured ?? payment.amount,
+        currency: payment.currency,
+        refundedHalalas: payment.refunded,
+      };
+    },
 
-      /* A previous attempt already reached Moyasar (we crashed before recording it). */
-      if (before.refunded >= alreadyRefundedHalalas + amountHalalas) {
-        return { refundedTotalHalalas: before.refunded, replayed: true };
-      }
-
-      if (before.refunded !== alreadyRefundedHalalas) {
-        throw paymentError(
-          PaymentErrorCode.REFUND_DRIFT,
-          "Provider refund total differs from the ledger.",
-        );
-      }
-
-      const after = await request(`${path}/refund`, paymentSchema, {
-        method: "POST",
-        body: { amount: amountHalalas },
-      });
-
-      return { refundedTotalHalalas: after.refunded, replayed: false };
+    /* Raw POST: Moyasar refunds are not idempotent, so the caller records the attempt first. */
+    refund: async ({ chargeRef, amountHalalas }) => {
+      const after = await request(
+        `/payments/${encodeURIComponent(chargeRef)}/refund`,
+        paymentSchema,
+        { method: "POST", body: { amount: amountHalalas } },
+      );
+      return { refundedTotalHalalas: after.refunded };
     },
 
     verifyWebhook: async ({ rawBody }) => {

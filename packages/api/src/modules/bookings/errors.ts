@@ -20,6 +20,7 @@ export const BookingErrorKey = {
   refundFailed: HttpStatusCode.BAD_GATEWAY,
   amountMismatch: HttpStatusCode.CONFLICT,
   notComplete: HttpStatusCode.CONFLICT,
+  belowMinimum: HttpStatusCode.UNPROCESSABLE_ENTITY,
 } as const;
 export type BookingErrorKey = keyof typeof BookingErrorKey;
 

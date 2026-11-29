@@ -16,6 +16,7 @@ import { guestRefundFor } from "@workspace/payments/pricing";
 import {
   BookingChargeKind,
   BookingChargeStatus,
+  BookingRefundKind,
   BookingStatus,
   NotificationType,
   SlotStatus,
@@ -29,12 +30,17 @@ import {
   lockPayment,
   lockSlot,
   notify,
-  refundThroughProvider,
   releaseSeats,
   settledTotals,
   syncPaymentTotals,
 } from "./ledger";
-import { getPaymentProvider } from "./provider";
+import {
+  openRefundTotal,
+  planRefund,
+  processRefunds,
+  reconcileExternalRefunds,
+  resolvePendingRefunds,
+} from "./refunds";
 import { releaseCharge } from "./settle";
 
 import type { Tx } from "./ledger";
@@ -69,7 +75,10 @@ const actorKind = (
 export interface CancelResult {
   bookingId: string;
   status: string;
+  /** Refunds confirmed by the provider during this call. */
   refundedHalalas: number;
+  /** Owed but not confirmed yet (timeout / provider error): retried by the cron. */
+  pendingRefundHalalas: number;
 }
 
 const expirePendingAmendments = async (tx: Tx, bookingId: string) => {
@@ -90,7 +99,10 @@ const expirePendingAmendments = async (tx: Tx, bookingId: string) => {
 };
 
 /**
- * Cancels one booking inside a transaction with the slot + booking locked.
+ * Cancels one booking. Refunds never run inside the locks:
+ * 1. resolve open refund attempts + reconcile refunds made outside Vybe,
+ * 2. short locked transaction: status, seats, refund attempts recorded,
+ * 3. refunds sent after commit (unresolved ones are retried by the cron).
  * `system` = slot/listing cancellation (full refund, no ownership check).
  */
 export const cancelBooking = async (input: {
@@ -102,20 +114,26 @@ export const cancelBooking = async (input: {
 }): Promise<CancelResult> => {
   const now = input.now ?? new Date();
   const [snapshot] = await db
-    .select({ slotId: booking.slotId })
+    .select({ slotId: booking.slotId, status: booking.status })
     .from(booking)
     .where(eq(booking.id, input.bookingId));
   if (!snapshot) throw bookingError("notFound");
 
-  return db.transaction(async (tx) => {
-    await lockSlot(tx, snapshot.slotId);
+  if (snapshot.status === BookingStatus.CONFIRMED) {
+    await resolvePendingRefunds({ bookingId: input.bookingId });
+    await reconcileExternalRefunds(input.bookingId);
+  }
+
+  const planned = await db.transaction(async (tx) => {
+    const slot = await lockSlot(tx, snapshot.slotId);
     const row = await lockBooking(tx, input.bookingId);
-    if (!row) throw bookingError("notFound");
+    if (!row || !slot) throw bookingError("notFound");
 
     const kind = actorKind(input.actor, row, input.system ?? false);
     /* Not yours → 404, so booking ids cannot be probed. */
     if (!kind) throw bookingError("notFound");
 
+    const none = { attemptIds: [] as string[], recordedHalalas: 0, owed: 0 };
     if (row.status === BookingStatus.PENDING_PAYMENT) {
       const charges = await tx
         .select()
@@ -130,17 +148,11 @@ export const cancelBooking = async (input: {
       for (const charge of charges) {
         await releaseCharge(tx, charge, BookingChargeStatus.EXPIRED);
       }
-      return {
-        bookingId: row.id,
-        status: BookingStatus.EXPIRED,
-        refundedHalalas: 0,
-      };
+      return { ...none, status: BookingStatus.EXPIRED };
     }
 
     if (row.status !== BookingStatus.CONFIRMED) {
-      if (input.system) {
-        return { bookingId: row.id, status: row.status, refundedHalalas: 0 };
-      }
+      if (input.system) return { ...none, status: row.status };
       throw bookingError("notCancellable");
     }
 
@@ -157,27 +169,29 @@ export const cancelBooking = async (input: {
 
     await expirePendingAmendments(tx, row.id);
 
-    const { held } = await settledTotals(tx, paymentRow.id);
-    const owed =
-      kind === CancelActor.GUEST
-        ? guestRefundFor({
-            totalHalalas: row.totalHalalas,
-            serviceFeeHalalas: row.serviceFeeHalalas,
-            startsAt: row.startsAt,
-            now,
-          })
-        : held;
-    const refund = Math.min(owed, held);
+    /* Money still held = settled captures − settled refunds − refunds already owed. */
+    const held =
+      (await settledTotals(tx, paymentRow.id)).held -
+      (await openRefundTotal(tx, row.id));
+    /* A slot cancelled by the host/admin owes everyone a full refund, even a guest who cancels in between (#65). */
+    const isGuestTier =
+      kind === CancelActor.GUEST && slot.status !== SlotStatus.CANCELLED;
+    const owed = isGuestTier
+      ? guestRefundFor({
+          totalHalalas: row.totalHalalas,
+          serviceFeeHalalas: row.serviceFeeHalalas,
+          startsAt: row.startsAt,
+          now,
+        })
+      : held;
+    const refund = Math.max(0, Math.min(owed, held));
 
-    const refunded =
-      refund > 0
-        ? await refundThroughProvider(tx, {
-            booking: row,
-            payment: paymentRow,
-            amountHalalas: refund,
-            provider: getPaymentProvider(),
-          })
-        : 0;
+    const plan = await planRefund(tx, {
+      booking: row,
+      payment: paymentRow,
+      amountHalalas: refund,
+      kind: BookingRefundKind.CANCEL,
+    });
 
     const [cancelled] = await tx
       .update(booking)
@@ -186,10 +200,6 @@ export const cancelBooking = async (input: {
         cancelledAt: now,
         cancelledById: input.actor.id,
         cancelReason: input.reason ?? null,
-        refundedHalalas: Math.min(
-          row.totalHalalas,
-          row.refundedHalalas + refunded,
-        ),
         version: row.version + 1,
       })
       .where(eq(booking.id, row.id))
@@ -215,12 +225,17 @@ export const cancelBooking = async (input: {
       }
     }
 
-    return {
-      bookingId: row.id,
-      status: BookingStatus.CANCELLED,
-      refundedHalalas: refunded,
-    };
+    return { ...plan, owed: refund, status: BookingStatus.CANCELLED };
   });
+
+  const confirmed = await processRefunds(planned.attemptIds, now);
+  const refundedHalalas = planned.recordedHalalas + confirmed;
+  return {
+    bookingId: input.bookingId,
+    status: planned.status,
+    refundedHalalas,
+    pendingRefundHalalas: Math.max(0, planned.owed - refundedHalalas),
+  };
 };
 
 export interface SlotCancelResult {

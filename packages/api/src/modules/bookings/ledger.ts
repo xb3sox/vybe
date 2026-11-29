@@ -3,28 +3,18 @@
  * cancellation, amendment and expiry. Lock order everywhere:
  * slot → booking → charge (listing rows are only read).
  */
-import { and, desc, eq, sql } from "@workspace/db";
+import { and, eq, sql } from "@workspace/db";
 import {
   availabilitySlot,
   booking,
-  bookingCharge,
   moneyMovement,
   notification,
   payment,
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
-import {
-  BookingChargeStatus,
-  MoneyMovementType,
-  PaymentStatus,
-  SlotStatus,
-} from "@workspace/shared/constants";
-import { logger } from "@workspace/shared/logger";
-
-import { bookingError } from "./errors";
+import { PaymentStatus, SlotStatus } from "@workspace/shared/constants";
 
 import type { Booking, Payment } from "@workspace/db/schema";
-import type { PaymentProvider } from "@workspace/payments";
 import type { NotificationType } from "@workspace/shared/constants";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -127,128 +117,6 @@ export const syncPaymentTotals = async (tx: Tx, paymentRow: Payment) => {
     })
     .where(eq(payment.id, paymentRow.id));
   return totals;
-};
-
-/**
- * Refunds `amount` through the provider, newest charge first, writing one
- * immutable REFUND row per provider operation. Each provider call carries
- * what our ledger already refunded on that charge, so a retry after a crash
- * is detected as a replay instead of refunding twice. Returns the amount the
- * provider actually holds as refunded by this call.
- */
-export const refundThroughProvider = async (
-  tx: Tx,
-  input: {
-    booking: Booking;
-    payment: Payment;
-    amountHalalas: number;
-    provider: PaymentProvider;
-  },
-) => {
-  let remaining = input.amountHalalas;
-  let refunded = 0;
-
-  const charges = await tx
-    .select()
-    .from(bookingCharge)
-    .where(
-      and(
-        eq(bookingCharge.bookingId, input.booking.id),
-        eq(bookingCharge.status, BookingChargeStatus.PAID),
-      ),
-    )
-    .orderBy(desc(bookingCharge.settledAt))
-    .for("update");
-
-  for (const charge of charges) {
-    if (remaining <= 0) break;
-    if (!charge.providerChargeRef) continue;
-
-    const [row] = await tx
-      .select({
-        refunded: sql<number>`coalesce(sum(${moneyMovement.amountHalalas}), 0)::int`,
-      })
-      .from(moneyMovement)
-      .where(
-        and(
-          eq(moneyMovement.type, MoneyMovementType.REFUND),
-          eq(moneyMovement.provider, charge.provider),
-          eq(moneyMovement.providerRef, charge.providerChargeRef),
-        ),
-      );
-    const already = row?.refunded ?? 0;
-    const part = Math.min(remaining, charge.amountHalalas - already);
-    if (part <= 0) continue;
-
-    let result;
-    try {
-      result = await input.provider.refund({
-        chargeRef: charge.providerChargeRef,
-        amountHalalas: part,
-        alreadyRefundedHalalas: already,
-      });
-    } catch (error) {
-      logger.error("booking refund failed", {
-        bookingId: input.booking.id,
-        chargeId: charge.id,
-        error: error instanceof Error ? error.message : "unknown",
-      });
-      throw bookingError("refundFailed");
-    }
-
-    const actual = Math.min(
-      result.refundedTotalHalalas - already,
-      charge.amountHalalas - already,
-    );
-    if (actual <= 0) continue;
-
-    await tx.insert(moneyMovement).values({
-      type: MoneyMovementType.REFUND,
-      paymentId: input.payment.id,
-      bookingId: input.booking.id,
-      provider: charge.provider,
-      providerRef: charge.providerChargeRef,
-      currency: charge.currency,
-      amountHalalas: actual,
-      operationKey: `refund:${charge.id}:${already}`,
-    });
-    remaining -= actual;
-    refunded += actual;
-  }
-
-  /* Seeded demo payments have no provider charge: settle them locally, fake provider only. */
-  if (
-    remaining > 0 &&
-    input.payment.provider === SANDBOX_PROVIDER &&
-    input.provider.isFake
-  ) {
-    const totals = await settledTotals(tx, input.payment.id);
-    const part = Math.min(remaining, totals.held);
-    if (part > 0) {
-      await tx.insert(moneyMovement).values({
-        type: MoneyMovementType.REFUND,
-        paymentId: input.payment.id,
-        bookingId: input.booking.id,
-        provider: SANDBOX_PROVIDER,
-        providerRef: `sandbox_refund_${input.booking.code}`,
-        currency: input.payment.currency,
-        amountHalalas: part,
-        operationKey: `refund:${input.payment.id}:sandbox:${totals.refunded}`,
-      });
-      remaining -= part;
-      refunded += part;
-    }
-  }
-
-  if (remaining > 0) {
-    logger.error("booking refund could not be fully allocated", {
-      bookingId: input.booking.id,
-      remaining,
-    });
-    throw bookingError("refundFailed");
-  }
-
-  return refunded;
 };
 
 export const notify = async (

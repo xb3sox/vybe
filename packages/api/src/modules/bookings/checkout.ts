@@ -21,24 +21,41 @@ import {
   BookingChargeKind,
   BookingStatus,
   ExperienceStatus,
+  NotificationType,
+  PaymentStatus,
   SlotStatus,
 } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
 import { bookingError, isUniqueViolation } from "./errors";
-import { lockSlot, reserveSeats } from "./ledger";
+import { lockSlot, notify, reserveSeats } from "./ledger";
 import { getPaymentProvider, localePath, appUrl } from "./provider";
 
 import type { Tx } from "./ledger";
 
 const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 const OPERATION = "booking.create";
+/** Provider name on the payment row of a free booking (no money moves). */
+export const FREE_PROVIDER = "none";
 
 export const newBookingCode = () =>
   `VYB-${Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("")}`;
 
-export const holdUntil = (now = new Date()) =>
-  new Date(now.getTime() + BOOKING_HOLD_MINUTES * 60_000);
+/** Seats are held 15 minutes, never past the session start. */
+export const holdUntil = (now: Date, startsAt: Date) =>
+  new Date(
+    Math.min(now.getTime() + BOOKING_HOLD_MINUTES * 60_000, startsAt.getTime()),
+  );
+
+/** A paid total must reach the provider minimum; 0 is a free booking (no payment). */
+export const assertPayable = (totalHalalas: number) => {
+  if (
+    totalHalalas > 0 &&
+    totalHalalas < getPaymentProvider().minimumAmountHalalas
+  ) {
+    throw bookingError("belowMinimum");
+  }
+};
 
 const loadSlot = async (slotId: string) => {
   const [row] = await db
@@ -85,21 +102,20 @@ export const getCheckoutQuote = async (input: {
   const row = await loadSlot(input.slotId);
   if (!row) throw bookingError("notFound");
   assertBookable(row, { ...input, now: input.now ?? new Date() });
+  const quote = quoteFor(
+    row.experience.priceHalalas,
+    input.guests,
+    row.experience.currency,
+  );
+  assertPayable(quote.totalHalalas);
 
-  return {
-    slot: row.slot,
-    experience: row.experience,
-    quote: quoteFor(
-      row.experience.priceHalalas,
-      input.guests,
-      row.experience.currency,
-    ),
-  };
+  return { slot: row.slot, experience: row.experience, quote };
 };
 
 export interface CheckoutResult {
   bookingId: string;
-  chargeId: string;
+  /** Null for a free booking (confirmed at once, nothing to pay). */
+  chargeId: string | null;
   code: string;
 }
 
@@ -120,13 +136,16 @@ const reserve = async (
     .where(eq(experience.id, slot.experienceId));
   if (!listing) throw bookingError("notFound");
   assertBookable({ slot, experience: listing }, input);
+  const quote = quoteFor(listing.priceHalalas, input.guests, listing.currency);
+  /* Before any seat is held: the provider would refuse this amount. */
+  assertPayable(quote.totalHalalas);
 
   if (!(await reserveSeats(tx, slot.id, input.guests))) {
     throw bookingError("soldOut");
   }
 
-  const quote = quoteFor(listing.priceHalalas, input.guests, listing.currency);
-  const holdExpiresAt = holdUntil(input.now);
+  const isFree = quote.totalHalalas === 0;
+  const holdExpiresAt = holdUntil(input.now, slot.startsAt);
   const provider = getPaymentProvider();
 
   const [created] = await tx
@@ -149,11 +168,36 @@ const reserve = async (
       endsAt: slot.endsAt,
       timezone: listing.timezone,
       cancellationPolicy: listing.cancellationPolicy,
-      status: BookingStatus.PENDING_PAYMENT,
-      holdExpiresAt,
+      status: isFree ? BookingStatus.CONFIRMED : BookingStatus.PENDING_PAYMENT,
+      holdExpiresAt: isFree ? null : holdExpiresAt,
+      confirmedAt: isFree ? input.now : null,
     })
     .returning();
   if (!created) throw bookingError("slotUnavailable");
+
+  if (isFree) {
+    await tx.insert(payment).values({
+      bookingId: created.id,
+      userId: input.userId,
+      amountHalalas: 0,
+      currency: quote.currency,
+      provider: FREE_PROVIDER,
+      status: PaymentStatus.PAID,
+    });
+    await notify(tx, {
+      userId: created.guestId,
+      type: NotificationType.BOOKING_CONFIRMED,
+      booking: created,
+      link: `/trips/${created.id}`,
+    });
+    await notify(tx, {
+      userId: created.hostId,
+      type: NotificationType.NEW_BOOKING,
+      booking: created,
+      link: "/host/bookings",
+    });
+    return { bookingId: created.id, chargeId: null, code: created.code };
+  }
 
   const [pending] = await tx
     .insert(payment)
@@ -191,7 +235,7 @@ const findLiveBooking = async (userId: string, slotId: string) => {
   const [row] = await db
     .select({ booking, chargeId: bookingCharge.id })
     .from(booking)
-    .innerJoin(
+    .leftJoin(
       bookingCharge,
       and(
         eq(bookingCharge.bookingId, booking.id),
@@ -333,7 +377,8 @@ export const ensureProviderPayment = async (input: {
         currency: charge.charge.currency,
         description: `${charge.booking.code} · ${input.locale === "ar" ? charge.booking.titleAr : charge.booking.titleEn}`,
         reference: charge.charge.id,
-        notifyUrl: `${appUrl()}/api/payments/webhooks/${provider.name}`,
+        /* Moyasar POSTs the invoice here when paid; the route only triggers a fetch-to-confirm. */
+        notifyUrl: `${appUrl()}/api/payments/callbacks/${provider.name}`,
         returnUrl: localePath(input.locale, returnPath),
         backUrl: localePath(input.locale, returnPath),
         expiresAt: charge.charge.holdExpiresAt,
