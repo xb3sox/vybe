@@ -20,4 +20,5 @@ export const en = {
   help: () => import("./help.json"),
   reviews: () => import("./reviews.json"),
   notifications: () => import("./notifications.json"),
+  emails: () => import("./emails.json"),
 } as const;

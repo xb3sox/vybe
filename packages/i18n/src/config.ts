@@ -29,6 +29,7 @@ export const config = {
     "help",
     "reviews",
     "notifications",
+    "emails",
   ],
   cookie: "locale",
 } as const;

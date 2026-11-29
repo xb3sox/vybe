@@ -13,6 +13,7 @@ import {
   PayoutStatus,
 } from "@workspace/shared/constants";
 
+import { enqueueEmail } from "../jobs/enqueue";
 import {
   conflict,
   invalid,
@@ -313,6 +314,13 @@ export const approvePayout = ({
         currency: row.currency,
       },
       link: HOST_EARNINGS_PATH,
+    });
+    /* Emails slice (jobs): same transaction as the payout settlement. */
+    await enqueueEmail(tx, {
+      userId: row.hostId,
+      template: "host-payout-paid",
+      data: { amountHalalas: row.amountHalalas, currency: row.currency },
+      dedupeKey: `payout-paid:${id}`,
     });
 
     return { id, status: PayoutStatus.PAID, replayed: false };
