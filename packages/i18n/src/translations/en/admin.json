@@ -38,7 +38,8 @@
       "delete": {
         "title": "Delete {{name}}",
         "disclaimer": "You are about to delete this user. \n\nAfter deleting it, all user data (including sessions and permissions) will be permanently deleted and cannot be recovered. \n\nDo you want to continue?",
-        "success": "User deleted successfully!"
+        "success": "User deleted successfully!",
+        "unavailable": "Deletion unavailable"
       },
       "accounts": {
         "delete": { "success": "Account deleted successfully!" },

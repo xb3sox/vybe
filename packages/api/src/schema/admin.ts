@@ -322,3 +322,12 @@ export const getCustomersResponseSchema = z.object({
 });
 
 export type GetCustomersResponse = z.infer<typeof getCustomersResponseSchema>;
+
+/** Audited suspension (`POST /api/admin/users/:id/ban`). Mirrors Better Auth's ban payload. */
+export const banUserInputSchema = z.object({
+  banReason: z.string().trim().max(1000).optional(),
+  /** Seconds from now; omitted = no expiry. */
+  banExpiresIn: z.number().int().positive().optional(),
+});
+
+export type BanUserInput = z.infer<typeof banUserInputSchema>;

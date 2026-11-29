@@ -18,7 +18,7 @@ export default async function SettingsPage() {
       <EditAvatar user={user} />
       <EditName user={user} />
       <LanguageSwitcher />
-      <DeleteAccount user={user} />
+      <DeleteAccount />
     </>
   );
 }

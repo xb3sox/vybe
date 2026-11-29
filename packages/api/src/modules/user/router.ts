@@ -16,11 +16,11 @@ import {
   isOwnedAvatarPath,
   uploadAvatarSchema,
 } from "../../lib/avatar";
-import { enforceAuth, validate } from "../../middleware";
+import { requireUser, validate } from "../../middleware";
 import { getSession, getSessions } from "./queries";
 
 export const userRouter = new Hono()
-  .use(enforceAuth)
+  .use(requireUser)
   .get("/sessions", async (c) => {
     c.header("Cache-Control", "no-store");
     return c.json(await getSessions(c.var.user.id));

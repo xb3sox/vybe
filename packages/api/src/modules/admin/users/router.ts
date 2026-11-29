@@ -2,6 +2,7 @@ import { Hono } from "hono";
 
 import { validate } from "../../../middleware";
 import {
+  banUserInputSchema,
   getUserAccountsInputSchema,
   getUsersInputSchema,
   getUserMembershipsInputSchema,
@@ -9,7 +10,7 @@ import {
   getUserSubscriptionsInputSchema,
   getUserOrdersInputSchema,
 } from "../../../schema";
-import { deleteAccount } from "./mutations";
+import { banUser, deleteAccount, unbanUser } from "./mutations";
 import {
   getUsers,
   getUserAccounts,
@@ -19,7 +20,20 @@ import {
   getUserOrders,
 } from "./queries";
 
-export const usersRouter = new Hono()
+import type { User } from "@workspace/auth";
+import type { Context } from "hono";
+
+/** Audit snapshot of the signed-in admin (set by `requireUser`). */
+const getActor = (c: Context<{ Variables: { user: User } }>) => ({
+  id: c.var.user.id,
+  name: c.var.user.name,
+  ipAddress:
+    c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
+    c.req.header("x-real-ip") ??
+    null,
+});
+
+export const usersRouter = new Hono<{ Variables: { user: User } }>()
   .get("/", validate("query", getUsersInputSchema), async (c) =>
     c.json(await getUsers(c.req.valid("query"))),
   )
@@ -75,11 +89,25 @@ export const usersRouter = new Hono()
         }),
       ),
   )
+  /* Admin mutations: each writes an `admin_audit_log` row in the same transaction. */
+  .post("/:id/ban", validate("json", banUserInputSchema), async (c) =>
+    c.json(
+      await banUser({
+        userId: c.req.param("id"),
+        input: c.req.valid("json"),
+        actor: getActor(c),
+      }),
+    ),
+  )
+  .post("/:id/unban", async (c) =>
+    c.json(await unbanUser({ userId: c.req.param("id"), actor: getActor(c) })),
+  )
   .delete("/:id/accounts/:accountId", async (c) =>
     c.json(
       await deleteAccount({
         id: c.req.param("accountId"),
         userId: c.req.param("id"),
+        actor: getActor(c),
       }),
     ),
   );

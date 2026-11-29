@@ -1,6 +1,8 @@
 import { Hono } from "hono";
 
-import { enforceAdmin, enforceAuth } from "../../middleware";
+import { UserRole } from "@workspace/auth";
+
+import { requireRole, requireUser } from "../../middleware";
 import { getCustomersCount } from "./customers/queries";
 import { customersRouter } from "./customers/router";
 import { getOrganizationsCount } from "./organizations/queries";
@@ -9,8 +11,9 @@ import { getUsersCount } from "./users/queries";
 import { usersRouter } from "./users/router";
 
 export const adminRouter = new Hono()
-  .use(enforceAuth)
-  .use(enforceAdmin)
+  /* Fresh DB read: a demotion, ban or revoked session takes effect immediately. */
+  .use(requireUser)
+  .use(requireRole(UserRole.ADMIN))
   .route("/users", usersRouter)
   .route("/organizations", organizationsRouter)
   .route("/customers", customersRouter)
