@@ -15,9 +15,15 @@ import { ThemeProvider } from "./theme";
 interface ProvidersProps {
   readonly children: React.ReactNode;
   readonly locale: string;
+  /** CSP nonce for the inline theme script. */
+  readonly nonce?: string;
 }
 
-export const Providers = async ({ children, locale }: ProvidersProps) => {
+export const Providers = async ({
+  children,
+  locale,
+  nonce,
+}: ProvidersProps) => {
   const resources = await loadLocaleResources(locale);
 
   return (
@@ -32,7 +38,7 @@ export const Providers = async ({ children, locale }: ProvidersProps) => {
             <AnalyticsProvider>
               <MonitoringProvider>
                 <FlagsProvider>
-                  <ThemeProvider>
+                  <ThemeProvider nonce={nonce}>
                     <MotionProvider>{children}</MotionProvider>
                   </ThemeProvider>
                 </FlagsProvider>

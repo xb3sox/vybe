@@ -21,6 +21,8 @@ export default defineEnv({
    */
   server: {
     CONTACT_EMAIL: z.email(),
+    /** "true" sends the CSP as Content-Security-Policy-Report-Only (rollout switch). */
+    CSP_REPORT_ONLY: castStringToBool.optional().default(false),
   },
 
   /**

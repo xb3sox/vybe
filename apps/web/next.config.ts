@@ -1,7 +1,9 @@
 import { withConsentManifest } from "@c15t/nextjs/build";
 
-import type { NextConfig } from "next";
+import { securityHeaders } from "./src/lib/security-headers";
 import "./env.config";
+
+import type { NextConfig } from "next";
 
 const INTERNAL_PACKAGES = [
   "@workspace/analytics-web",
@@ -32,6 +34,14 @@ const buildCpus = Number(process.env.NEXT_BUILD_CPUS) || undefined;
 
 const config: NextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
+  headers: async () => [
+    {
+      source: "/:path*",
+      // eslint-disable-next-line no-restricted-properties, turbo/no-undeclared-env-vars
+      headers: securityHeaders(process.env.NODE_ENV === "production"),
+    },
+  ],
   /** Auto-memoize components via React Compiler (Rust path in Turbopack) */
   reactCompiler: true,
   turbopack: {
@@ -43,8 +53,13 @@ const config: NextConfig = {
     },
   },
 
+  /**
+   * No remote images at all: listing photos are first-party `/api/uploads/*`
+   * keys, so the optimizer never fetches a foreign host (advisory #63).
+   */
   images: {
     remotePatterns: [],
+    dangerouslyAllowSVG: false,
   },
 
   /** Enables hot reloading for local packages without a build step */
