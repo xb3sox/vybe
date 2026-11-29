@@ -51,9 +51,12 @@ export const TripDetail = async ({
   const isAr = locale === "ar";
   const zone = { locale, timeZone: booking.timezone };
   const isConfirmed = booking.status === BookingStatus.CONFIRMED;
-  const meetingPoint = isAr
-    ? experience.meetingPointAr
-    : experience.meetingPointEn;
+  /* Only sent by the API to a guest with a CONFIRMED booking (or host/admin). */
+  const meeting = trip.meeting;
+  const mapUrl =
+    meeting?.latitude != null && meeting.longitude != null
+      ? `https://www.google.com/maps/search/?api=1&query=${meeting.latitude},${meeting.longitude}`
+      : null;
   const money = (halalas: number) =>
     formatMoney(halalas, { locale, currency: booking.currency });
 
@@ -149,10 +152,20 @@ export const TripDetail = async ({
               {[experience.district, experience.city]
                 .filter(Boolean)
                 .join(isAr ? "، " : ", ")}
-              {meetingPoint && (
+              {meeting?.meetingPoint && (
                 <span className="type-small text-muted-foreground block">
-                  {t("trip.meetingPoint")}: {meetingPoint}
+                  {t("trip.meetingPoint")}: {meeting.meetingPoint}
                 </span>
+              )}
+              {mapUrl && (
+                <a
+                  href={mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="type-small text-primary inline-flex min-h-11 items-center"
+                >
+                  {t("trip.openMap")}
+                </a>
               )}
             </Fact>
             <Fact

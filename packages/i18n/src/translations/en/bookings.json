@@ -44,7 +44,8 @@
     "pending": "Your seats are held until {{time}}. Finish paying to confirm the booking.",
     "payNow": "Finish payment",
     "amendPending": "Pay {{amount}} to finish changing your party to {{count}} guests.",
-    "amendPay": "Pay the difference"
+    "amendPay": "Pay the difference",
+    "openMap": "Open in maps"
   },
   "receipt": {
     "title": "Receipt",

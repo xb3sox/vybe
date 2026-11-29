@@ -1,7 +1,3 @@
-  /** Fake provider hosted page (non-production only). */
-  checkoutPay: (ref: string) => `/checkout/pay?ref=${encodeURIComponent(ref)}`,
-  checkoutReturn: (bookingId: string, isAmend = false) =>
-    `/checkout/return?booking=${bookingId}${isAmend ? "&kind=amend" : ""}`,
 const ADMIN_PREFIX = "/admin";
 const AUTH_PREFIX = "/auth";
 const HOST_PREFIX = "/host";

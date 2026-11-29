@@ -259,6 +259,57 @@ describe("amendments", () => {
   });
 });
 
+describe("exact meeting point", () => {
+  it("is shown only once the guest's booking is CONFIRMED (and to its host)", async () => {
+    const { slotId, experienceId, hostId } = await t.createListing();
+    await t.db
+      .update(t.schema.experience)
+      .set({
+        meetingPointEn: "Gate 3, Naseef House",
+        latitude: 21.48,
+        longitude: 39.18,
+      })
+      .where(t.orm.eq(t.schema.experience.id, experienceId));
+    const guest = await t.createUser();
+    const pending = await t.checkout(guest.id, slotId, 1);
+
+    const before = await t.service.getTrip(
+      guestActor(guest.id),
+      pending.bookingId,
+      "en",
+    );
+    expect(before.meeting).toBeNull();
+
+    await t.payAndWebhook(pending.providerRef);
+    const after = await t.service.getTrip(
+      guestActor(guest.id),
+      pending.bookingId,
+      "en",
+    );
+    expect(after.meeting).toMatchObject({
+      meetingPoint: "Gate 3, Naseef House",
+      latitude: 21.48,
+    });
+    const asHost = await t.service.getTrip(
+      { id: hostId, role: "HOST" },
+      pending.bookingId,
+      "en",
+    );
+    expect(asHost.meeting?.meetingPoint).toBe("Gate 3, Naseef House");
+
+    await t.service.cancelBooking({
+      bookingId: pending.bookingId,
+      actor: guestActor(guest.id),
+    });
+    const cancelled = await t.service.getTrip(
+      guestActor(guest.id),
+      pending.bookingId,
+      "en",
+    );
+    expect(cancelled.meeting).toBeNull();
+  });
+});
+
 describe("ownership (HTTP)", () => {
   it("another user cannot read, cancel or amend someone else's booking", async () => {
     const owner = await t.signIn();

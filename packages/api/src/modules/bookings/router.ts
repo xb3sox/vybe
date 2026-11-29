@@ -167,6 +167,7 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
       await getTrip(
         { id: c.var.user.id, role: c.var.user.role ?? "" },
         c.req.param("id"),
+        localeOf(c),
       ),
     ),
   )

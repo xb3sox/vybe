@@ -18,6 +18,7 @@ import {
   UserRole,
 } from "@workspace/shared/constants";
 
+import { getMeetingPointForBooking } from "../experiences/detail";
 import { bookingError } from "./errors";
 
 import type { Actor } from "./cancel";
@@ -92,7 +93,11 @@ export const listTrips = async (userId: string, now = new Date()) => {
  * One booking with its receipt. Guests see their own; the host of the listing
  * and admins may read it too. Anyone else gets 404 (ids cannot be probed).
  */
-export const getTrip = async (actor: Actor, bookingId: string) => {
+export const getTrip = async (
+  actor: Actor,
+  bookingId: string,
+  locale = "ar",
+) => {
   const [row] = await db
     .select({
       booking,
@@ -100,8 +105,6 @@ export const getTrip = async (actor: Actor, bookingId: string) => {
         slug: experience.slug,
         city: experience.city,
         district: experience.district,
-        meetingPointAr: experience.meetingPointAr,
-        meetingPointEn: experience.meetingPointEn,
         minGuests: experience.minGuests,
         maxGuests: experience.maxGuests,
         images: experience.images,
@@ -173,8 +176,18 @@ export const getTrip = async (actor: Actor, bookingId: string) => {
     .reduce((sum, movement) => sum + movement.amountHalalas, 0);
 
   const { booking: trip } = row;
+  /* Exact meeting point: only a guest with a CONFIRMED booking, or the host / an admin. */
+  const mayMeet =
+    (trip.guestId === actor.id && trip.status === BookingStatus.CONFIRMED) ||
+    trip.hostId === actor.id ||
+    actor.role === UserRole.ADMIN;
+  const meeting = mayMeet
+    ? await getMeetingPointForBooking(trip.experienceId, locale)
+    : null;
+
   return {
     ...row,
+    meeting,
     isGuest: trip.guestId === actor.id,
     /* Guest may amend/cancel: confirmed, not started, slot still on. */
     canChange:
