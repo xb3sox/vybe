@@ -1,8 +1,10 @@
-import { and, count, eq, gte, sql } from "@workspace/db";
+import { and, count, eq, gte, or, sql } from "@workspace/db";
 import {
   community,
   communityPost,
+  conversation,
   experience,
+  message,
   report,
   review,
   user,
@@ -33,7 +35,26 @@ const findOwner = async (
   tx: Tx,
   targetType: ReportTargetType,
   targetId: string,
+  reporterId: string,
 ): Promise<{ ownerId: string | null } | undefined> => {
+  /* A message can only be reported by someone in its thread, so ids cannot be probed. */
+  if (targetType === ReportTargetType.MESSAGE) {
+    const [row] = await tx
+      .select({ ownerId: message.senderId })
+      .from(message)
+      .innerJoin(conversation, eq(conversation.id, message.conversationId))
+      .where(
+        and(
+          eq(message.id, targetId),
+          or(
+            eq(conversation.userAId, reporterId),
+            eq(conversation.userBId, reporterId),
+          ),
+        ),
+      );
+    return row;
+  }
+
   if (targetType === ReportTargetType.EXPERIENCE) {
     const [row] = await tx
       .select({ ownerId: experience.hostId })
@@ -111,7 +132,12 @@ export const createReport = ({
       sql`select pg_advisory_xact_lock(hashtext(${`report:${reporterId}`}))`,
     );
 
-    const target = await findOwner(tx, input.targetType, input.targetId);
+    const target = await findOwner(
+      tx,
+      input.targetType,
+      input.targetId,
+      reporterId,
+    );
     if (!target) throw notFound();
     if (target.ownerId === reporterId) {
       throw fail(

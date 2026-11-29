@@ -77,7 +77,8 @@
       "USER": "مستخدم",
       "POST": "منشور مجتمع",
       "REVIEW": "تقييم",
-      "COMMUNITY": "مجتمع"
+      "COMMUNITY": "مجتمع",
+      "MESSAGE": "رسالة"
     },
     "reportStatus": {
       "OPEN": "مفتوح",

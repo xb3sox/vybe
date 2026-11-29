@@ -47,7 +47,8 @@
       "REVIEW": "Report this review",
       "USER": "Report this profile",
       "POST": "Report this post",
-      "COMMUNITY": "Report this community"
+      "COMMUNITY": "Report this community",
+      "MESSAGE": "Report this message"
     },
     "reasons": {
       "SPAM": "Spam or scam",

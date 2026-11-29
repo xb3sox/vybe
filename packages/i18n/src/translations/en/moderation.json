@@ -77,7 +77,8 @@
       "USER": "User",
       "POST": "Community post",
       "REVIEW": "Review",
-      "COMMUNITY": "Community"
+      "COMMUNITY": "Community",
+      "MESSAGE": "Message"
     },
     "reportStatus": {
       "OPEN": "Open",
