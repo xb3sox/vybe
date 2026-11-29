@@ -8,8 +8,8 @@
     "messages": "الرسائل",
     "profile": "حسابي",
     "account": "الحساب",
-    "becomeAHost": "كن مستضيفًا",
-    "hostDashboard": "لوحة المستضيف",
+    "becomeAHost": "كن مضيفاً",
+    "hostDashboard": "لوحة المضيف",
     "admin": "الإدارة",
     "signIn": "تسجيل الدخول",
     "signOut": "تسجيل الخروج",
@@ -23,7 +23,7 @@
     "bookings": "الحجوزات",
     "reviews": "التقييمات",
     "earnings": "الأرباح",
-    "nav": "تنقل المستضيف"
+    "nav": "تنقل المضيف"
   },
   "admin": {
     "listings": "التجارب",
@@ -39,6 +39,10 @@
     "terms": "الشروط والأحكام",
     "privacy": "الخصوصية",
     "cookies": "ملفات الارتباط",
+    "refunds": "الاسترداد والإلغاء",
+    "hostTerms": "شروط المضيفين",
+    "hostGuide": "كيف تعمل الاستضافة",
+    "payments": "الدفع بالريال عبر Moyasar: مدى و Apple Pay و STC Pay والبطاقات.",
     "rights": "© {{year}} Vybe. جميع الحقوق محفوظة.",
     "nav": "روابط التذييل",
     "explore": "استكشف",
@@ -53,7 +57,7 @@
   },
   "roles": {
     "GUEST": "ضيف",
-    "HOST": "مستضيف",
+    "HOST": "مضيف",
     "ADMIN": "مشرف"
   },
   "placeholder": {
