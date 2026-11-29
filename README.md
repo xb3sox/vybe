@@ -15,11 +15,16 @@ cp apps/web/.env.example apps/web/.env.local  # web: auth, email (Mailpit), flag
 pnpm services:start                           # Postgres :5432 + Mailpit (SMTP :1025, inbox http://localhost:8025)
 pnpm db:create                                # creates the database named in DATABASE_URL (default: vybe)
 pnpm db:migrate                               # apply migrations
-pnpm db:seed                                  # Saudi/Gulf demo data (dev only)
+pnpm db:seed                                  # Saudi/Gulf demo data (wipes the DB; dev only, see below)
 pnpm dev                                      # http://localhost:3200
 ```
 
 Port 3000 is reserved for the legacy app — v2 always uses `$PORT` (default 3200).
+
+`pnpm db:seed` truncates every Vybe table, so it only runs when `VYBE_ALLOW_SEED=1` (already in
+`.env.example`), `NODE_ENV` is not `production`, and `DATABASE_URL` points at a `vybe*` database on
+localhost. `VYBE_SEED_ALLOW_ANY_DATABASE=1` lifts only the name/host check (disposable CI databases).
+An existing `.env.local` made before this check needs `VYBE_ALLOW_SEED="1"` added once.
 
 ### Demo accounts (dev only)
 

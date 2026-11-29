@@ -22,6 +22,18 @@ export const getSession = cache(async () => {
   });
 });
 
+/**
+ * Session read straight from the database (skips the 5-minute cookie cache),
+ * so a role change, ban or revoked session is seen immediately. Use for
+ * access decisions; `getSession` is fine for display.
+ */
+export const getFreshSession = cache(async () => {
+  return auth.api.getSession({
+    headers: await getHeaders(),
+    query: { disableCookieCache: true },
+  });
+});
+
 export const getOrganization = cache(
   async ({ id, slug }: { slug?: string; id?: string }) => {
     try {

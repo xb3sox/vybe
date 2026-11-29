@@ -197,21 +197,26 @@ const queries = {
 
 const mutations = {
   users: {
+    /* Audited server mutations (the direct Better Auth endpoints are disabled). */
     ban: mutationOptions({
       mutationKey: [KEY, "users", "ban"],
-      mutationFn: (params: Parameters<typeof authClient.admin.banUser>[0]) =>
-        authClient.admin.banUser(params),
+      mutationFn: ({
+        userId,
+        ...json
+      }: InferRequestType<
+        (typeof api.admin.users)[":id"]["ban"]["$post"]
+      >["json"] & { userId: string }) =>
+        handle(api.admin.users[":id"].ban.$post)({
+          param: { id: userId },
+          json,
+        }),
     }),
     unban: mutationOptions({
       mutationKey: [KEY, "users", "unban"],
-      mutationFn: (params: Parameters<typeof authClient.admin.unbanUser>[0]) =>
-        authClient.admin.unbanUser(params),
+      mutationFn: ({ userId }: { userId: string }) =>
+        handle(api.admin.users[":id"].unban.$post)({ param: { id: userId } }),
     }),
-    delete: mutationOptions({
-      mutationKey: [KEY, "users", "delete"],
-      mutationFn: (params: Parameters<typeof authClient.admin.removeUser>[0]) =>
-        authClient.admin.removeUser(params),
-    }),
+    /* No `delete`: hard deletion is disabled until the tombstone flow exists. */
     impersonate: mutationOptions({
       mutationKey: [KEY, "users", "impersonate"],
       mutationFn: (

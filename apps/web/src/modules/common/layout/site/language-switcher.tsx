@@ -10,7 +10,7 @@ import { Icons } from "@workspace/ui-web/icons";
 import { appConfig } from "~/config/app";
 import { setLocaleCookie } from "~/modules/common/i18n/actions";
 
-/** One-tap toggle between Arabic and English (keeps the current path). */
+/** One-tap toggle between Arabic and English (keeps the current path, query and hash). */
 export const LanguageSwitcher = ({ className }: { className?: string }) => {
   const router = useRouter();
   const path = usePathname();
@@ -20,8 +20,10 @@ export const LanguageSwitcher = ({ className }: { className?: string }) => {
 
   const onSwitch = async () => {
     await setLocaleCookie(next);
+    /* Keep filters, pagination and anchors across the switch. */
+    const { search, hash } = window.location;
     router.push(
-      getPathname({ locale: next, path, defaultLocale: appConfig.locale }),
+      `${getPathname({ locale: next, path, defaultLocale: appConfig.locale })}${search}${hash}`,
     );
     router.refresh();
   };

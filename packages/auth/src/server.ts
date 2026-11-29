@@ -33,7 +33,7 @@ import { ac, platformAc, platformRoles, roles } from "./rbac";
 import { AuthProvider, SocialProvider, VerificationType } from "./types";
 
 /**
- * Kit sign-in methods Vybe does not offer. The plugins stay installed (their
+ * Kit endpoints Vybe does not expose. The plugins stay installed (their
  * tables and client types are part of the kit); the endpoints are refused.
  */
 const DISABLED_PATH_PREFIXES = [
@@ -44,6 +44,16 @@ const DISABLED_PATH_PREFIXES = [
   "/email-otp",
   "/one-tap",
   "/organization/create",
+  /*
+   * Hard deletion conflicts with financial history (bookings/payments are
+   * ON DELETE RESTRICT). TODO(tombstone): replace with one atomic operation that
+   * anonymizes the user, sets `deletedAt` and revokes every session.
+   */
+  "/delete-user",
+  "/admin/remove-user",
+  /* Admin suspensions go through the audited `/api/admin/users/:id/{ban,unban}`. */
+  "/admin/ban-user",
+  "/admin/unban-user",
 ];
 
 /** A social provider is ON only when both of its keys are present. */
@@ -98,7 +108,8 @@ export const auth = betterAuth({
       deletedAt: { type: "date", required: false, input: false },
     },
     deleteUser: {
-      enabled: true,
+      /* Disabled until the tombstone flow exists (see DISABLED_PATH_PREFIXES). */
+      enabled: false,
       sendDeleteAccountVerification: async ({ user, url }, request) =>
         sendEmail({
           to: user.email,

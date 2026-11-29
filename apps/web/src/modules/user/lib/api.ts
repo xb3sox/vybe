@@ -35,19 +35,7 @@ const mutations = {
         handle(api.user.sessions[":id"].revoke.$post)({ param: { id } }),
     }),
   },
-  delete: {
-    user: mutationOptions({
-      mutationKey: [KEY, "delete"],
-      mutationFn: (params: Parameters<typeof authClient.deleteUser>[0]) =>
-        authClient.deleteUser(params),
-    }),
-    anonymous: mutationOptions({
-      mutationKey: [KEY, "delete", "anonymous"],
-      mutationFn: (
-        params?: Parameters<typeof authClient.deleteAnonymousUser>[0],
-      ) => authClient.deleteAnonymousUser(params),
-    }),
-  },
+  /* No `delete`: hard deletion is disabled until the tombstone flow exists. */
   update: mutationOptions({
     mutationKey: [KEY, "update"],
     mutationFn: (params: Parameters<typeof authClient.updateUser>[0]) =>
