@@ -21,9 +21,9 @@ const STARS = [0, 1, 2, 3, 4] as const;
 
 const FiveStars = ({ rating }: { rating: number }) => (
   <span aria-hidden className="relative inline-flex">
-    <span className="text-border flex">
+    <span className="text-muted-foreground flex">
       {STARS.map((i) => (
-        <Icons.Star key={i} className="size-4 fill-current" />
+        <Icons.Star key={i} className="size-4" />
       ))}
     </span>
     <span

@@ -31,7 +31,6 @@ export const LanguageSwitcher = ({ className }: { className?: string }) => {
       variant="ghost"
       size="sm"
       onClick={onSwitch}
-      aria-label={t("language.switch")}
       className={cn("rounded-full", className)}
     >
       <Icons.Globe2 className="size-4" aria-hidden />
