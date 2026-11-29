@@ -2,6 +2,7 @@ import { relations, sql } from "drizzle-orm";
 import {
   bigint,
   check,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -68,6 +69,8 @@ export const payment = pgTable(
       sql`${t.amountHalalas} >= 0 AND ${t.refundedHalalas} >= 0 AND ${t.refundedHalalas} <= ${t.amountHalalas}`,
     ),
     unique("payment_provider_ref_key").on(t.provider, t.providerRef),
+    /* Target of the ledger's (payment, booking) pair FK. */
+    unique("payment_id_booking_key").on(t.id, t.bookingId),
     index("payment_user_idx").on(t.userId),
     index("payment_status_idx").on(t.status),
   ],
@@ -95,10 +98,18 @@ export const moneyMovement = pgTable(
   },
   (t) => [
     check("money_movement_amount_positive", sql`${t.amountHalalas} > 0`),
+    /* CAPTURE/REFUND belong to exactly one payment + its booking; PAYOUT to one payout. */
     check(
-      "money_movement_has_subject",
-      sql`${t.paymentId} IS NOT NULL OR ${t.payoutId} IS NOT NULL`,
+      "money_movement_subject_by_type",
+      sql`(${t.type} IN ('CAPTURE', 'REFUND') AND ${t.paymentId} IS NOT NULL AND ${t.bookingId} IS NOT NULL AND ${t.payoutId} IS NULL)
+        OR (${t.type} = 'PAYOUT' AND ${t.payoutId} IS NOT NULL AND ${t.paymentId} IS NULL AND ${t.bookingId} IS NULL)`,
     ),
+    /* The booking must be the payment's own booking. */
+    foreignKey({
+      name: "money_movement_payment_booking_fk",
+      columns: [t.paymentId, t.bookingId],
+      foreignColumns: [payment.id, payment.bookingId],
+    }).onDelete("restrict"),
     index("money_movement_payment_idx").on(t.paymentId),
     index("money_movement_booking_idx").on(t.bookingId),
     index("money_movement_payout_idx").on(t.payoutId),
@@ -147,8 +158,12 @@ export const payout = pgTable(
     destinationLabel: text(),
     providerRef: text(),
     note: text(),
-    /** Client-supplied request key: a retried payout request cannot double-reserve. */
-    operationKey: text().notNull().unique(),
+    /**
+     * Client-supplied request key, unique per host (`payout_host_operation_key`):
+     * a retried payout request cannot double-reserve. Never send it to the PSP —
+     * the provider idempotency key is `payout:<id>` (globally unique).
+     */
+    operationKey: text().notNull(),
     /** Admin who settled/rejected. No FK: the trail must survive account deletion. */
     reviewedById: text(),
     reviewedAt: tstz(),
@@ -157,6 +172,7 @@ export const payout = pgTable(
   },
   (t) => [
     check("payout_amount_positive", sql`${t.amountHalalas} > 0`),
+    unique("payout_host_operation_key").on(t.hostId, t.operationKey),
     index("payout_host_status_idx").on(t.hostId, t.status),
     index("payout_status_created_idx").on(t.status, t.createdAt),
   ],
