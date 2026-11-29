@@ -214,6 +214,8 @@ describe("runner", () => {
     }
     const second = await runner.runJob("reminders");
     expect(second.counts).toMatchObject({ queued: 0 });
+    /* send-outbox runs first in run-all, so flush what the other jobs queued, then re-run. */
+    await runner.runJob("send-outbox");
     expect(await runner.runJob("send-outbox")).toMatchObject({
       counts: { claimed: 0 },
     });

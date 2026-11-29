@@ -1,12 +1,17 @@
 name: Scheduled jobs
 
-# Calls POST /api/jobs/run-all on the deployed app every 5 minutes (emails, reminders,
+# Alternative scheduler. Calls POST /api/jobs/run-all every 5 minutes (emails, reminders,
 # booking completion, hold expiry, refund sweeps, upload cleanup). See docs/operations/jobs.md.
 #
-# Nothing to deploy: it does nothing until the repository has
-#   variable  APP_URL      e.g. https://vybe.example   (no trailing slash)
-#   secret    CRON_SECRET  the same value as the app's CRON_SECRET
-# Without APP_URL the job exits cleanly, so it never shows up as a failure today.
+# IMPORTANT: GitHub only fires `schedule` from the DEFAULT branch. Until this file is on the
+# default branch it never runs on its own; prefer the deployment platform's scheduler
+# (for example Vercel cron calling GET /api/jobs/run-all).
+#
+# Explicit switch: the job runs only when the repository variable CRON_ENABLED is "true".
+# Otherwise it shows as skipped. When enabled, a missing APP_URL or CRON_SECRET FAILS the run.
+#   variable  CRON_ENABLED  true
+#   variable  APP_URL       e.g. https://vybe.example   (no trailing slash)
+#   secret    CRON_SECRET   the same value as the app's CRON_SECRET
 
 on:
   schedule:
@@ -22,6 +27,7 @@ concurrency:
 jobs:
   run-all:
     name: Run all jobs
+    if: ${{ vars.CRON_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -32,17 +38,16 @@ jobs:
         shell: bash
         run: |
           if [ -z "$APP_URL" ]; then
-            echo "APP_URL is not set: scheduled jobs are not configured yet. Nothing to do."
-            exit 0
-          fi
-          if [ -z "$CRON_SECRET" ]; then
-            echo "::error::APP_URL is set but the CRON_SECRET secret is missing."
+            echo "::error::CRON_ENABLED is true but the APP_URL variable is missing."
             exit 1
           fi
-          status=$(curl --silent --show-error --max-time 120 \
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_ENABLED is true but the CRON_SECRET secret is missing."
+            exit 1
+          fi
+          status=$(curl --silent --show-error --max-time 150 \
             --output response.json --write-out '%{http_code}' \
             --request POST \
-            --header "Content-Type: application/json" \
             --header "Authorization: Bearer ${CRON_SECRET}" \
             "${APP_URL%/}/api/jobs/run-all")
           echo "HTTP ${status}"

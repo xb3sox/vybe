@@ -7,10 +7,14 @@ import type { EmailProviderStrategy } from "../types";
 const from = env.EMAIL_FROM;
 
 export const strategy = {
-  send: async ({ to, subject, html, text }) => {
+  send: async ({ to, subject, html, text, messageId }) => {
     const transporter = createTransport({
       host: env.NODEMAILER_HOST,
       port: env.NODEMAILER_PORT,
+      /* Bounded: a stuck SMTP server must not hold an outbox lease. */
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 30_000,
       auth: {
         user: env.NODEMAILER_USER,
         pass: env.NODEMAILER_PASSWORD,
@@ -23,6 +27,7 @@ export const strategy = {
       subject,
       html,
       text,
+      ...(messageId ? { messageId: `<${messageId}@vybe.mail>` } : {}),
     });
   },
 } satisfies EmailProviderStrategy;

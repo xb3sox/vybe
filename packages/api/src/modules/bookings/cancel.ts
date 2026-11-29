@@ -253,6 +253,8 @@ export interface SlotCancelResult {
 export const settleCancelledSlot = async (
   slotId: string,
   actor: Actor,
+  /** Sweep budget: stop after this many bookings or past this epoch ms (the rest stays owed). */
+  budget: { maxBookings?: number; deadline?: number } = {},
 ): Promise<SlotCancelResult> => {
   const live = await db
     .select({ id: booking.id })
@@ -266,10 +268,12 @@ export const settleCancelledSlot = async (
         ]),
       ),
     )
-    .orderBy(asc(booking.createdAt));
+    .orderBy(asc(booking.createdAt))
+    .limit(budget.maxBookings ?? 10_000);
 
   const result: SlotCancelResult = { slotId, cancelled: [], failed: [] };
   for (const { id } of live) {
+    if (budget.deadline !== undefined && Date.now() >= budget.deadline) break;
     try {
       result.cancelled.push(
         await cancelBooking({
@@ -320,7 +324,10 @@ export const cancelSlot = async (input: { slotId: string; actor: Actor }) => {
 };
 
 /** Cron: finish refunds still owed on cancelled slots. */
-export const retryCancelledSlots = async (limit = 50) => {
+export const retryCancelledSlots = async (
+  limit = 50,
+  budget: { maxBookings?: number; deadline?: number } = {},
+) => {
   const slots = await db
     .selectDistinct({ slotId: booking.slotId })
     .from(booking)
@@ -337,10 +344,21 @@ export const retryCancelledSlots = async (limit = 50) => {
     .limit(limit);
 
   const results: SlotCancelResult[] = [];
+  /* Total bookings per invocation, not per slot: a big backlog is finished over several runs. */
+  let remaining = budget.maxBookings ?? Number.POSITIVE_INFINITY;
   for (const { slotId } of slots) {
-    results.push(
-      await settleCancelledSlot(slotId, { id: "system", role: UserRole.ADMIN }),
+    if (remaining <= 0) break;
+    if (budget.deadline !== undefined && Date.now() >= budget.deadline) break;
+    const result = await settleCancelledSlot(
+      slotId,
+      { id: "system", role: UserRole.ADMIN },
+      {
+        maxBookings: Number.isFinite(remaining) ? remaining : undefined,
+        deadline: budget.deadline,
+      },
     );
+    remaining -= result.cancelled.length + result.failed.length;
+    results.push(result);
   }
   return results;
 };

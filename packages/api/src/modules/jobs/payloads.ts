@@ -5,9 +5,15 @@
  * meeting point only for guests whose booking is live.
  */
 import { eq } from "@workspace/db";
-import { booking, experience, review, user } from "@workspace/db/schema";
+import {
+  availabilitySlot,
+  booking,
+  experience,
+  review,
+  user,
+} from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
-import { BookingStatus } from "@workspace/shared/constants";
+import { BookingStatus, SlotStatus } from "@workspace/shared/constants";
 
 import { appUrl } from "../bookings/provider";
 
@@ -28,11 +34,17 @@ const loadBooking = async (bookingId: unknown) => {
     .select({
       status: booking.status,
       guestId: booking.guestId,
+      startsAt: booking.startsAt,
+      endsAt: booking.endsAt,
+      totalHalalas: booking.totalHalalas,
+      refundedHalalas: booking.refundedHalalas,
+      slotStatus: availabilitySlot.status,
       meetingPointAr: experience.meetingPointAr,
       meetingPointEn: experience.meetingPointEn,
     })
     .from(booking)
     .innerJoin(experience, eq(experience.id, booking.experienceId))
+    .innerJoin(availabilitySlot, eq(availabilitySlot.id, booking.slotId))
     .where(eq(booking.id, bookingId));
   return row ?? null;
 };
@@ -48,6 +60,7 @@ const loadUserName = async (userId: string) => {
 /** Returns null when there is nothing (left) to send: the row is marked SKIPPED. */
 export const buildMessage = async (
   row: EmailOutbox,
+  now: Date = new Date(),
 ): Promise<Delivery | null> => {
   const [recipient] = await db
     .select({
@@ -77,8 +90,17 @@ export const buildMessage = async (
     const current = await loadBooking(row.data.bookingId);
     if (!current) return null;
 
-    if (template === "booking-reminder" && current.status !== "CONFIRMED") {
-      return null;
+    /* A cancelled session never discloses its meeting point, even if its bookings are still being refunded. */
+    const guestTemplate =
+      template === "booking-confirmed" || template === "booking-reminder";
+    if (guestTemplate) {
+      if (current.slotStatus === SlotStatus.CANCELLED) return null;
+      if (current.guestId !== row.userId) return null;
+    }
+    if (template === "booking-reminder") {
+      if (current.status !== "CONFIRMED") return null;
+      /* Delayed delivery: no reminder once the session has started. */
+      if (current.startsAt.getTime() <= now.getTime()) return null;
     }
     if (
       (template === "booking-confirmed" || template === "host-new-booking") &&
@@ -88,6 +110,13 @@ export const buildMessage = async (
     }
     if (template === "review-request") {
       if (current.status !== "COMPLETED") return null;
+      if (current.endsAt.getTime() > now.getTime()) return null;
+      if (
+        current.totalHalalas > 0 &&
+        current.refundedHalalas >= current.totalHalalas
+      ) {
+        return null;
+      }
       const [existing] = await db
         .select({ id: review.id })
         .from(review)
@@ -107,6 +136,7 @@ export const buildMessage = async (
   }
 
   return {
+    id: row.id,
     to: recipient.email,
     template,
     locale: row.locale === "en" ? "en" : "ar",

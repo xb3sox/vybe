@@ -15,7 +15,7 @@ Every job route needs `Authorization: Bearer <CRON_SECRET>`.
 
 | Route                        | What it does                                      |
 | ---------------------------- | ------------------------------------------------- |
-| `POST` or `GET /api/jobs/run-all` | Runs every job below, in this order          |
+| `POST` or `GET /api/jobs/run-all` | Runs every job below, in this order (outbox first) |
 | `POST /api/jobs/run/:job`    | Runs one job (404 for an unknown name)            |
 
 `run-all` answers 200 when every job succeeded and 500 when one failed (the rest still
@@ -25,9 +25,9 @@ run). The response has counts only. The reason for a failure is in the `job_run`
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
 | `expire-holds`      | Releases seats of unpaid bookings after the 15 minute hold                                                |
 | `complete-bookings` | Marks finished sessions `COMPLETED` (never on cancelled slots or unpaid bookings)                         |
-| `sweep`             | Finishes refunds that timed out, and refunds still owed on cancelled slots                                |
+| `sweep`             | Finishes due refunds (an unresolved one is retried 10 minutes later, so stuck ones never starve newer ones) and refunds owed on cancelled slots, at most 40 bookings and 45 s per run |
 | `reminders`         | Queues one reminder email per confirmed booking that starts within 24 hours                               |
-| `review-requests`   | Queues one review request 2 hours after completion (up to 14 days), never if a review exists              |
+| `review-requests`   | Queues one review request 2 hours after the session ended and it was completed (up to 14 days), never if a review exists or the booking was fully refunded              |
 | `uploads`           | Deletes photos that were never attached (24 hours) and retries failed deletions of the stored bytes       |
 | `send-outbox`       | Sends queued emails in batches of 25                                                                      |
 
@@ -40,7 +40,8 @@ Other code never sends mail directly. It calls `enqueueEmail(tx, ...)` inside th
 transaction of the event (booking confirmed, cancelled, listing approved, payout paid ...),
 so the email exists only if the change was committed. The `send-outbox` job then:
 
-- claims due rows with `FOR UPDATE SKIP LOCKED` (two workers never take the same row),
+- claims ONE due row at a time right before sending it (`FOR UPDATE SKIP LOCKED` + a 3 minute lease, provider call capped at 60 s),
+- passes the row id as a stable `Message-ID`, so a re-send after a crash is recognisable (a provider that dedupes on it will drop it),
 - sends outside any database transaction,
 - retries with exponential backoff (1, 2, 4, 8, 16 minutes ...) up to 6 attempts, then marks the row `FAILED`,
 - never sends the same logical email twice: `dedupe_key` is unique (for example `booking-confirmed:<id>`, `booking-reminder-24h:<id>`).
@@ -57,18 +58,11 @@ Rows that need a look: `select * from email_outbox where status = 'FAILED'`. Job
 
 ## Schedulers
 
-### GitHub Actions (included)
+**Recommended: the deployment platform's own scheduler** (Vercel cron, a Kubernetes CronJob,
+Cloudflare Cron Triggers ...) calling the endpoint every 5 minutes. It does not depend on
+which git branch is the default.
 
-`.github/workflows/cron.yml` calls `run-all` every 5 minutes. To turn it on:
-
-1. Repository **Settings > Secrets and variables > Actions**.
-2. Variable `APP_URL` = the public address, for example `https://vybe.example`.
-3. Secret `CRON_SECRET` = the same value as the app's `CRON_SECRET`.
-
-Without `APP_URL` the workflow exits cleanly and does nothing. GitHub may delay scheduled
-runs by several minutes under load, which the jobs tolerate (reminders look 24 hours ahead).
-
-### Vercel Cron
+### Vercel Cron (primary)
 
 Add to `vercel.json`. Vercel sends `Authorization: Bearer $CRON_SECRET` automatically when the
 project has a `CRON_SECRET` environment variable, and it uses `GET`, which `run-all` accepts:
@@ -77,21 +71,35 @@ project has a `CRON_SECRET` environment variable, and it uses `GET`, which `run-
 { "crons": [{ "path": "/api/jobs/run-all", "schedule": "*/5 * * * *" }] }
 ```
 
-Hobby plans only allow daily schedules; use Pro or the GitHub workflow for every 5 minutes.
+Hobby plans only allow daily schedules; use Pro for every 5 minutes.
+
+### GitHub Actions (alternative, included)
+
+`.github/workflows/cron.yml` calls `run-all` every 5 minutes.
+
+**GitHub only fires `schedule` workflows from the repository's default branch** (today `main`).
+While the workflow lives only on `v2` it will not run on its own, so do not rely on it until it
+is on the default branch. To use it:
+
+1. Repository **Settings > Secrets and variables > Actions**.
+2. Variable `CRON_ENABLED` = `true` (the explicit switch; without it the job is skipped).
+3. Variable `APP_URL` = the public address, for example `https://vybe.example`.
+4. Secret `CRON_SECRET` = the same value as the app's `CRON_SECRET`.
+
+When `CRON_ENABLED` is `true` and `APP_URL` or `CRON_SECRET` is missing, the run **fails** on
+purpose. GitHub may delay scheduled runs by several minutes under load, which the jobs tolerate.
 
 ### Anything else
 
-Any scheduler that can send an HTTP POST with a header works (a system cron with `curl`,
-Cloudflare Cron Triggers, a Kubernetes CronJob):
+Any scheduler that can send an HTTP request with a header works:
 
 ```bash
-curl --fail --silent --request POST \
-  --header "Content-Type: application/json" \
-  --header "Authorization: Bearer $CRON_SECRET" \
-  https://vybe.example/api/jobs/run-all
+curl --fail --silent --request POST   --header "Authorization: Bearer $CRON_SECRET"   https://vybe.example/api/jobs/run-all
 ```
 
-Send `Content-Type: application/json` with a POST: the app refuses body-less, form-like POSTs as possible cross-site requests (403). GET needs no body. Run it every 5 minutes. More often is safe; less often only delays emails and cleanup.
+Requests to `/api/jobs/*` that carry a Bearer header and no cookies skip the CSRF origin check
+(there is no browser credential to forge); the secret is still required. Run it every 5
+minutes. More often is safe; less often only delays emails and cleanup.
 
 ## Local development
 
@@ -99,5 +107,5 @@ Emails go to Mailpit (web UI on http://localhost:8025). Set `CRON_SECRET` in
 `apps/web/.env.local`, then trigger the jobs by hand:
 
 ```bash
-curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $CRON_SECRET" http://localhost:3202/api/jobs/run-all
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3202/api/jobs/run-all
 ```

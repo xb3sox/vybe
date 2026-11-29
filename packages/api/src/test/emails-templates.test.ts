@@ -3,7 +3,7 @@
  * a plain-text alternative, a preheader and no missing translation key. Pure render
  * tests: no database, no provider.
  */
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import arEmails from "../../../i18n/src/translations/ar/emails.json";
 import enEmails from "../../../i18n/src/translations/en/emails.json";
@@ -93,6 +93,12 @@ describe("emails translations", () => {
     expect(JSON.stringify(enEmails)).not.toContain('""');
   });
 });
+
+/* Cold start (loading the templates and translations) can be slow on a busy machine. */
+beforeAll(async () => {
+  const { getTemplate } = await import("@workspace/email/templates");
+  await getTemplate({ id: "welcome", locale: "ar", variables: base });
+}, 120_000);
 
 describe("Vybe email templates", () => {
   const keys = Object.keys(CASES) as (keyof typeof CASES)[];

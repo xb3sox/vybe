@@ -6,7 +6,7 @@
  *    fill the batch and starve later bookings (#72) — the scan is ordered by start time
  *    and bounded, and the next run continues where this one stopped.
  */
-import { and, asc, eq, gt, lte, ne, sql } from "@workspace/db";
+import { and, asc, eq, gt, lte, ne, or, sql } from "@workspace/db";
 import {
   availabilitySlot,
   booking,
@@ -82,6 +82,13 @@ export const enqueueReviewRequests = async (
     .where(
       and(
         eq(booking.status, BookingStatus.COMPLETED),
+        /* The review API accepts reviews only after the session ended. */
+        lte(booking.endsAt, now),
+        /* Fully refunded bookings are not asked (free ones stay eligible). */
+        or(
+          eq(booking.totalHalalas, 0),
+          sql`${booking.refundedHalalas} < ${booking.totalHalalas}`,
+        ),
         lte(
           booking.completedAt,
           new Date(now.getTime() - REVIEW_REQUEST_DELAY_MS),

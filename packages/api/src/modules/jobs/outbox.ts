@@ -16,7 +16,9 @@ import type { EmailOutbox } from "@workspace/db/schema";
 import type { EmailTemplate } from "@workspace/email";
 
 export const MAX_ATTEMPTS = 6;
-const LEASE_MS = 5 * 60_000;
+/* Per-row lease, claimed right before that row is sent; the provider call is bounded below it. */
+const LEASE_MS = 3 * 60_000;
+export const DELIVER_TIMEOUT_MS = 60_000;
 const BACKOFF_BASE_MS = 60_000;
 const BACKOFF_CAP_MS = 6 * 60 * 60_000;
 
@@ -25,6 +27,8 @@ export const backoffMs = (attempts: number) =>
   Math.min(BACKOFF_BASE_MS * 2 ** Math.max(0, attempts - 1), BACKOFF_CAP_MS);
 
 export interface Delivery {
+  /** The outbox row id: a stable Message-ID so a re-send is recognisable downstream. */
+  id: string;
   to: string;
   template: EmailTemplate;
   locale: string;
@@ -38,7 +42,22 @@ const defaultDeliver: Deliver = (message) =>
     template: message.template,
     locale: message.locale,
     variables: message.variables as never,
+    messageId: message.id,
   });
+
+/** Rejects after `ms` so one stuck provider call cannot outlive its lease. */
+const withTimeout = async <T>(work: Promise<T>, ms: number) => {
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("delivery timed out")), ms);
+    timer.unref();
+  });
+  try {
+    return await Promise.race([work, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 const claim = (now: Date, limit: number) =>
   db.transaction(async (tx) => {
@@ -97,7 +116,14 @@ export interface SendOutboxResult {
 }
 
 export const sendOutbox = async (
-  options: { now?: Date; limit?: number; deliver?: Deliver } = {},
+  options: {
+    now?: Date;
+    limit?: number;
+    deliver?: Deliver;
+    deliverTimeoutMs?: number;
+    /** Epoch ms after which no new row is claimed. */
+    deadline?: number;
+  } = {},
 ): Promise<SendOutboxResult> => {
   const now = options.now ?? new Date();
   const deliver = options.deliver ?? defaultDeliver;
@@ -126,18 +152,24 @@ export const sendOutbox = async (
     .returning({ id: emailOutbox.id });
   result.failed += abandoned.length;
 
-  const rows = await claim(now, options.limit ?? 25);
-  result.claimed = rows.length;
+  const limit = options.limit ?? 25;
+  const timeoutMs = options.deliverTimeoutMs ?? DELIVER_TIMEOUT_MS;
 
-  for (const row of rows) {
+  while (result.claimed < limit) {
+    if (options.deadline !== undefined && Date.now() >= options.deadline) break;
+    /* One row at a time: its lease starts now, not when the batch began. */
+    const [row] = await claim(now, 1);
+    if (!row) break;
+    result.claimed += 1;
+
     try {
-      const message = await buildMessage(row);
+      const message = await buildMessage(row, now);
       if (!message) {
         await settle(row, { status: "SKIPPED", lastError: null });
         result.skipped += 1;
         continue;
       }
-      await deliver(message);
+      await withTimeout(deliver(message), timeoutMs);
       await settle(row, {
         status: "SENT",
         sentAt: new Date(),

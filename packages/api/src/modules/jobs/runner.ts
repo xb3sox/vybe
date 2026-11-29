@@ -16,18 +16,31 @@ import { expirePendingUploads } from "../uploads/service";
 import { sendOutbox } from "./outbox";
 import { enqueueReminders, enqueueReviewRequests } from "./reminders";
 
+/** Total time one job may take inside `run-all`; the sweep stops cooperatively before it. */
+export const JOB_TIMEOUT_MS = 90_000;
+const SWEEP_BUDGET_MS = 45_000;
+const SWEEP_MAX_BOOKINGS = 40;
+
 export const JOBS = {
+  /** First: queued mail must never wait behind slow sweeps. */
+  "send-outbox": () => sendOutbox({ deadline: Date.now() + 60_000 }),
   "expire-holds": async () => ({ ...(await expireHolds()) }),
   "complete-bookings": async () => ({ ...(await completeDueBookings()) }),
-  sweep: async () => ({
-    refunds: await resolvePendingRefunds(),
-    cancelledSlots: (await retryCancelledSlots()).length,
-  }),
   reminders: () => enqueueReminders(),
   "review-requests": () => enqueueReviewRequests(),
+  sweep: async () => {
+    const deadline = Date.now() + SWEEP_BUDGET_MS;
+    return {
+      refunds: await resolvePendingRefunds({ deadline }),
+      cancelledSlots: (
+        await retryCancelledSlots(50, {
+          maxBookings: SWEEP_MAX_BOOKINGS,
+          deadline,
+        })
+      ).length,
+    };
+  },
   uploads: () => expirePendingUploads(),
-  /** Last: it sends what the jobs above just queued. */
-  "send-outbox": () => sendOutbox(),
 } as const;
 
 export type JobName = keyof typeof JOBS;
@@ -55,7 +68,17 @@ export const runJob = async (name: JobName): Promise<JobResult> => {
     .returning({ id: jobRun.id });
 
   try {
-    const counts = await JOBS[name]();
+    let timer: NodeJS.Timeout | undefined;
+    const counts = await Promise.race([
+      JOBS[name](),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("job timed out")),
+          JOB_TIMEOUT_MS,
+        );
+        timer.unref();
+      }),
+    ]).finally(() => clearTimeout(timer));
     if (started) {
       await db
         .update(jobRun)

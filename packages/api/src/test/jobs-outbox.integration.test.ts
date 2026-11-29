@@ -276,12 +276,15 @@ describe("sendOutbox", () => {
     const dedupeKey = await queueWelcome(user.id);
     const start = new Date(Date.now() + 1000 * 60 * 60_000);
 
-    /* A worker claims the row and dies without settling it. */
-    const crashing = vi.fn<() => Promise<void>>(() => new Promise(() => {}));
-    void outbox.sendOutbox({ now: start, limit: 1000, deliver: crashing });
-    await vi.waitFor(async () => {
-      expect((await rowByKey(dedupeKey))?.status).toBe("SENDING");
-    });
+    /* A worker claims the row and dies without settling it: SENDING with a live lease. */
+    await t.db
+      .update(t.schema.emailOutbox)
+      .set({
+        status: "SENDING",
+        attempts: 1,
+        nextAttemptAt: new Date(start.getTime() + 3 * 60_000),
+      })
+      .where(t.orm.eq(t.schema.emailOutbox.dedupeKey, dedupeKey));
 
     /* Inside the lease nobody else takes it. */
     const ok = vi.fn<(message: { to: string }) => Promise<void>>(() =>
@@ -292,7 +295,12 @@ describe("sendOutbox", () => {
       limit: 1000,
       deliver: ok,
     });
-    expect(ok).not.toHaveBeenCalled();
+    expect(
+      ok.mock.calls.some(
+        ([message]) =>
+          (message as { to: string }).to === `${user.id}@test.local`,
+      ),
+    ).toBe(false);
 
     /* After the lease it is sent by the next worker. */
     await outbox.sendOutbox({
