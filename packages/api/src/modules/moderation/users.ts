@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, ne, or } from "@workspace/db";
+import { and, count, desc, eq, ilike, or, sql } from "@workspace/db";
 import {
   booking,
   experience,
@@ -31,7 +31,7 @@ export const getUsers = async ({
       : undefined,
     role ? eq(user.role, role) : undefined,
     suspended === "true" ? eq(user.banned, true) : undefined,
-    suspended === "false" ? ne(user.banned, true) : undefined,
+    suspended === "false" ? sql`${user.banned} IS NOT TRUE` : undefined,
   );
 
   const [items, total] = await Promise.all([
@@ -180,6 +180,12 @@ export const changeUserRole = ({
       .where(eq(user.role, UserRole.ADMIN))
       .orderBy(user.id)
       .for("update");
+
+    /* The caller may have been demoted or suspended after the middleware ran. */
+    const caller = admins.find((admin) => admin.id === actor.id);
+    if (!caller || caller.banned || caller.deletedAt) {
+      throw forbidden("notAdmin");
+    }
 
     const [target] = await tx
       .select({ id: user.id, role: user.role })

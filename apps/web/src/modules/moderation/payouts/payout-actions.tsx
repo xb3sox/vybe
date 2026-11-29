@@ -15,6 +15,10 @@ interface PayoutActionsProps {
   readonly hostName: string;
   /** Already formatted, e.g. "SAR 1,250". */
   readonly amount: string;
+  /** Who has claimed it (null = nobody) and who is looking. */
+  readonly claimedById: string | null;
+  readonly claimedByName: string | null;
+  readonly currentUserId: string;
 }
 
 const ApproveFields = ({
@@ -66,13 +70,50 @@ const ApproveFields = ({
   );
 };
 
-export const PayoutActions = ({ id, hostName, amount }: PayoutActionsProps) => {
+export const PayoutActions = ({
+  id,
+  hostName,
+  amount,
+  claimedById,
+  claimedByName,
+  currentUserId,
+}: PayoutActionsProps) => {
   const { t } = useTranslation("moderation");
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
 
+  /* Step 1: claim it BEFORE sending money. Nobody else can then pay the same request. */
+  if (!claimedById) {
+    return (
+      <ActionDialog
+        triggerLabel={t("payouts.actions.claim")}
+        triggerVariant="default"
+        triggerIcon={<Icons.Check />}
+        title={t("payouts.dialogs.claim.title")}
+        description={t("payouts.dialogs.claim.description", {
+          amount,
+          host: hostName,
+        })}
+        confirmLabel={t("payouts.actions.claim")}
+        successMessage={t("payouts.toast.claimed")}
+        onConfirm={() => payoutActions.claim(id)}
+      />
+    );
+  }
+
+  if (claimedById !== currentUserId) {
+    return (
+      <span className="type-small text-muted-foreground">
+        {t("payouts.claimedBy", { name: claimedByName })}
+      </span>
+    );
+  }
+
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="type-caption text-muted-foreground">
+        {t("payouts.claimedByYou")}
+      </span>
       <ActionDialog
         triggerLabel={t("payouts.actions.approve")}
         triggerVariant="default"
@@ -96,6 +137,14 @@ export const PayoutActions = ({ id, hostName, amount }: PayoutActionsProps) => {
           onNote={setNote}
         />
       </ActionDialog>
+      <ActionDialog
+        triggerLabel={t("payouts.actions.release")}
+        title={t("payouts.dialogs.release.title")}
+        description={t("payouts.dialogs.release.description")}
+        confirmLabel={t("payouts.actions.release")}
+        successMessage={t("payouts.toast.released")}
+        onConfirm={() => payoutActions.release(id)}
+      />
       <ActionDialog
         triggerLabel={t("payouts.actions.reject")}
         triggerIcon={<Icons.XCircle />}

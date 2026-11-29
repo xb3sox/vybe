@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { makeExperience, setupModeration, TIMEOUT } from "./helpers/moderation";
 
+import type { AuditActor } from "../modules/moderation/audit";
 import type { ModerationContext, SignedInUser } from "./helpers/moderation";
 
 vi.mock("@workspace/email/server", () => ({
@@ -427,6 +428,78 @@ describe("user roles", () => {
         .update(ctx.schema.user)
         .set({ role: "ADMIN" })
         .where(ctx.eq(ctx.schema.user.id, admin2.id));
+    },
+    TIMEOUT,
+  );
+});
+
+describe("race hardening", () => {
+  it(
+    "a caller demoted after the middleware ran cannot grant admin",
+    async () => {
+      const { changeUserRole } = await import("../modules/moderation/users");
+      const stale = await ctx.signIn("stale-admin@lu.local", "ADMIN");
+      const target = await ctx.signIn("wants-admin@lu.local", "GUEST");
+      await ctx.db
+        .update(ctx.schema.user)
+        .set({ role: "GUEST" })
+        .where(ctx.eq(ctx.schema.user.id, stale.id));
+
+      const actor: AuditActor = { id: stale.id, name: "stale" };
+      await expect(
+        changeUserRole({
+          userId: target.id,
+          role: "ADMIN",
+          confirmAdmin: true,
+          actor,
+        }),
+      ).rejects.toMatchObject({ code: "moderation:error.notAdmin" });
+
+      const row = await ctx.db.query.user.findFirst({
+        where: (user, { eq }) => eq(user.id, target.id),
+      });
+      expect(row?.role).toBe("GUEST");
+      expect(await audit("user.role.change", target.id)).toHaveLength(0);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "admins cannot be suspended through the ban route, even by each other at once",
+    async () => {
+      const a = await ctx.signIn("mutual-a@lu.local", "ADMIN");
+      const b = await ctx.signIn("mutual-b@lu.local", "ADMIN");
+
+      const results = await Promise.all([
+        post(a, `/admin/users/${b.id}/ban`, { banReason: "you first" }),
+        post(b, `/admin/users/${a.id}/ban`, { banReason: "no, you" }),
+      ]);
+      expect(results.map((r) => r.status)).toEqual([403, 403]);
+
+      const rows = await ctx.db
+        .select({ banned: ctx.schema.user.banned })
+        .from(ctx.schema.user)
+        .where(ctx.eq(ctx.schema.user.role, "ADMIN"));
+      expect(rows.every((r) => !r.banned)).toBe(true);
+      expect(await audit("user.suspend", a.id)).toHaveLength(0);
+      expect(await audit("user.suspend", b.id)).toHaveLength(0);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "the active filter includes users whose ban flag is NULL",
+    async () => {
+      const nul = await ctx.signIn("null-ban@lu.local", "GUEST");
+      await ctx.db
+        .update(ctx.schema.user)
+        .set({ banned: null })
+        .where(ctx.eq(ctx.schema.user.id, nul.id));
+
+      const list = (await (
+        await ctx.call("/moderation/users?suspended=false&q=null-ban", admin)
+      ).json()) as { items: { email: string }[] };
+      expect(list.items.map((u) => u.email)).toEqual(["null-ban@lu.local"]);
     },
     TIMEOUT,
   );

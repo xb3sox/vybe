@@ -79,6 +79,14 @@ export const notFound = () => fail(HttpStatusCode.NOT_FOUND, "error.notFound");
 export const conflict = () =>
   fail(HttpStatusCode.CONFLICT, "moderation:error.conflict");
 
+/** The payout is claimed by another operator (or by nobody): only the claimer settles it. */
+export const notClaimer = () =>
+  fail(HttpStatusCode.CONFLICT, "moderation:error.notClaimer");
+
+/** That bank transfer reference already settled another payout. */
+export const referenceUsed = () =>
+  fail(HttpStatusCode.CONFLICT, "moderation:error.referenceUsed");
+
 export const invalid = (code: string) =>
   fail(HttpStatusCode.BAD_REQUEST, `moderation:error.${code}`);
 

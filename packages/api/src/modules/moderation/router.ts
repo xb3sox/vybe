@@ -13,7 +13,13 @@ import {
   ListingDecision,
 } from "./listings";
 import { getOverview } from "./overview";
-import { approvePayout, getPayouts, rejectPayout } from "./payouts";
+import {
+  approvePayout,
+  claimPayout,
+  getPayouts,
+  rejectPayout,
+  releasePayout,
+} from "./payouts";
 import { getReport, getReports, resolveReport } from "./reports";
 import {
   approvePayoutSchema,
@@ -212,6 +218,12 @@ export const moderationRouter = new Hono<ModerationEnv>()
   /* Payouts */
   .get("/payouts", validate("query", payoutsQuerySchema), async (c) =>
     c.json(await getPayouts(c.req.valid("query"))),
+  )
+  .post("/payouts/:id/claim", async (c) =>
+    c.json(await claimPayout({ id: c.req.param("id"), actor: getActor(c) })),
+  )
+  .post("/payouts/:id/release", async (c) =>
+    c.json(await releasePayout({ id: c.req.param("id"), actor: getActor(c) })),
   )
   .post(
     "/payouts/:id/approve",

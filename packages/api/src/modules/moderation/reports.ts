@@ -5,7 +5,6 @@ import {
   experience,
   report,
   review,
-  session,
   user,
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
@@ -14,19 +13,12 @@ import {
   NotificationType,
   ReportStatus,
   ReportTargetType,
-  UserRole,
 } from "@workspace/shared/constants";
 
-import {
-  conflict,
-  forbidden,
-  invalid,
-  notFound,
-  notifyUser,
-  writeAudit,
-} from "./audit";
+import { conflict, invalid, notFound, notifyUser, writeAudit } from "./audit";
 import { notifyContentChange, setHidden } from "./content";
 import { ContentKind, ReportAction } from "./schemas";
+import { suspendNonAdmin } from "./suspend";
 
 import type { AuditActor, Tx } from "./audit";
 import type { reportsQuerySchema } from "./schemas";
@@ -317,12 +309,24 @@ const CONTENT_KIND: Partial<Record<ReportTargetType, ContentKind>> = {
 };
 
 /** Removes the reported content. Only listings, posts and reviews can be removed. */
-const removeContent = async (tx: Tx, target: ReportTarget, reason: string) => {
+const removeContent = async (
+  tx: Tx,
+  target: ReportTarget,
+  reason: string,
+  actor: AuditActor,
+) => {
   const kind = CONTENT_KIND[target.type];
 
   if (kind) {
     const result = await setHidden(tx, { kind, id: target.id, hidden: true });
     if (result.changed) {
+      /* Same entry the content queue writes, so a search by the content finds the removal. */
+      await writeAudit(tx, actor, {
+        action: `${kind.toLowerCase()}.hide`,
+        targetType: kind.toLowerCase(),
+        targetId: target.id,
+        metadata: { reason, ownerId: result.ownerId, via: "report" },
+      });
       await notifyContentChange(tx, {
         ownerId: result.ownerId,
         kind,
@@ -351,11 +355,24 @@ const removeContent = async (tx: Tx, target: ReportTarget, reason: string) => {
         eq(experience.status, ExperienceStatus.APPROVED),
       ),
     )
-    .returning({ hostId: experience.hostId });
+    .returning({ hostId: experience.hostId, version: experience.version });
 
   if (!paused) {
     throw invalid("notRemovable");
   }
+
+  await writeAudit(tx, actor, {
+    action: "experience.suspend",
+    targetType: "experience",
+    targetId: target.id,
+    metadata: {
+      reason,
+      from: ExperienceStatus.APPROVED,
+      to: ExperienceStatus.PAUSED,
+      version: paused.version,
+      via: "report",
+    },
+  });
 
   await notifyUser(tx, {
     userId: paused.hostId,
@@ -381,24 +398,7 @@ const suspendOwner = async (
     throw invalid("cannotSuspendSelf");
   }
 
-  const [owner] = await tx
-    .select({ id: user.id, role: user.role })
-    .from(user)
-    .where(eq(user.id, ownerId));
-
-  if (!owner) {
-    throw notFound();
-  }
-
-  if (owner.role === UserRole.ADMIN) {
-    throw forbidden("cannotSuspendAdmin");
-  }
-
-  await tx
-    .update(user)
-    .set({ banned: true, banReason: reason, banExpires: null })
-    .where(eq(user.id, ownerId));
-  await tx.delete(session).where(eq(session.userId, ownerId));
+  await suspendNonAdmin(tx, { userId: ownerId, reason });
   await writeAudit(tx, actor, {
     action: "user.suspend",
     targetType: "user",
@@ -453,7 +453,7 @@ export const resolveReport = ({
     }
 
     if (action === ReportAction.REMOVE_CONTENT) {
-      await removeContent(tx, target, reason);
+      await removeContent(tx, target, reason, actor);
     }
 
     if (action === ReportAction.WARN) {

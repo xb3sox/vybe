@@ -30,7 +30,10 @@
     "cannotSuspendAdmin": "Admin accounts cannot be suspended from a report.",
     "notRemovable": "This content cannot be removed. Choose another action.",
     "noOwner": "There is no account to act on for this report.",
-    "balanceMismatch": "The host balance does not match this payout. Check it before deciding."
+    "balanceMismatch": "The host balance does not match this payout. Check it before deciding.",
+    "notAdmin": "Your admin access changed. Sign in again.",
+    "notClaimer": "Another admin has claimed this payout, or you have not claimed it. Claim it before sending the transfer.",
+    "referenceUsed": "This transfer reference already settled another payout."
   },
   "labels": {
     "role": {
@@ -387,7 +390,9 @@
     "reserved": "Reserved {{amount}}",
     "actions": {
       "approve": "Approve and mark paid",
-      "reject": "Reject"
+      "reject": "Reject",
+      "claim": "Claim to pay",
+      "release": "Release claim"
     },
     "dialogs": {
       "approve": {
@@ -400,12 +405,24 @@
       },
       "reference": "Transfer reference",
       "referenceHint": "The bank transfer number you sent the money under.",
-      "note": "Note (optional)"
+      "note": "Note (optional)",
+      "claim": {
+        "title": "Claim this payout?",
+        "description": "Claim {{amount}} for {{host}} before you send the bank transfer, so no other admin pays it too."
+      },
+      "release": {
+        "title": "Release your claim?",
+        "description": "Another admin will be able to claim this payout. Only release it if you have not sent the transfer."
+      }
     },
     "toast": {
       "approved": "Payout approved and marked paid.",
-      "rejected": "Payout rejected. The amount is back in the host balance."
-    }
+      "rejected": "Payout rejected. The amount is back in the host balance.",
+      "claimed": "Payout claimed. You can send the transfer now.",
+      "released": "Claim released."
+    },
+    "claimedBy": "Claimed by {{name}}",
+    "claimedByYou": "Claimed by you"
   },
   "audit": {
     "title": "Audit log",

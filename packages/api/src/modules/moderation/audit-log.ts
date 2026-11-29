@@ -10,6 +10,8 @@ import type * as z from "zod";
 type AuditQuery = z.infer<typeof auditQuerySchema>;
 
 const DAY_MS = 86_400_000;
+/** Dates are Riyadh days (UTC+3, no DST): the same zone the table displays. */
+const RIYADH = "+03:00";
 
 /** Read-only trail. Filters: actor (id or name), action (prefix), target, date range. */
 export const getAuditLog = async ({
@@ -33,13 +35,13 @@ export const getAuditLog = async ({
     targetType ? eq(adminAuditLog.targetType, targetType) : undefined,
     targetId ? eq(adminAuditLog.targetId, targetId) : undefined,
     from
-      ? gte(adminAuditLog.createdAt, new Date(`${from}T00:00:00Z`))
+      ? gte(adminAuditLog.createdAt, new Date(`${from}T00:00:00${RIYADH}`))
       : undefined,
     /* `to` is a whole day: include it by stopping at the start of the next one. */
     to
       ? lt(
           adminAuditLog.createdAt,
-          new Date(new Date(`${to}T00:00:00Z`).getTime() + DAY_MS),
+          new Date(new Date(`${to}T00:00:00${RIYADH}`).getTime() + DAY_MS),
         )
       : undefined,
   );

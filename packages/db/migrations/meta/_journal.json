@@ -141,6 +141,13 @@
       "when": 1795960933120,
       "tag": "0019_bookings_charges",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795962911645,
+      "tag": "0020_moderation_payout_claims",
+      "breakpoints": true
     }
   ]
 }

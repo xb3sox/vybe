@@ -28,7 +28,13 @@ const seedPayout = async ({
   amount = 40_000,
   available = 100_000,
   extraReserved = 0,
-}: { amount?: number; available?: number; extraReserved?: number } = {}) => {
+  unclaimed = false,
+}: {
+  amount?: number;
+  available?: number;
+  extraReserved?: number;
+  unclaimed?: boolean;
+} = {}) => {
   seq += 1;
   const host = await ctx.signIn(`host${seq}@pay.local`, "HOST");
 
@@ -47,6 +53,15 @@ const seedPayout = async ({
       operationKey: `seed-${seq}`,
     })
     .returning();
+
+  /* Most tests start after step 1: `admin` already claimed it before sending the transfer. */
+  if (!unclaimed) {
+    await ctx.db.insert(ctx.schema.payoutClaim).values({
+      payoutId: payout!.id,
+      claimedById: admin.id,
+      claimedByName: "admin",
+    });
+  }
 
   return { host, payout: payout! };
 };
@@ -227,13 +242,13 @@ describe("approve", () => {
         paidOut: 35_000,
       });
 
-      /* The same reference from both: still one payment, the loser gets the replay. */
+      /* The claimer double-submitting the same reference: still one payment. */
       const second = await seedPayout({ amount: 30_000 });
       const both = await Promise.all([
         post(admin, `/moderation/payouts/${second.payout.id}/approve`, {
           reference: "TRX-SAME-1",
         }),
-        post(admin2, `/moderation/payouts/${second.payout.id}/approve`, {
+        post(admin, `/moderation/payouts/${second.payout.id}/approve`, {
           reference: "TRX-SAME-1",
         }),
       ]);
@@ -295,6 +310,101 @@ describe("approve", () => {
           })
         ).status,
       ).toBe(404);
+    },
+    TIMEOUT,
+  );
+});
+
+describe("claim before paying", () => {
+  it(
+    "only one admin can claim; the claim is audited and idempotent for its owner",
+    async () => {
+      const { payout } = await seedPayout({ unclaimed: true });
+      const url = `/moderation/payouts/${payout.id}/claim`;
+
+      const results = await Promise.all([post(admin, url), post(admin2, url)]);
+      expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([
+        200, 409,
+      ]);
+
+      const row = await ctx.db.query.payoutClaim.findFirst({
+        where: (c, { eq }) => eq(c.payoutId, payout.id),
+      });
+      const winner = row?.claimedById === admin.id ? admin : admin2;
+      const loser = winner === admin ? admin2 : admin;
+
+      expect((await post(winner, url)).status).toBe(200);
+      expect((await post(loser, url)).status).toBe(409);
+      expect(await audit("payout.claim", payout.id)).toHaveLength(1);
+
+      /* The listing shows who holds it. */
+      const list = (await (
+        await ctx.call("/moderation/payouts?status=PENDING", admin)
+      ).json()) as { items: { id: string; claimedById: string | null }[] };
+      expect(list.items.find((i) => i.id === payout.id)?.claimedById).toBe(
+        winner.id,
+      );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "settling needs your own claim: unclaimed or claimed by someone else is refused",
+    async () => {
+      const unclaimed = await seedPayout({ unclaimed: true });
+      const base = `/moderation/payouts/${unclaimed.payout.id}`;
+
+      expect(
+        (await post(admin, `${base}/approve`, { reference: "TRX-NOCLAIM" }))
+          .status,
+      ).toBe(409);
+
+      await post(admin2, `${base}/claim`);
+      expect(
+        (await post(admin, `${base}/approve`, { reference: "TRX-NOCLAIM" }))
+          .status,
+      ).toBe(409);
+      expect(
+        (await post(admin, `${base}/reject`, { reason: "not mine" })).status,
+      ).toBe(409);
+      expect((await post(admin, `${base}/release`)).status).toBe(409);
+      expect((await payoutRow(unclaimed.payout.id))?.status).toBe("PENDING");
+      expect(await movements(unclaimed.payout.id)).toHaveLength(0);
+
+      expect((await post(admin2, `${base}/release`)).status).toBe(200);
+      expect(await audit("payout.release", unclaimed.payout.id)).toHaveLength(
+        1,
+      );
+      /* After release anyone can claim again. */
+      expect((await post(admin, `${base}/claim`)).status).toBe(200);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "one bank transfer reference settles one payout only",
+    async () => {
+      const a = await seedPayout();
+      const b = await seedPayout();
+
+      expect(
+        (
+          await post(admin, `/moderation/payouts/${a.payout.id}/approve`, {
+            reference: "TRX-DUP-0001",
+          })
+        ).status,
+      ).toBe(200);
+      const reused = await post(
+        admin,
+        `/moderation/payouts/${b.payout.id}/approve`,
+        { reference: "TRX-DUP-0001" },
+      );
+
+      expect(reused.status).toBe(409);
+      expect((await payoutRow(b.payout.id))?.status).toBe("PENDING");
+      expect(await movements(b.payout.id)).toHaveLength(0);
+      expect((await balance(b.host.id)).paidOut).toBe(5_000);
+      expect(await audit("payout.approve", b.payout.id)).toHaveLength(0);
     },
     TIMEOUT,
   );

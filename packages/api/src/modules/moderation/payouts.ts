@@ -1,5 +1,11 @@
 import { and, count, desc, eq, sql } from "@workspace/db";
-import { hostBalance, moneyMovement, payout, user } from "@workspace/db/schema";
+import {
+  hostBalance,
+  moneyMovement,
+  payout,
+  payoutClaim,
+  user,
+} from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import {
   MoneyMovementType,
@@ -7,7 +13,15 @@ import {
   PayoutStatus,
 } from "@workspace/shared/constants";
 
-import { conflict, invalid, notFound, notifyUser, writeAudit } from "./audit";
+import {
+  conflict,
+  invalid,
+  notClaimer,
+  notFound,
+  notifyUser,
+  referenceUsed,
+  writeAudit,
+} from "./audit";
 
 import type { AuditActor, Tx } from "./audit";
 import type { payoutsQuerySchema } from "./schemas";
@@ -39,6 +53,9 @@ export const getPayouts = async ({ page, perPage, status }: PayoutsQuery) => {
         availableHalalas: hostBalance.availableHalalas,
         reservedHalalas: hostBalance.reservedHalalas,
         paidOutHalalas: hostBalance.paidOutHalalas,
+        claimedById: payoutClaim.claimedById,
+        claimedByName: payoutClaim.claimedByName,
+        claimedAt: payoutClaim.claimedAt,
       })
       .from(payout)
       .innerJoin(user, eq(user.id, payout.hostId))
@@ -49,6 +66,7 @@ export const getPayouts = async ({ page, perPage, status }: PayoutsQuery) => {
           eq(hostBalance.currency, payout.currency),
         ),
       )
+      .leftJoin(payoutClaim, eq(payoutClaim.payoutId, payout.id))
       .where(where)
       .orderBy(
         status === PayoutStatus.PENDING
@@ -110,6 +128,11 @@ const lockPayout = async (tx: Tx, id: string) => {
     throw notFound();
   }
 
+  const [claim] = await tx
+    .select()
+    .from(payoutClaim)
+    .where(eq(payoutClaim.payoutId, id));
+
   /* A pending payout always has its amount reserved: anything else is corrupt state. */
   if (row.status === PayoutStatus.PENDING) {
     if (!balance || balance.reservedHalalas < row.amountHalalas) {
@@ -117,8 +140,74 @@ const lockPayout = async (tx: Tx, id: string) => {
     }
   }
 
-  return { row, balance };
+  return { row, balance, claim };
 };
+
+const isUniqueViolation = (error: unknown): boolean => {
+  const e = error as { code?: string; cause?: { code?: string } } | null;
+
+  return e?.code === "23505" || e?.cause?.code === "23505";
+};
+
+/** Claim a pending payout BEFORE sending the bank transfer. Idempotent for the claimer. */
+export const claimPayout = ({ id, actor }: { id: string; actor: AuditActor }) =>
+  db.transaction(async (tx) => {
+    const { row, claim } = await lockPayout(tx, id);
+
+    if (row.status !== PayoutStatus.PENDING) {
+      throw conflict();
+    }
+
+    if (claim) {
+      if (claim.claimedById === actor.id) {
+        return { id, claimedById: actor.id, replayed: true };
+      }
+      throw notClaimer();
+    }
+
+    await tx.insert(payoutClaim).values({
+      payoutId: id,
+      claimedById: actor.id,
+      claimedByName: actor.name,
+    });
+    await writeAudit(tx, actor, {
+      action: "payout.claim",
+      targetType: "payout",
+      targetId: id,
+      metadata: { hostId: row.hostId, amountHalalas: row.amountHalalas },
+    });
+
+    return { id, claimedById: actor.id, replayed: false };
+  });
+
+/** Give a claim back (only the claimer, only before settlement). */
+export const releasePayout = ({
+  id,
+  actor,
+}: {
+  id: string;
+  actor: AuditActor;
+}) =>
+  db.transaction(async (tx) => {
+    const { row, claim } = await lockPayout(tx, id);
+
+    if (
+      row.status !== PayoutStatus.PENDING ||
+      claim?.claimedById !== actor.id
+    ) {
+      throw notClaimer();
+    }
+
+    await tx.delete(payoutClaim).where(eq(payoutClaim.payoutId, id));
+    await writeAudit(tx, actor, {
+      action: "payout.release",
+      targetType: "payout",
+      targetId: id,
+      metadata: { hostId: row.hostId, amountHalalas: row.amountHalalas },
+    });
+
+    return { id };
+  });
 
 export const approvePayout = ({
   id,
@@ -132,7 +221,7 @@ export const approvePayout = ({
   actor: AuditActor;
 }) =>
   db.transaction(async (tx) => {
-    const { row, balance } = await lockPayout(tx, id);
+    const { row, balance, claim } = await lockPayout(tx, id);
 
     /* Idempotent: the same approval again changes nothing. */
     if (row.status === PayoutStatus.PAID && row.providerRef === reference) {
@@ -141,6 +230,24 @@ export const approvePayout = ({
 
     if (row.status !== PayoutStatus.PENDING || !balance) {
       throw conflict();
+    }
+
+    /* Only the operator who claimed it (before sending the transfer) may settle it. */
+    if (claim?.claimedById !== actor.id) {
+      throw notClaimer();
+    }
+
+    /* One bank transfer settles one payout: the reference is unique across payouts. */
+    try {
+      await tx
+        .update(payoutClaim)
+        .set({ transferReference: reference })
+        .where(eq(payoutClaim.payoutId, id));
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw referenceUsed();
+      }
+      throw error;
     }
 
     const [settled] = await tx
@@ -221,10 +328,15 @@ export const rejectPayout = ({
   actor: AuditActor;
 }) =>
   db.transaction(async (tx) => {
-    const { row, balance } = await lockPayout(tx, id);
+    const { row, balance, claim } = await lockPayout(tx, id);
 
     if (row.status !== PayoutStatus.PENDING || !balance) {
       throw conflict();
+    }
+
+    /* A payout someone else is working on is theirs to decide. */
+    if (claim && claim.claimedById !== actor.id) {
+      throw notClaimer();
     }
 
     const [rejected] = await tx

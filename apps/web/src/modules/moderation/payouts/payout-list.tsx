@@ -19,9 +19,11 @@ import type { PayoutsPage } from "../lib/api";
 export const PayoutList = async ({
   data,
   status,
+  currentUserId,
 }: {
   data: PayoutsPage;
   status: PayoutStatus;
+  currentUserId: string;
 }) => {
   const { t, i18n } = await getTranslation({ ns: "moderation" });
   const ui = await getUi();
@@ -116,6 +118,9 @@ export const PayoutList = async ({
                         id={item.id}
                         hostName={item.hostName}
                         amount={amount}
+                        claimedById={item.claimedById}
+                        claimedByName={item.claimedByName}
+                        currentUserId={currentUserId}
                       />
                     ) : (
                       <span className="flex max-w-56 flex-col gap-0.5">

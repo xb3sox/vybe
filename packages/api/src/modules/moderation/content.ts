@@ -182,6 +182,21 @@ export const setHidden = async (
     return { ownerId: existing.ownerId, changed: false };
   }
 
+  /* Lock the listing BEFORE the review write and the aggregate, so concurrent moderators
+   * of reviews on one listing queue up and each sees the other's committed change. */
+  const [target] = await tx
+    .select({ experienceId: review.experienceId })
+    .from(review)
+    .where(eq(review.id, id));
+
+  if (target) {
+    await tx
+      .select({ id: experience.id })
+      .from(experience)
+      .where(eq(experience.id, target.experienceId))
+      .for("update");
+  }
+
   const [updated] = await tx
     .update(review)
     .set({ hidden })

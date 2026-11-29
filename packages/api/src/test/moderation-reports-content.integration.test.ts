@@ -225,6 +225,10 @@ describe("report resolution", () => {
       ).toBe(true);
       expect((await reportRow(report.id))?.status).toBe("RESOLVED");
       expect(await audit("report.resolve", report.id)).toHaveLength(1);
+      /* The removal is also in the post's own history. */
+      const [hideEntry] = await audit("post.hide", item.id);
+      expect(hideEntry?.targetType).toBe("post");
+      expect(hideEntry?.metadata).toMatchObject({ via: "report" });
       expect(
         (await notificationsFor(author.id)).some(
           (n) => (n.data as { event?: string }).event === "content.hidden",
@@ -262,6 +266,7 @@ describe("report resolution", () => {
       expect(row?.ratingAverage).toBe(5);
       expect(row?.reviewCount).toBe(1);
       expect(good.hidden).toBe(false);
+      expect(await audit("review.hide", bad.id)).toHaveLength(1);
     },
     TIMEOUT,
   );
@@ -287,6 +292,7 @@ describe("report resolution", () => {
       expect(row?.status).toBe("PAUSED");
       expect(row?.suspendedByAdmin).toBe(true);
       expect(row?.version).toBe(exp.version + 1);
+      expect(await audit("experience.suspend", exp.id)).toHaveLength(1);
     },
     TIMEOUT,
   );
@@ -503,6 +509,34 @@ describe("content hide and restore", () => {
       });
       expect(row?.ratingAverage).toBe(3);
       expect(row?.reviewCount).toBe(2);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "two moderators hiding different reviews of one listing at once leave the rating right",
+    async () => {
+      const exp = await makeExperience(ctx, host.id, { status: "APPROVED" });
+      const r5 = await makeReview(exp, 5);
+      const r1 = await makeReview(exp, 1);
+      const r3 = await makeReview(exp, 3);
+
+      const results = await Promise.all([
+        post(admin, `/moderation/content/review/${r1.id}/hide`, {
+          reason: "Personal attack",
+        }),
+        post(admin2, `/moderation/content/review/${r3.id}/hide`, {
+          reason: "Off topic review",
+        }),
+      ]);
+      expect(results.map((r) => r.status)).toEqual([200, 200]);
+
+      const row = await ctx.db.query.experience.findFirst({
+        where: (e, { eq }) => eq(e.id, exp.id),
+      });
+      expect(row?.reviewCount).toBe(1);
+      expect(row?.ratingAverage).toBe(5);
+      expect(r5.hidden).toBe(false);
     },
     TIMEOUT,
   );

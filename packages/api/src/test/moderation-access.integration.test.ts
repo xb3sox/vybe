@@ -224,8 +224,10 @@ describe("audit log", () => {
       expect((await list("?action=experience.")).total).toBe(1);
       expect((await list("?targetType=payout&targetId=pay-1")).total).toBe(1);
       expect((await list("?from=2026-01-11")).items[0]?.actorName).toBe("Omar");
-      /* `to` includes the whole day: 23:30 on the 12th is still inside. */
-      expect((await list("?to=2026-01-12&from=2026-01-12")).total).toBe(1);
+      /* Days are Riyadh days (the zone the table shows): 23:30Z on the 12th is 02:30 on the 13th. */
+      expect((await list("?from=2026-01-13&to=2026-01-13")).total).toBe(1);
+      expect((await list("?from=2026-01-12&to=2026-01-12")).total).toBe(0);
+      expect((await list("?from=2026-01-10&to=2026-01-10")).total).toBe(1);
       expect((await list("?to=2026-01-09")).total).toBe(0);
 
       expect(
