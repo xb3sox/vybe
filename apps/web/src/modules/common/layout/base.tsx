@@ -1,13 +1,27 @@
-import { Geist_Mono, Geist, Source_Serif_4 } from "next/font/google";
+import {
+  Geist_Mono,
+  Geist,
+  IBM_Plex_Sans_Arabic,
+  Source_Serif_4,
+} from "next/font/google";
 
+import { isLocaleSupported, LocaleDirection } from "@workspace/i18n";
 import { cn, ThemeFont, THEME_RADIUS_VALUES } from "@workspace/ui";
 
 import { appConfig } from "~/config/app";
 
-const sans = Geist({
+/* Latin UI face. The Arabic face is listed first in `--font-sans` (see globals.css). */
+const latin = Geist({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-sans",
+  variable: "--font-latin",
+});
+
+const arabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  display: "swap",
+  variable: "--font-arabic",
+  weight: ["400", "500", "600", "700"],
 });
 
 const serif = Source_Serif_4({
@@ -33,7 +47,13 @@ export const BaseLayout = ({ children, locale }: BaseLayoutProps) => {
   return (
     <html
       lang={locale}
-      className={cn(sans.variable, serif.variable, mono.variable)}
+      dir={isLocaleSupported(locale) ? LocaleDirection[locale] : "ltr"}
+      className={cn(
+        latin.variable,
+        arabic.variable,
+        serif.variable,
+        mono.variable,
+      )}
       data-scroll-behavior="smooth"
       data-theme={appConfig.theme.color}
       suppressHydrationWarning

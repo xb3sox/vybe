@@ -74,7 +74,7 @@ const BackupCodeForm = memo<FormProps>(({ redirectTo = pathsConfig.index }) => {
           <Field
             orientation="horizontal"
             data-invalid={fieldState.invalid}
-            className="-mt-2 ml-px items-center"
+            className="ms-px -mt-2 items-center"
           >
             <Checkbox
               id="two-factor-backup-code-trust-device"
@@ -111,7 +111,7 @@ const BackupCodeCta = memo<CtaProps>(({ onFactorChange }) => {
       <button
         type="button"
         onClick={() => onFactorChange(SecondFactor.BACKUP_CODE)}
-        className="text-muted-foreground hover:text-primary cursor-pointer pl-2 text-sm font-medium underline underline-offset-4"
+        className="text-muted-foreground hover:text-primary cursor-pointer ps-2 text-sm font-medium underline underline-offset-4"
       >
         {t("login.twoFactor.backupCode.cta")}
       </button>

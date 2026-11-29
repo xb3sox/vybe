@@ -82,3 +82,5 @@ export const getPathname = ({
 
   return `/${locale}${pathname.startsWith("/") ? pathname : `/${pathname}`}`;
 };
+
+export * from "./format";

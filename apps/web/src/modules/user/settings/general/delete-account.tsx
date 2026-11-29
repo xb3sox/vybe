@@ -52,7 +52,7 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
         <ConfirmModal
           isAnonymous={user.isAnonymous ?? false}
           render={
-            <Button size="sm" className="ml-auto" variant="destructive">
+            <Button size="sm" className="ms-auto" variant="destructive">
               {t("account.delete.cta")}
             </Button>
           }

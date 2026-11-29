@@ -10,7 +10,8 @@
     "./env": "./src/env.ts"
   },
   "scripts": {
-    "clean": "git clean -xdf .cache .turbo dist node_modules"
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "vitest run"
   },
   "dependencies": {
     "@formatjs/intl-localematcher": "0.8.4",
@@ -25,8 +26,10 @@
   "devDependencies": {
     "@types/negotiator": "0.6.4",
     "@workspace/tsconfig": "workspace:*",
+    "@workspace/vitest-config": "workspace:*",
     "react": "catalog:react19",
     "react-dom": "catalog:react19",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }
