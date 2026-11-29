@@ -9,7 +9,7 @@
  */
 import { createHash } from "node:crypto";
 
-import { lt, sql } from "@workspace/db";
+import { eq, lt, sql } from "@workspace/db";
 import { rateLimit } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 
@@ -68,41 +68,53 @@ export const consumeRateLimitKey = async (
 ): Promise<RateLimitResult> => {
   const isExpired = sql`"rate_limit"."last_request" <= ${now - rule.windowMs}`;
 
-  const [row] = await db
-    .insert(rateLimit)
-    .values({ id: key, key, count: 1, lastRequest: now })
-    .onConflictDoUpdate({
-      target: rateLimit.key,
-      set: {
-        count: sql`CASE WHEN ${isExpired} THEN 1 ELSE "rate_limit"."count" + 1 END`,
-        lastRequest: sql`CASE WHEN ${isExpired} THEN ${now} ELSE "rate_limit"."last_request" END`,
-      },
-    })
-    .returning({ count: rateLimit.count, lastRequest: rateLimit.lastRequest });
+  const upsert = () =>
+    db
+      .insert(rateLimit)
+      .values({ id: key, key, count: 1, lastRequest: now })
+      .onConflictDoUpdate({
+        target: rateLimit.key,
+        set: {
+          count: sql`CASE WHEN ${isExpired} THEN 1 ELSE "rate_limit"."count" + 1 END`,
+          lastRequest: sql`CASE WHEN ${isExpired} THEN ${now} ELSE "rate_limit"."last_request" END`,
+        },
+      })
+      .returning({
+        count: rateLimit.count,
+        lastRequest: rateLimit.lastRequest,
+      });
 
-  return resultOf(rule, row, now);
+  try {
+    const [row] = await upsert();
+    return resultOf(rule, row, now);
+  } catch (error) {
+    /*
+     * `id` and `key` are both unique. Two FIRST requests racing for a new row
+     * can trip the `id` index, which ON CONFLICT (key) does not arbitrate. The
+     * row exists now, so one retry takes the ON CONFLICT path.
+     */
+    if (!isUniqueViolation(error)) throw error;
+    const [row] = await upsert();
+    return resultOf(rule, row, now);
+  }
+};
+
+const isUniqueViolation = (error: unknown): boolean => {
+  if (typeof error !== "object" || error === null) return false;
+  if ("code" in error && error.code === "23505") return true;
+  return "cause" in error && isUniqueViolation(error.cause);
 };
 
 /**
- * Reads the subject's window WITHOUT counting. Used for "failures only"
- * buckets: check before the attempt, `consumeRateLimit` after a failure.
+ * Gives one request back (e.g. a sign-in that SUCCEEDED in a failures-only
+ * bucket). Counting first and refunding after keeps a parallel burst from
+ * slipping past the limit, which a check-then-count would allow.
  */
-export const peekRateLimit = async (
-  rule: RateLimitRule,
-  subject: string,
-  now = Date.now(),
-): Promise<RateLimitResult> => {
-  const row = await db.query.rateLimit.findFirst({
-    columns: { count: true, lastRequest: true },
-    where: (table, { eq }) => eq(table.key, rateLimitKey(rule, subject)),
-  });
-
-  if (!row || row.lastRequest <= now - rule.windowMs) {
-    return { allowed: true, count: 0, retryAfter: 1 };
-  }
-
-  /* `peek` asks "may ONE more go": the limit is reached at `count === limit`. */
-  return { ...resultOf(rule, row, now), allowed: row.count < rule.limit };
+export const refundRateLimit = async (rule: RateLimitRule, subject: string) => {
+  await db
+    .update(rateLimit)
+    .set({ count: sql`GREATEST("rate_limit"."count" - 1, 0)` })
+    .where(eq(rateLimit.key, rateLimitKey(rule, subject)));
 };
 
 /** Longest window any rule uses; rows idle for longer are dead. */

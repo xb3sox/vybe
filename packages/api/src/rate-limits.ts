@@ -7,7 +7,7 @@ import { HttpStatusCode, NodeEnv } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
 import { env } from "./env";
-import { consumeRateLimit, peekRateLimit } from "./lib/rate-limit";
+import { consumeRateLimit, refundRateLimit } from "./lib/rate-limit";
 
 import type { RateLimitResult, RateLimitRule } from "./lib/rate-limit";
 import type { Context } from "hono";
@@ -248,16 +248,17 @@ export const rateLimiter = createMiddleware(async (c, next) => {
 
     if (path === "/api/auth/sign-in/email") {
       const email = await emailOf(c);
-      if (email) {
-        const account = await peekRateLimit(RateLimits.signInAccount, email);
-        if (!account.allowed) return tooManyRequests(c, account.retryAfter);
-      }
+      if (!email) return next();
+
+      /* Count first (atomic, so a parallel burst cannot slip through)… */
+      const account = await consumeRateLimit(RateLimits.signInAccount, email);
+      if (!account.allowed) return tooManyRequests(c, account.retryAfter);
 
       await next();
 
-      const status = c.res.status;
-      if (email && status >= 400 && status < 500 && status !== 429) {
-        await consumeRateLimit(RateLimits.signInAccount, email);
+      /* …and give it back when the sign-in worked: only FAILURES lock the account. */
+      if (c.res.status < 400) {
+        await refundRateLimit(RateLimits.signInAccount, email);
       }
       return;
     }

@@ -31,8 +31,11 @@ let limiter: typeof import("../lib/rate-limit");
 let RateLimits: (typeof import("../rate-limits"))["RateLimits"];
 
 let ipCounter = 0;
-/** A fresh documentation-range client IP per scenario. */
-const nextIp = () => `198.51.100.${(ipCounter += 1)}`;
+/** A fresh client IP per call. */
+const nextIp = () => {
+  ipCounter += 1;
+  return `10.${Math.floor(ipCounter / 250)}.${ipCounter % 250}.1`;
+};
 
 const post = (
   path: string,
@@ -199,6 +202,40 @@ describe("sign-in limits (#68)", () => {
       };
       expect(body.code).toBe("shell:error.rateLimited");
       expect(body.message).toMatch(/[؀-ۿ]/);
+    },
+    TIMEOUT,
+  );
+});
+
+describe("sign-in account bucket counts failures only, race-free", () => {
+  it(
+    "never lets a parallel burst past the per-account limit",
+    async () => {
+      await register("burst@rl.local");
+      const results = await Promise.all(
+        Array.from({ length: 25 }, () =>
+          signInAs("burst@rl.local", "wrong-password", nextIp()),
+        ),
+      );
+      const guesses = results.filter((response) => response.status === 401);
+
+      expect(guesses.length).toBeLessThanOrEqual(
+        RateLimits.signInAccount.limit,
+      );
+      expect(results.some((response) => response.status === 429)).toBe(true);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "does not count successful sign-ins",
+    async () => {
+      await register("regular@rl.local");
+      for (let i = 0; i <= RateLimits.signInAccount.limit + 2; i += 1) {
+        expect(
+          (await signInAs("regular@rl.local", PASSWORD, nextIp())).status,
+        ).toBe(200);
+      }
     },
     TIMEOUT,
   );
