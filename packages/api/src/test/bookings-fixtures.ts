@@ -244,7 +244,7 @@ export const setupBookingsTest = async (suffix: string) => {
     db,
     schema,
     orm,
-    auth,
+
     app,
     payments,
     service,

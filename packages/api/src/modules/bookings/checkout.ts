@@ -323,7 +323,9 @@ export const ensureProviderPayment = async (input: {
       throw bookingError("slotUnavailable");
     }
 
-    const returnPath = `/checkout/return?booking=${charge.booking.id}&charge=${charge.charge.id}`;
+    const kind =
+      charge.charge.kind === BookingChargeKind.AMEND ? "&kind=amend" : "";
+    const returnPath = `/checkout/return?booking=${charge.booking.id}${kind}`;
     let created;
     try {
       created = await provider.createPayment({

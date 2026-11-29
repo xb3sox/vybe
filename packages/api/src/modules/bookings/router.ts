@@ -166,6 +166,7 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
     return c.json({
       status: trip.booking.status,
       version: trip.booking.version,
+      hasPendingCharge: trip.pendingCharge !== null,
     });
   })
   .post("/:id/pay", requireUser, requireVerified, async (c) => {
@@ -220,13 +221,13 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
         guests: body.guests,
         version: body.version,
       });
+      let redirectUrl: string | null = null;
       if (result.outcome === AmendOutcome.PAYMENT_REQUIRED && result.chargeId) {
-        const { redirectUrl } = await ensureProviderPayment({
+        ({ redirectUrl } = await ensureProviderPayment({
           chargeId: result.chargeId,
           locale: localeOf(c),
-        });
-        return c.json({ ...result, redirectUrl });
+        }));
       }
-      return c.json({ ...result, redirectUrl: null });
+      return c.json({ ...result, redirectUrl });
     },
   );

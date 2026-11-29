@@ -176,6 +176,12 @@ export const getTrip = async (actor: Actor, bookingId: string) => {
   return {
     ...row,
     isGuest: trip.guestId === actor.id,
+    /* Guest may amend/cancel: confirmed, not started, slot still on. */
+    canChange:
+      trip.guestId === actor.id &&
+      trip.status === BookingStatus.CONFIRMED &&
+      trip.startsAt.getTime() > Date.now() &&
+      row.slot.status !== "CANCELLED",
     receipt: {
       unitPriceHalalas: trip.unitPriceHalalas,
       guests: trip.guests,
