@@ -16,6 +16,7 @@ import { HttpException } from "@workspace/shared/utils";
 import { env } from "./env";
 
 import type { Permissions, User } from "@workspace/auth";
+import type { Session } from "@workspace/auth/server";
 import type { ValidationTargets } from "hono";
 import type { $ZodRawIssue, $ZodType } from "zod/v4/core";
 
@@ -51,6 +52,7 @@ export const enforceAuth = createMiddleware<{
 export const requireUser = createMiddleware<{
   Variables: {
     user: User;
+    session: Session["session"];
   };
 }>(async (c, next) => {
   const session = await auth.api.getSession({
@@ -74,6 +76,60 @@ export const requireUser = createMiddleware<{
   /* Per-user responses must never be cached by shared caches. */
   c.header("Cache-Control", "no-store");
   c.set("user", user);
+  if (session) c.set("session", session.session);
+  await next();
+});
+
+/** An admin session lives at most this long, however often it is refreshed. */
+export const ADMIN_SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+/** Sensitive admin actions need a sign-in (password + second factor) this recent. */
+export const ADMIN_REAUTH_MAX_AGE_MS = 15 * 60 * 1000;
+
+const sessionAge = (session: { createdAt: Date | string } | undefined) =>
+  session ? Date.now() - new Date(session.createdAt).getTime() : Infinity;
+
+/**
+ * Vybe guard #4 — admin hardening. Chain after `requireRole("ADMIN")` on every
+ * admin router: the admin must have two-factor enrolled, and an admin session
+ * is cut after 12 hours (sign in again).
+ */
+export const requireAdminSecurity = createMiddleware<{
+  Variables: {
+    user: User;
+    session: Session["session"];
+  };
+}>(async (c, next) => {
+  if (!c.var.user.twoFactorEnabled) {
+    throw new HttpException(HttpStatusCode.FORBIDDEN, {
+      code: "shell:error.adminTwoFactorRequired",
+    });
+  }
+
+  if (sessionAge(c.var.session) > ADMIN_SESSION_MAX_AGE_MS) {
+    throw new HttpException(HttpStatusCode.UNAUTHORIZED, {
+      code: "shell:error.adminSessionExpired",
+    });
+  }
+
+  await next();
+});
+
+/**
+ * Re-authentication for the most sensitive actions (role grant, payout
+ * approval, IBAN reveal, account deletion by an admin): the session must come
+ * from a sign-in in the last 15 minutes.
+ */
+export const requireRecentSignIn = createMiddleware<{
+  Variables: {
+    session: Session["session"];
+  };
+}>(async (c, next) => {
+  if (sessionAge(c.var.session) > ADMIN_REAUTH_MAX_AGE_MS) {
+    throw new HttpException(HttpStatusCode.FORBIDDEN, {
+      code: "shell:error.reauthRequired",
+    });
+  }
+
   await next();
 });
 

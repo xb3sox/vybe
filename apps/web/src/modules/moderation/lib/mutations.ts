@@ -52,6 +52,12 @@ export const userActions = {
       param: { id },
       json: { reason },
     }),
+  /* PDPL deletion on request: tombstone, audited, needs a recent admin sign-in. */
+  delete: (id: string, reason: string) =>
+    handle(m.users[":id"].delete.$post)({
+      param: { id },
+      json: { reason },
+    }),
 };
 
 export const reportActions = {

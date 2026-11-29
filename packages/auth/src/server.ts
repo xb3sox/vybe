@@ -10,6 +10,7 @@ import {
   emailOTP,
   magicLink,
   twoFactor,
+  haveIBeenPwned,
   organization,
   admin,
   oneTap,
@@ -28,6 +29,7 @@ import { logger } from "@workspace/shared/logger";
 
 import { env } from "./env";
 import { hooks } from "./hooks";
+import { trustedIpHeader } from "./lib/client-ip";
 import { syncSubscriptionSeats } from "./lib/server";
 import { getUrl, trustedOrigins } from "./lib/utils";
 import { ac, platformAc, platformRoles, roles } from "./rbac";
@@ -159,6 +161,9 @@ export const auth = betterAuth({
   trustedOrigins,
   emailAndPassword: {
     enabled: true,
+    /* NIST 800-63B: 8+ characters plus a breached-password check (haveIBeenPwned below). */
+    minPasswordLength: 8,
+    maxPasswordLength: 128,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }, request) =>
@@ -228,8 +233,13 @@ export const auth = betterAuth({
     },
   },
   rateLimit: {
-    /* Shared store so limits hold across instances (table `rate_limit`). */
-    enabled: env.NODE_ENV === NodeEnv.PRODUCTION,
+    /*
+     * OFF on purpose: `/api/auth/*` is limited by the API's own Postgres limiter
+     * (`packages/api/src/rate-limits.ts`), which keys on a TRUSTED client IP and,
+     * separately, on the account. Better Auth's limiter would key on a spoofable
+     * X-Forwarded-For and count every request a second time.
+     */
+    enabled: false,
     storage: "database",
     modelName: "rateLimit",
   },
@@ -239,6 +249,13 @@ export const auth = betterAuth({
         DISABLED_PATH_PREFIXES.some((prefix) => ctx.path.startsWith(prefix))
       ) {
         throw new APIError("NOT_FOUND");
+      }
+
+      /* A password change always signs out every OTHER session (the client cannot opt out). */
+      if (ctx.path === "/change-password" && ctx.body) {
+        return {
+          context: { body: { ...ctx.body, revokeOtherSessions: true } },
+        };
       }
     }),
     after: createAuthMiddleware(async (ctx) => {
@@ -294,7 +311,15 @@ export const auth = betterAuth({
       },
     }),
     passkey(),
-    twoFactor(),
+    /* TOTP + backup codes. Required for admins (see `requireAdminSecurity` in the API). */
+    twoFactor({ issuer: "Vybe", trustDeviceMaxAge: 7 * 24 * 60 * 60 }),
+    /* k-anonymity: only 5 hex chars of the SHA-1 leave the server. */
+    haveIBeenPwned({
+      enabled:
+        env.PASSWORD_BREACH_CHECK === undefined
+          ? env.NODE_ENV === NodeEnv.PRODUCTION
+          : env.PASSWORD_BREACH_CHECK === "1",
+    }),
     anonymous({
       emailDomainName: "turbostarter.dev",
     }),
@@ -353,6 +378,17 @@ export const auth = betterAuth({
   socialProviders,
   advanced: {
     cookiePrefix: "vybe",
+    /* HttpOnly + SameSite=Lax are Better Auth defaults; Secure (+ `__Secure-` prefix) in production. */
+    useSecureCookies: env.NODE_ENV === NodeEnv.PRODUCTION,
+    /*
+     * Origin + callbackURL/redirectTo checks ON everywhere. Better Auth turns them
+     * off under NODE_ENV=test by default; tests must exercise the production rules.
+     */
+    disableOriginCheck: false,
+    /* Session IP: the same single trusted header as the rate limiter, never a spoofable default. */
+    ipAddress: trustedIpHeader()
+      ? { ipAddressHeaders: [trustedIpHeader() ?? ""] }
+      : { disableIpTracking: true },
     database: {
       joins: true,
     },

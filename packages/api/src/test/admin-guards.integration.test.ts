@@ -55,6 +55,16 @@ const signIn = async (
     .getSetCookie()
     .map((entry) => entry.split(";")[0])
     .join("; ");
+  /*
+   * Admins must have two-factor enrolled (`requireAdminSecurity`). Set it AFTER
+   * sign-in: enrolled before, Better Auth would ask for a TOTP code instead.
+   */
+  if (role === "ADMIN") {
+    await db
+      .update(schema.user)
+      .set({ twoFactorEnabled: true })
+      .where(eq(schema.user.email, email));
+  }
   const row = await db.query.user.findFirst({
     where: (user, { eq }) => eq(user.email, email),
   });

@@ -150,6 +150,19 @@ export const UserActions = ({
         successMessage={t("users.toast.revoked")}
         onConfirm={(reason) => userActions.revokeSessions(id, reason)}
       />
+      {!isSelf && role !== UserRole.ADMIN && (
+        <ActionDialog
+          triggerLabel={t("users.actions.delete")}
+          triggerIcon={<Icons.Trash />}
+          title={t("users.dialogs.delete.title")}
+          description={t("users.dialogs.delete.description", { name })}
+          confirmLabel={t("users.actions.delete")}
+          destructive
+          requireReason
+          successMessage={t("users.toast.deleted")}
+          onConfirm={(reason) => userActions.delete(id, reason)}
+        />
+      )}
     </div>
   );
 };

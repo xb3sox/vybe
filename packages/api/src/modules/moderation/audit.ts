@@ -1,9 +1,11 @@
+import { getClientIp } from "@workspace/auth/client-ip";
 import { adminAuditLog, notification } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
 
 import type { User } from "@workspace/auth";
+import type { Session } from "@workspace/auth/server";
 import type { NotificationType } from "@workspace/shared/constants";
 import type { Context } from "hono";
 
@@ -17,16 +19,15 @@ export interface AuditActor {
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export interface ModerationEnv {
-  Variables: { user: User };
+  /* Set by `requireUser`; `session` feeds the admin session-age checks. */
+  Variables: { user: User; session: Session["session"] };
 }
 
 export const getActor = (c: Context<ModerationEnv>): AuditActor => ({
   id: c.var.user.id,
   name: c.var.user.name,
-  ipAddress:
-    c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
-    c.req.header("x-real-ip") ??
-    null,
+  /* Only the TRUST_PROXY header: a client-sent X-Forwarded-For must not forge the trail. */
+  ipAddress: getClientIp(c.req.raw.headers),
 });
 
 /** One `admin_audit_log` row. Always call it inside the mutation's transaction. */

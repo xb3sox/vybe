@@ -1,10 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 
+import { UserRole } from "@workspace/auth";
+
 import { pathsConfig } from "~/config/paths";
 
 import { getFreshSession } from "./server";
-
-import type { UserRole } from "@workspace/auth";
 
 /**
  * Server-component guards for route layouts/pages.
@@ -32,6 +32,30 @@ export const requireRole = async (
 
   if (!roles.some((role) => role === session.user.role)) {
     return fallback ? redirect(fallback) : notFound();
+  }
+
+  return session;
+};
+
+/** Mirrors `ADMIN_SESSION_MAX_AGE_MS` in `@workspace/api` (the API is the real gate). */
+const ADMIN_SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Admin area: ADMIN role, two-factor enrolled (else sent to Account → Security
+ * to enrol) and a session younger than 12 hours (else sign in again).
+ */
+export const requireAdmin = async () => {
+  const session = await requireRole([UserRole.ADMIN]);
+
+  if (!session.user.twoFactorEnabled) {
+    return redirect(`${pathsConfig.account.security}?required=admin-2fa`);
+  }
+
+  const age = Date.now() - new Date(session.session.createdAt).getTime();
+  if (age > ADMIN_SESSION_MAX_AGE_MS) {
+    return redirect(
+      `${pathsConfig.auth.login}?redirectTo=${encodeURIComponent(pathsConfig.admin.index)}`,
+    );
   }
 
   return session;
