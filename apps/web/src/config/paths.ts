@@ -16,6 +16,9 @@ const pathsConfig = {
     index: "/communities",
     community: (slug: string) => `/communities/${slug}`,
   },
+  /** Owned by Booking. Discover links here from "Reserve". */
+  checkout: (slotId: string, guests: number) =>
+    `/checkout?slot=${encodeURIComponent(slotId)}&guests=${guests}`,
   trips: "/trips",
   messages: "/messages",
   wishlist: "/wishlist",
