@@ -49,7 +49,7 @@
   },
   "receipt": {
     "title": "الإيصال",
-    "line": "{{price}} × {{count}} ضيوف",
+    "line": "{{price}} × {{count}}",
     "subtotal": "المجموع الفرعي",
     "serviceFee": "رسوم الخدمة",
     "vat": "يشمل ضريبة القيمة المضافة (15٪)",

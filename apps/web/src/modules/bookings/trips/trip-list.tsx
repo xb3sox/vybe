@@ -1,4 +1,5 @@
 import { formatDate, formatMoney, formatTime } from "@workspace/i18n";
+import { getCityLabel } from "@workspace/api/lib/experiences";
 import { cn } from "@workspace/ui";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -64,7 +65,7 @@ const TripCard = ({
           </span>
           <span className="inline-flex items-center gap-1">
             <Icons.MapPin aria-hidden className="size-4" />
-            {trip.city}
+            {getCityLabel(trip.city, locale)}
           </span>
         </p>
         <p className="type-small text-muted-foreground flex items-center justify-between gap-2">

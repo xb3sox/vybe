@@ -5,6 +5,7 @@ import {
   formatTime,
 } from "@workspace/i18n";
 import { FULL_REFUND_WINDOW_MS } from "@workspace/payments/pricing";
+import { getCityLabel } from "@workspace/api/lib/experiences";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -152,7 +153,7 @@ export const CheckoutView = async ({
             <div className="flex min-w-0 flex-col gap-1">
               <p className="type-title text-foreground line-clamp-2">{title}</p>
               <p className="type-small text-muted-foreground">
-                {experience.city}
+                {getCityLabel(experience.city, locale)}
               </p>
             </div>
           </div>

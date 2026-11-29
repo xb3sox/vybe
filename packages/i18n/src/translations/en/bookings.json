@@ -49,7 +49,7 @@
   },
   "receipt": {
     "title": "Receipt",
-    "line": "{{price}} × {{count}} guests",
+    "line": "{{price}} × {{count}}",
     "subtotal": "Subtotal",
     "serviceFee": "Service fee",
     "vat": "Includes VAT (15%)",
