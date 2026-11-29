@@ -95,7 +95,7 @@ export const createSlots = async (
   };
 };
 
-/** Sessions of the host's listings between two calendar days (Riyadh by default). */
+/** Sessions of the host's listings between two calendar days, each in its listing's own time zone. */
 export const listHostSlots = async (
   hostId: string,
   input: { from?: string; to?: string; experienceId?: string } = {},
@@ -129,22 +129,30 @@ export const listHostSlots = async (
       and(
         eq(experience.hostId, hostId),
         input.experienceId ? eq(experience.id, input.experienceId) : undefined,
-        gte(availabilitySlot.startsAt, zonedTimeToUtc(from, "00:00")),
-        lt(availabilitySlot.startsAt, zonedTimeToUtc(addDays(to, 1), "00:00")),
+        /* Listings can sit in different zones (UTC−12 … UTC+14): fetch a
+           window wide enough for all of them, then keep each session by the
+           calendar day it falls on in ITS listing's zone. */
+        gte(
+          availabilitySlot.startsAt,
+          zonedTimeToUtc(addDays(from, -1), "00:00"),
+        ),
+        lt(availabilitySlot.startsAt, zonedTimeToUtc(addDays(to, 2), "00:00")),
       ),
     )
     .orderBy(asc(availabilitySlot.startsAt))
-    .limit(500);
+    .limit(600);
 
-  return rows.map((row) => ({
-    ...row,
-    startsAt: row.startsAt.toISOString(),
-    endsAt: row.endsAt.toISOString(),
-    /** Seats taken (paid or being paid for). Capacity can never go below it. */
-    booked: row.capacity - row.seatsLeft,
-    day: localDayOf(row.startsAt, row.timezone),
-    hasStarted: row.startsAt.getTime() <= now.getTime(),
-  }));
+  return rows
+    .map((row) => ({
+      ...row,
+      startsAt: row.startsAt.toISOString(),
+      endsAt: row.endsAt.toISOString(),
+      /** Seats taken (paid or being paid for). Capacity can never go below it. */
+      booked: row.capacity - row.seatsLeft,
+      day: localDayOf(row.startsAt, row.timezone),
+      hasStarted: row.startsAt.getTime() <= now.getTime(),
+    }))
+    .filter((row) => row.day >= from && row.day <= to);
 };
 export type HostSlot = Awaited<ReturnType<typeof listHostSlots>>[number];
 

@@ -362,7 +362,8 @@
     },
     "history": {
       "title": "Payouts",
-      "empty": "No payouts yet."
+      "empty": "No payouts yet.",
+      "heldForRefund": "Returned to your balance: a guest was refunded after this request. You can request what is left."
     },
     "list": {
       "title": "Recent earnings",
@@ -487,6 +488,7 @@
     "uploadNotFound": "That photo is no longer available. Upload it again.",
     "uploadLimit": "You have many unused photos. Save your listing or wait a little, then try again.",
     "uploadFailed": "The upload did not go through. Check your connection and try again.",
+    "payoutUnavailable": "Bank details are not available right now. Try again in a moment.",
     "storageUnavailable": "Photos are not available right now. Try again in a moment."
   }
 }

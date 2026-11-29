@@ -46,6 +46,7 @@ const resetVybeData = async (tx: Tx) => {
   await tx.execute(sql`
     TRUNCATE TABLE
       money_movement, payment, payout, host_balance, idempotency_key,
+      payout_destination, upload_object_deletion,
       review, reminder, booking, availability_slot, favorite,
       post_like, community_post, community_membership, community,
       message, conversation, blocked_user, notification,

@@ -10,9 +10,11 @@
  * requests queue up and the second one sees the first. The client key is
  * unique per host (`payout_host_operation_key`): a retry returns the same row.
  *
- * The admin slice settles or rejects a PENDING payout (`moderation/payouts`:
- * reserved → paidOut, or back to available). `revealPayoutDestination` gives
- * the operator the full IBAN for the bank transfer.
+ * The bank account is frozen onto the request (`payout_destination_snapshot`,
+ * same transaction as the reservation): changing the IBAN later never moves a
+ * pending transfer. The admin slice settles or rejects a PENDING payout
+ * (`moderation/payouts`) and reads the frozen account with
+ * `revealPayoutDestination`.
  */
 import { and, desc, eq, sql } from "@workspace/db";
 import {
@@ -23,6 +25,7 @@ import {
   notification,
   payout,
   payoutDestination,
+  payoutDestinationSnapshot,
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import {
@@ -40,6 +43,7 @@ import {
   accrueHostEarnings,
   hostEarningFor,
   lockHostBalance,
+  reconcileRecentEarnings,
 } from "./earnings";
 import { maskIban, normalizeIban } from "./iban";
 
@@ -94,12 +98,16 @@ export const savePayoutDestination = async (
   return getPayoutDestination(hostId);
 };
 
-/** Admin slice only: the full IBAN for sending a transfer. Never log the result. */
-export const revealPayoutDestination = async (hostId: string) => {
+/**
+ * Admin slice only: the account THIS payout was requested for (frozen at
+ * request time), decrypted. The caller checks the claim and writes the audit
+ * row. Never log the result.
+ */
+export const revealPayoutDestination = async (payoutId: string) => {
   const [row] = await db
     .select()
-    .from(payoutDestination)
-    .where(eq(payoutDestination.hostId, hostId));
+    .from(payoutDestinationSnapshot)
+    .where(eq(payoutDestinationSnapshot.payoutId, payoutId));
   if (!row) return null;
 
   return { holderName: row.holderName, iban: decryptIban(row.ibanCiphertext) };
@@ -204,6 +212,8 @@ export const requestPayout = async (
   input: { amountHalalas: number; idempotencyKey: string },
 ) => {
   await accrueHostEarnings({ hostId });
+  /* Refunds made at the provider are debited before anything is reserved. */
+  await reconcileRecentEarnings(hostId);
 
   return db.transaction(async (tx) => {
     const balance = await lockHostBalance(tx, hostId, DEFAULT_CURRENCY);
@@ -241,7 +251,7 @@ export const requestPayout = async (
     }
 
     const [destination] = await tx
-      .select({ ibanLast4: payoutDestination.ibanLast4 })
+      .select()
       .from(payoutDestination)
       .where(eq(payoutDestination.hostId, hostId));
     if (!destination) throw hostError("payoutNoDestination");
@@ -272,6 +282,14 @@ export const requestPayout = async (
       })
       .returning();
     if (!created) throw new Error("payout row was not written");
+
+    /* Freeze where this request goes (still encrypted). */
+    await tx.insert(payoutDestinationSnapshot).values({
+      payoutId: created.id,
+      holderName: destination.holderName,
+      ibanCiphertext: destination.ibanCiphertext,
+      ibanLast4: destination.ibanLast4,
+    });
 
     await tx.insert(notification).values({
       userId: hostId,

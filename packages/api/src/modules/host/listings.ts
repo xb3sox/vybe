@@ -199,6 +199,15 @@ export const updateListing = async (
       throw hostError("listingArchived");
     }
     if (current.version !== version) throw hostError("staleVersion");
+    /* Suspended by an admin: an edit must not walk it into the ordinary
+       approval queue (approving there would lift the suspension). It stays
+       as it is until an admin restores it. */
+    if (
+      current.status === ExperienceStatus.PAUSED &&
+      (current.suspendedByAdmin || current.pausedBySuspension)
+    ) {
+      throw hostError("listingLocked");
+    }
 
     const isAutosave = AUTOSAVE_STATUSES.has(current.status);
     const next = { ...current, ...fields, images: images ?? current.images };
@@ -242,6 +251,8 @@ export const submitListing = async (
   version: number,
 ) => {
   const current = await findOwn(hostId, id);
+  /* The revision that is validated below is the one that gets submitted. */
+  if (current.version !== version) throw hostError("staleVersion");
   if (current.status === ExperienceStatus.PENDING) {
     throw hostError("alreadyInReview");
   }
@@ -266,7 +277,7 @@ export const submitListing = async (
       and(
         eq(experience.id, id),
         eq(experience.hostId, hostId),
-        eq(experience.version, version),
+        eq(experience.version, current.version),
         inArray(experience.status, [
           ExperienceStatus.DRAFT,
           ExperienceStatus.REJECTED,
@@ -278,56 +289,61 @@ export const submitListing = async (
   return toDto(row);
 };
 
-/** Host pause / resume of a live listing. Never lifts an admin lock. */
+/**
+ * Host pause / resume of a live listing. Never lifts an admin lock. The
+ * listing row is locked for the whole decision: a checkout takes a shared
+ * lock on it, so a guest either books before the pause (and blocks it) or
+ * finds the listing paused.
+ */
 export const setListingPaused = async (
   hostId: string,
   id: string,
   input: { paused: boolean; version: number; now?: Date },
-) => {
-  const current = await findOwn(hostId, id);
-  const from = input.paused
-    ? ExperienceStatus.APPROVED
-    : ExperienceStatus.PAUSED;
-  if (current.status !== from) throw hostError("listingNotPausable");
+) =>
+  db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(experience)
+      .where(and(eq(experience.id, id), eq(experience.hostId, hostId)))
+      .for("update");
+    if (!current) throw hostError("notFound");
+    if (current.version !== input.version) throw hostError("staleVersion");
 
-  if (!input.paused) {
-    if (current.suspendedByAdmin || current.pausedBySuspension) {
-      throw hostError("listingLocked");
-    }
-  } else {
-    /* A hidden listing must not strand guests who already booked. */
-    const upcoming = await listHostBookings({
-      hostId,
-      status: [BookingStatus.CONFIRMED],
-      from: input.now ?? new Date(),
-      limit: 500,
-    });
-    if (upcoming.some((row) => row.experienceId === id)) {
-      throw hostError("listingHasBookings");
-    }
-  }
+    const from = input.paused
+      ? ExperienceStatus.APPROVED
+      : ExperienceStatus.PAUSED;
+    if (current.status !== from) throw hostError("listingNotPausable");
 
-  const [row] = await db
-    .update(experience)
-    .set({
-      status: input.paused
-        ? ExperienceStatus.PAUSED
-        : ExperienceStatus.APPROVED,
-      version: current.version + 1,
-    })
-    .where(
-      and(
-        eq(experience.id, id),
-        eq(experience.hostId, hostId),
-        eq(experience.version, input.version),
-        eq(experience.status, from),
-        ...(input.paused ? [] : [eq(experience.suspendedByAdmin, false)]),
-      ),
-    )
-    .returning();
-  if (!row) throw hostError("staleVersion");
-  return toDto(row);
-};
+    if (!input.paused) {
+      if (current.suspendedByAdmin || current.pausedBySuspension) {
+        throw hostError("listingLocked");
+      }
+    } else {
+      /* A hidden listing must not strand guests: confirmed bookings AND
+         seats being paid for right now, on THIS listing. */
+      const [live] = await listHostBookings({
+        hostId,
+        experienceId: id,
+        status: [BookingStatus.CONFIRMED, BookingStatus.PENDING_PAYMENT],
+        from: input.now ?? new Date(),
+        limit: 1,
+      });
+      if (live) throw hostError("listingHasBookings");
+    }
+
+    const [row] = await tx
+      .update(experience)
+      .set({
+        status: input.paused
+          ? ExperienceStatus.PAUSED
+          : ExperienceStatus.APPROVED,
+        version: current.version + 1,
+      })
+      .where(eq(experience.id, id))
+      .returning();
+    if (!row) throw hostError("staleVersion");
+    return toDto(row);
+  });
 
 /** A draft that never went to review can be thrown away (with its photos). */
 export const deleteDraftListing = async (hostId: string, id: string) => {

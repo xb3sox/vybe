@@ -128,7 +128,15 @@ const recordRefund = async (
     })
     .onConflictDoNothing({ target: moneyMovement.operationKey })
     .returning({ id: moneyMovement.id });
-  return inserted.length === 1 ? input.amountHalalas : 0;
+  if (inserted.length !== 1) return 0;
+
+  /* Payouts slice: a refund on a booking the host was already credited for
+     debits the host in this same transaction (no-op otherwise). Loaded lazily:
+     that module reads the ledger through this one. */
+  const { applyRefundToHostEarning } = await import("../payouts/adjustments");
+  await applyRefundToHostEarning(tx, input.bookingId);
+
+  return input.amountHalalas;
 };
 
 /**

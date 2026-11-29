@@ -1,10 +1,18 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgTable, text } from "drizzle-orm/pg-core";
+import {
+  check,
+  index,
+  integer,
+  pgTable,
+  text,
+  unique,
+} from "drizzle-orm/pg-core";
 
 import { createdAt, currency, pk, updatedAt } from "./_shared";
 import { user } from "./auth";
 import { booking } from "./bookings";
 import { availabilitySlot } from "./experiences";
+import { payout } from "./payments";
 
 /** Host area tables (host feature). Foundation tables stay untouched. */
 
@@ -85,7 +93,78 @@ export const slotCancellation = pgTable("slot_cancellation", {
   createdAt: createdAt(),
 });
 
+/**
+ * A debit against a host after a refund settled on a booking that was already
+ * credited. One row per (booking, money still held): replaying the same refund
+ * state changes nothing. `appliedHalalas` is what was actually taken from the
+ * balance; the rest is recovered from the host's next earnings.
+ */
+export const hostEarningAdjustment = pgTable(
+  "host_earning_adjustment",
+  {
+    id: pk(),
+    bookingId: text()
+      .notNull()
+      .references(() => booking.id, { onDelete: "restrict" }),
+    hostId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    /** Money held for the booking after the refund that caused this row. */
+    heldHalalas: integer().notNull(),
+    amountHalalas: integer().notNull(),
+    appliedHalalas: integer().notNull().default(0),
+    currency: currency(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      "host_earning_adjustment_amounts_valid",
+      sql`${t.heldHalalas} >= 0 AND ${t.amountHalalas} > 0 AND ${t.appliedHalalas} >= 0 AND ${t.appliedHalalas} <= ${t.amountHalalas}`,
+    ),
+    unique("host_earning_adjustment_booking_held_key").on(
+      t.bookingId,
+      t.heldHalalas,
+    ),
+    index("host_earning_adjustment_host_idx").on(t.hostId),
+  ],
+);
+
+/**
+ * The bank account a payout was REQUESTED for, frozen at request time: a later
+ * change of the host's IBAN never redirects (or hides) a pending transfer.
+ */
+export const payoutDestinationSnapshot = pgTable(
+  "payout_destination_snapshot",
+  {
+    payoutId: text()
+      .primaryKey()
+      .references(() => payout.id, { onDelete: "restrict" }),
+    holderName: text().notNull(),
+    ibanCiphertext: text().notNull(),
+    ibanLast4: text().notNull(),
+    createdAt: createdAt(),
+  },
+);
+
+/**
+ * Objects that must be removed from storage. Written in the same transaction
+ * that marks an upload DELETED, removed once the driver confirms: a failed or
+ * interrupted delete is retried by the sweep instead of leaking bytes.
+ */
+export const uploadObjectDeletion = pgTable(
+  "upload_object_deletion",
+  {
+    key: text().primaryKey(),
+    attempts: integer().notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("upload_object_deletion_created_idx").on(t.createdAt)],
+);
+
 export type HostProfile = typeof hostProfile.$inferSelect;
 export type HostEarning = typeof hostEarning.$inferSelect;
 export type PayoutDestination = typeof payoutDestination.$inferSelect;
 export type SlotCancellation = typeof slotCancellation.$inferSelect;
+export type HostEarningAdjustment = typeof hostEarningAdjustment.$inferSelect;

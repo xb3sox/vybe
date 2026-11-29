@@ -11,9 +11,11 @@
  *   earning = base − hostFee
  *
  * "Held" always comes from the ledger (`settledTotals`), never from
- * `booking.totalHalalas`: an unpaid or refunded booking earns nothing.
+ * `booking.totalHalalas`. Refunds made at the provider are pulled into the
+ * ledger BEFORE a booking is credited, and a refund that settles afterwards
+ * debits the host again (`adjustments.ts`).
  */
-import { and, eq, isNull, sql } from "@workspace/db";
+import { and, desc, eq, gte, isNull, sql } from "@workspace/db";
 import {
   booking,
   hostBalance,
@@ -21,64 +23,42 @@ import {
   payment,
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
-import { divideRounded } from "@workspace/payments/pricing";
+import { BookingStatus } from "@workspace/shared/constants";
+import { logger } from "@workspace/shared/logger";
+
 import {
-  BookingStatus,
-  BPS_DENOMINATOR,
-  HOST_SHARE_BPS,
-} from "@workspace/shared/constants";
+  reconcileExternalRefunds,
+  resolvePendingRefunds,
+  settledTotals,
+} from "../bookings/service";
+import { settleAdjustments } from "./adjustments";
+import { hostEarningFor, lockHostBalance } from "./share";
 
-import { settledTotals } from "../bookings/service";
+export { HOST_FEE_BPS, hostEarningFor, lockHostBalance } from "./share";
+export type { Tx } from "./share";
 
-export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+/** A payout request re-reads the provider for bookings credited this recently. */
+export const RECONCILE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+const RECONCILE_LIMIT = 25;
 
-export const HOST_FEE_BPS = BPS_DENOMINATOR - HOST_SHARE_BPS;
-
-/** Pure: what a host earns from one booking, given the money actually held. */
-export const hostEarningFor = (input: {
-  subtotalHalalas: number;
-  serviceFeeHalalas: number;
-  heldHalalas: number;
-}) => {
-  const baseHalalas = Math.max(
-    0,
-    Math.min(
-      input.subtotalHalalas,
-      input.heldHalalas - input.serviceFeeHalalas,
-    ),
-  );
-  const feeHalalas = divideRounded(baseHalalas * HOST_FEE_BPS, BPS_DENOMINATOR);
-
-  return { baseHalalas, feeHalalas, amountHalalas: baseHalalas - feeHalalas };
-};
-
-/** Locks the host's balance row (creating it first), so balance writes queue up. */
-export const lockHostBalance = async (
-  tx: Tx,
-  hostId: string,
-  currency: string,
-) => {
-  await tx
-    .insert(hostBalance)
-    .values({ hostId, currency })
-    .onConflictDoNothing();
-  const [row] = await tx
-    .select()
-    .from(hostBalance)
-    .where(
-      and(eq(hostBalance.hostId, hostId), eq(hostBalance.currency, currency)),
-    )
-    .for("update");
-  if (!row) throw new Error("host balance row is missing");
-  return row;
+/**
+ * Pulls refunds the provider knows about (dashboard refunds, timed-out
+ * attempts) into the ledger. Runs outside any lock; throws when the provider
+ * cannot be read, so nothing becomes withdrawable on stale numbers.
+ */
+const reconcileBooking = async (bookingId: string) => {
+  await resolvePendingRefunds({ bookingId });
+  await reconcileExternalRefunds(bookingId);
 };
 
 /**
  * Credits one COMPLETED booking. Returns the credited amount, or null when
  * there is nothing to do (not completed, or credited before).
  */
-export const creditCompletedBooking = async (bookingId: string) =>
-  db.transaction(async (tx) => {
+export const creditCompletedBooking = async (bookingId: string) => {
+  await reconcileBooking(bookingId);
+
+  return db.transaction(async (tx) => {
     const [row] = await tx
       .select({
         id: booking.id,
@@ -129,10 +109,13 @@ export const creditCompletedBooking = async (bookingId: string) =>
             eq(hostBalance.currency, row.currency),
           ),
         );
+      /* Money owed back from an earlier refund is taken from this credit first. */
+      await settleAdjustments(tx, row.hostId, row.currency);
     }
 
     return { hostId: row.hostId, ...earning };
   });
+};
 
 /** Credits every completed booking that has no earning row yet (one host, or all). */
 export const accrueHostEarnings = async (
@@ -154,12 +137,47 @@ export const accrueHostEarnings = async (
   let credited = 0;
   let creditedHalalas = 0;
   for (const { id } of due) {
-    const result = await creditCompletedBooking(id);
-    if (result) {
-      credited += 1;
-      creditedHalalas += result.amountHalalas;
+    try {
+      const result = await creditCompletedBooking(id);
+      if (result) {
+        credited += 1;
+        creditedHalalas += result.amountHalalas;
+      }
+    } catch {
+      /* Provider unreachable: this booking stays uncredited until it can be checked. */
+      logger.error("host earning could not be reconciled", { bookingId: id });
     }
   }
 
   return { scanned: due.length, credited, creditedHalalas };
+};
+
+/**
+ * Before money can leave: re-read the provider for the host's recently
+ * credited bookings. A refund found here is ledgered and debited at once
+ * (the bookings refund path calls `applyRefundToHostEarning`). Throws when
+ * the provider cannot be read.
+ */
+export const reconcileRecentEarnings = async (
+  hostId: string,
+  now = new Date(),
+) => {
+  const recent = await db
+    .select({ bookingId: hostEarning.bookingId })
+    .from(hostEarning)
+    .where(
+      and(
+        eq(hostEarning.hostId, hostId),
+        gte(
+          hostEarning.createdAt,
+          new Date(now.getTime() - RECONCILE_WINDOW_MS),
+        ),
+      ),
+    )
+    .orderBy(desc(hostEarning.createdAt))
+    .limit(RECONCILE_LIMIT);
+
+  for (const { bookingId } of recent) {
+    await reconcileBooking(bookingId);
+  }
 };

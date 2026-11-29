@@ -129,14 +129,11 @@ describe("payout destination", () => {
       .select()
       .from(t.schema.payoutDestination)
       .where(t.orm.eq(t.schema.payoutDestination.hostId, host.id));
-    /* Encrypted at rest; the admin slice can read it back. */
+    /* Encrypted at rest (key id stored with it), readable with the key. */
     expect(row?.ibanCiphertext).not.toContain("608010167519");
     expect(row?.ibanLast4).toBe("7519");
-    expect(await t.payouts.revealPayoutDestination(host.id)).toEqual({
-      holderName: "Noura Al-Harbi",
-      iban: VALID_IBAN,
-    });
-
+    const { decryptIban } = await import("../modules/payouts/crypto");
+    expect(decryptIban(row?.ibanCiphertext ?? "")).toBe(VALID_IBAN);
     /* Guests and unverified hosts cannot set one. */
     expect((await saveIban(await t.signIn())).status).toBe(403);
     expect((await saveIban(await t.signInUnverified("HOST"))).status).toBe(403);

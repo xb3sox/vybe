@@ -1,5 +1,5 @@
 {
-  "id": "ac02dab7-26d5-4ff3-87ec-374675daa6dc",
+  "id": "e510fd0c-0637-410f-abea-26f4d4a991e4",
   "prevId": "345668e1-4ea1-47d6-aa44-4390bae9a77c",
   "version": "7",
   "dialect": "postgresql",
@@ -3168,6 +3168,134 @@
       },
       "isRLSEnabled": false
     },
+    "public.host_earning_adjustment": {
+      "name": "host_earning_adjustment",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "booking_id": {
+          "name": "booking_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "host_id": {
+          "name": "host_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "held_halalas": {
+          "name": "held_halalas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_halalas": {
+          "name": "amount_halalas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "applied_halalas": {
+          "name": "applied_halalas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'SAR'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "host_earning_adjustment_host_idx": {
+          "name": "host_earning_adjustment_host_idx",
+          "columns": [
+            {
+              "expression": "host_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "host_earning_adjustment_booking_id_booking_id_fk": {
+          "name": "host_earning_adjustment_booking_id_booking_id_fk",
+          "tableFrom": "host_earning_adjustment",
+          "tableTo": "booking",
+          "columnsFrom": [
+            "booking_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "host_earning_adjustment_host_id_user_id_fk": {
+          "name": "host_earning_adjustment_host_id_user_id_fk",
+          "tableFrom": "host_earning_adjustment",
+          "tableTo": "user",
+          "columnsFrom": [
+            "host_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "host_earning_adjustment_booking_held_key": {
+          "name": "host_earning_adjustment_booking_held_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "booking_id",
+            "held_halalas"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "host_earning_adjustment_amounts_valid": {
+          "name": "host_earning_adjustment_amounts_valid",
+          "value": "\"host_earning_adjustment\".\"held_halalas\" >= 0 AND \"host_earning_adjustment\".\"amount_halalas\" > 0 AND \"host_earning_adjustment\".\"applied_halalas\" >= 0 AND \"host_earning_adjustment\".\"applied_halalas\" <= \"host_earning_adjustment\".\"amount_halalas\""
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.host_profile": {
       "name": "host_profile",
       "schema": "",
@@ -3312,6 +3440,64 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.payout_destination_snapshot": {
+      "name": "payout_destination_snapshot",
+      "schema": "",
+      "columns": {
+        "payout_id": {
+          "name": "payout_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "holder_name": {
+          "name": "holder_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iban_ciphertext": {
+          "name": "iban_ciphertext",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iban_last4": {
+          "name": "iban_last4",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "payout_destination_snapshot_payout_id_payout_id_fk": {
+          "name": "payout_destination_snapshot_payout_id_payout_id_fk",
+          "tableFrom": "payout_destination_snapshot",
+          "tableTo": "payout",
+          "columnsFrom": [
+            "payout_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.slot_cancellation": {
       "name": "slot_cancellation",
       "schema": "",
@@ -3358,6 +3544,62 @@
           "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.upload_object_deletion": {
+      "name": "upload_object_deletion",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "upload_object_deletion_created_idx": {
+          "name": "upload_object_deletion_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

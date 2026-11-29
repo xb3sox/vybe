@@ -42,20 +42,20 @@ export const listBookingsForHost = async (
   const rows = await listHostBookings({
     hostId,
     status: TAB_STATUSES[tab],
-    ...(tab === HostBookingsTab.UPCOMING ? { from: now } : {}),
+    /* Soonest first, sorted in SQL before the limit: the next session is never cut off. */
+    ...(tab === HostBookingsTab.UPCOMING
+      ? { from: now, order: "asc" as const }
+      : {}),
     ...(tab === HostBookingsTab.TO_COMPLETE ? { to: now } : {}),
     limit: 200,
   });
 
-  const items = rows.map(({ guestId: _guestId, guestName, ...row }) => ({
+  return rows.map(({ guestId: _guestId, guestName, ...row }) => ({
     ...row,
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
     guestFirstName: firstNameOf(guestName),
   }));
-
-  /* Upcoming reads soonest first; history reads newest first (service order). */
-  return tab === HostBookingsTab.UPCOMING ? items.reverse() : items;
 };
 export type HostBookingItem = Awaited<
   ReturnType<typeof listBookingsForHost>

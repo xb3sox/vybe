@@ -18,6 +18,9 @@ import { DestinationForm, PayoutForm } from "./payout-forms";
 import type { EarningsData } from "../lib/server";
 import type { UiLabels } from "~/modules/common/components/ui-labels";
 
+/** `payout.note` of a request the system released after a late refund. */
+const PAYOUT_HELD_FOR_REFUND = "REFUND_ADJUSTMENT";
+
 export const EarningsView = async ({
   earnings,
   locale,
@@ -170,7 +173,11 @@ export const EarningsView = async ({
                     )}
                   </p>
                   {payout.note && (
-                    <p className="type-small text-foreground">{payout.note}</p>
+                    <p className="type-small text-foreground">
+                      {payout.note === PAYOUT_HELD_FOR_REFUND
+                        ? t("earnings.history.heldForRefund")
+                        : payout.note}
+                    </p>
                   )}
                 </div>
                 <StatusBadge ui={ui} kind="payout" status={payout.status} />
