@@ -74,7 +74,7 @@ jobs:
           pnpm db:seed
 
       - name: 🏗️ Build
-        run: pnpm --filter web build
+        run: pnpm with-env pnpm turbo build --filter=web
 
       - name: 🚀 Start the app (NODE_ENV=test)
         # Next skips .env.local in test mode, so the web env file is loaded explicitly.
@@ -124,4 +124,4 @@ jobs:
 
       - name: 📜 App log
         if: failure()
-        run: cat web.log
+        run: cat web.log || true
