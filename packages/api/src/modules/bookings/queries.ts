@@ -225,10 +225,14 @@ export type TripDetail = Awaited<ReturnType<typeof getTrip>>;
 /** For the host slice: bookings on the host's listings, newest sessions first. */
 export const listHostBookings = async (input: {
   hostId: string;
+  /** Only bookings on this listing. */
+  experienceId?: string;
   status?: (typeof BookingStatus)[keyof typeof BookingStatus][];
   from?: Date;
   to?: Date;
   limit?: number;
+  /** "asc" = soonest first (applied before the limit). Default: latest first. */
+  order?: "asc" | "desc";
 }) =>
   db
     .select({
@@ -254,6 +258,9 @@ export const listHostBookings = async (input: {
     .where(
       and(
         eq(booking.hostId, input.hostId),
+        input.experienceId
+          ? eq(booking.experienceId, input.experienceId)
+          : undefined,
         input.status?.length
           ? inArray(booking.status, input.status)
           : inArray(booking.status, [
@@ -265,7 +272,9 @@ export const listHostBookings = async (input: {
         input.to ? lt(booking.startsAt, input.to) : undefined,
       ),
     )
-    .orderBy(desc(booking.startsAt))
+    .orderBy(
+      input.order === "asc" ? asc(booking.startsAt) : desc(booking.startsAt),
+    )
     .limit(Math.min(input.limit ?? 100, 500));
 
 /** Bookings on one slot (host calendar / admin): live ones first. */

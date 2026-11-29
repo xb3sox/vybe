@@ -5,6 +5,7 @@ export * from "./billing";
 export * from "./experiences";
 export * from "./bookings";
 export * from "./bookings-ext";
+export * from "./host-ext";
 export * from "./payments";
 export * from "./messages";
 export * from "./communities";

@@ -130,10 +130,13 @@ const reserve = async (
   /* Lock order: slot first (the listing is only read). */
   const slot = await lockSlot(tx, input.slotId);
   if (!slot) throw bookingError("notFound");
+  /* Shared lock: a host pausing the listing (FOR UPDATE) waits for this
+     checkout, or this checkout sees the pause. Never both. */
   const [listing] = await tx
     .select()
     .from(experience)
-    .where(eq(experience.id, slot.experienceId));
+    .where(eq(experience.id, slot.experienceId))
+    .for("share");
   if (!listing) throw bookingError("notFound");
   assertBookable({ slot, experience: listing }, input);
   const quote = quoteFor(listing.priceHalalas, input.guests, listing.currency);
