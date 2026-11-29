@@ -64,7 +64,7 @@ export const UserHeader = ({ id }: UserHeaderProps) => {
       <div className="flex flex-wrap items-center gap-2">
         <Impersonate id={id} />
         <Ban id={id} />
-        <Delete id={id} />
+        <Delete />
       </div>
     </DashboardHeader>
   );

@@ -1,25 +1,8 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-
 import { useTranslation } from "@workspace/i18n";
 import { Button } from "@workspace/ui-web/button";
-import {
-  Modal,
-  ModalClose,
-  ModalContent,
-  ModalDescription,
-  ModalFooter,
-  ModalHeader,
-  ModalTitle,
-  ModalTrigger,
-} from "@workspace/ui-web/modal";
-import { Spinner } from "@workspace/ui-web/spinner";
-import { toast } from "@workspace/ui-web/toast";
 
-import { pathsConfig } from "~/config/paths";
-import { authClient } from "~/lib/auth/client";
 import {
   SettingsCard,
   SettingsCardHeader,
@@ -28,15 +11,13 @@ import {
   SettingsCardFooter,
 } from "~/modules/common/layout/dashboard/settings-card";
 
-import { user } from "../../lib/api";
-
-import type { User } from "@workspace/auth";
-
-interface DeleteAccountProps {
-  readonly user: User;
-}
-
-export const DeleteAccount = ({ user }: DeleteAccountProps) => {
+/**
+ * Self-service deletion is disabled: bookings and payments keep the user row
+ * (ON DELETE RESTRICT), so Better Auth's hard delete cannot complete.
+ * TODO(tombstone): replace with an atomic server operation that anonymizes
+ * the user, sets `deletedAt` and revokes every session.
+ */
+export const DeleteAccount = () => {
   const { t } = useTranslation("auth");
 
   return (
@@ -44,109 +25,15 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
       <SettingsCardHeader>
         <SettingsCardTitle>{t("account.delete.title")}</SettingsCardTitle>
         <SettingsCardDescription>
-          {t("account.delete.description")}
+          {t("account.delete.unavailable")}
         </SettingsCardDescription>
       </SettingsCardHeader>
 
       <SettingsCardFooter>
-        <ConfirmModal
-          isAnonymous={user.isAnonymous ?? false}
-          render={
-            <Button size="sm" className="ms-auto" variant="destructive">
-              {t("account.delete.cta")}
-            </Button>
-          }
-        />
+        <Button size="sm" className="ms-auto" variant="destructive" disabled>
+          {t("account.delete.cta")}
+        </Button>
       </SettingsCardFooter>
     </SettingsCard>
-  );
-};
-
-const ConfirmModal = ({
-  render,
-  isAnonymous,
-}: {
-  render: React.ReactElement;
-  isAnonymous: boolean;
-}) => {
-  const session = authClient.useSession();
-  const router = useRouter();
-  const { t } = useTranslation(["common", "auth"]);
-
-  const deleteAccount = useMutation({
-    ...user.mutations.delete.user,
-    onSuccess: () => {
-      toast.add({
-        title: t("account.delete.confirmation.success"),
-        type: "success",
-      });
-    },
-  });
-
-  const deleteAnonymousAccount = useMutation({
-    ...user.mutations.delete.anonymous,
-    onSuccess: async () => {
-      await session.refetch();
-      router.replace(pathsConfig.index);
-      toast.add({
-        title: t("account.delete.anonymous.confirmation.success"),
-        type: "success",
-      });
-    },
-  });
-
-  const disclaimer = isAnonymous
-    ? t("account.delete.anonymous.disclaimer")
-    : t("account.delete.disclaimer");
-
-  const renderCta = () =>
-    isAnonymous ? (
-      <Button
-        onClick={() => deleteAnonymousAccount.mutate(undefined)}
-        variant="destructive"
-        disabled={deleteAnonymousAccount.isPending}
-      >
-        {deleteAnonymousAccount.isPending ? (
-          <Spinner />
-        ) : (
-          t("account.delete.cta")
-        )}
-      </Button>
-    ) : (
-      <Button
-        onClick={() =>
-          deleteAccount.mutate({
-            callbackURL: pathsConfig.index,
-          })
-        }
-        variant="destructive"
-        disabled={deleteAccount.isPending}
-      >
-        {deleteAccount.isPending ? (
-          <Spinner />
-        ) : (
-          t("account.delete.confirmation.cta")
-        )}
-      </Button>
-    );
-
-  return (
-    <Modal>
-      <ModalTrigger render={render} />
-      <ModalContent>
-        <ModalHeader>
-          <ModalTitle>{t("account.delete.title")}</ModalTitle>
-          <ModalDescription className="whitespace-pre-line">
-            {disclaimer}
-          </ModalDescription>
-        </ModalHeader>
-        <ModalFooter>
-          <ModalClose
-            render={<Button variant="outline">{t("cancel")}</Button>}
-          />
-          {renderCta()}
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
   );
 };

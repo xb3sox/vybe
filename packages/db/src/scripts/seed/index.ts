@@ -8,7 +8,6 @@ import {
   ExperienceStatus,
   HALALAS_PER_UNIT,
   HOST_SHARE_BPS,
-  NodeEnv,
 } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
@@ -18,11 +17,12 @@ import { seedBookings } from "./bookings";
 import { communities } from "./communities";
 import { experiencesEastAndGulf } from "./experiences-gulf";
 import { experiencesKsaWest } from "./experiences-ksa";
+import { assertSeedAllowed } from "./guard";
 import { isSeedUserKey, seedUsers } from "./users";
 
 import type { SeedExperience } from "./types";
 
-/** Kit default (see `@workspace/auth` env). Dev-only: the seeder refuses to run in production. */
+/** Kit default (see `@workspace/auth` env). Dev-only: see `assertSeedAllowed` for when the seeder runs. */
 const DEFAULT_SEED_PASSWORD = "Pa$$w0rd";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -243,10 +243,12 @@ const insertHostBalances = async (tx: Tx) => {
 };
 
 async function main() {
+  /* Before ANY write: explicit opt-in, never production, local vybe* databases only. */
   // eslint-disable-next-line no-restricted-properties
-  if (process.env.NODE_ENV === NodeEnv.PRODUCTION) {
-    throw new Error("Refusing to seed demo data in production.");
-  }
+  assertSeedAllowed({
+    env: process.env,
+    databaseUrl: process.env.DATABASE_URL,
+  });
 
   const counts = await db.transaction(async (tx) => {
     await resetVybeData(tx);

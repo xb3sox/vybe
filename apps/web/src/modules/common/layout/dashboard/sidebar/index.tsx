@@ -2,7 +2,12 @@
 
 import React, { memo } from "react";
 
-import { isKey, useTranslation } from "@workspace/i18n";
+import {
+  isKey,
+  isLocaleSupported,
+  LocaleDirection,
+  useTranslation,
+} from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 import { Icons } from "@workspace/ui-web/icons";
 import {
@@ -55,6 +60,13 @@ export const DashboardSidebar = memo<DashboardSidebarProps>(
 
     return (
       <Sidebar
+        /* The shared sidebar positions physically: pin it to the start edge. */
+        side={
+          isLocaleSupported(i18n.language) &&
+          LocaleDirection[i18n.language] === "rtl"
+            ? "right"
+            : "left"
+        }
         collapsible="icon"
         className="top-(--banner-height,0px) h-[calc(100svh-var(--banner-height,0px))]"
       >

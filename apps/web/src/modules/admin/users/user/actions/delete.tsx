@@ -1,109 +1,19 @@
-import { useMutation, useMutationState, useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-
 import { useTranslation } from "@workspace/i18n";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
-import {
-  Modal,
-  ModalTrigger,
-  ModalContent,
-  ModalHeader,
-  ModalTitle,
-  ModalDescription,
-  ModalFooter,
-  ModalClose,
-} from "@workspace/ui-web/modal";
-import { Spinner } from "@workspace/ui-web/spinner";
-import { toast } from "@workspace/ui-web/toast";
 
-import { admin } from "~/modules/admin/lib/api";
-
-interface DeleteProps {
-  readonly id: string;
-}
-
-export const Delete = ({ id }: DeleteProps) => {
-  const { t } = useTranslation("common");
-
-  const [mutation] = useMutationState({
-    filters: {
-      mutationKey: admin.mutations.users.delete.mutationKey,
-    },
-    select: (mutation) => ({
-      status: mutation.state.status,
-      variables: mutation.state.variables as { userId: string },
-    }),
-  });
-
-  const isPending =
-    mutation?.status === "pending" && mutation.variables.userId === id;
+/**
+ * Hard deletion is disabled: bookings and payments keep the user row
+ * (ON DELETE RESTRICT). TODO(tombstone): wire this to an audited server
+ * mutation that anonymizes the user, sets `deletedAt` and revokes sessions.
+ */
+export const Delete = () => {
+  const { t } = useTranslation("admin");
 
   return (
-    <ConfirmModal
-      userId={id}
-      render={
-        <Button variant="destructive" disabled={isPending}>
-          {isPending ? <Spinner /> : <Icons.Trash />}
-          {t("delete")}
-        </Button>
-      }
-    />
-  );
-};
-
-const ConfirmModal = ({
-  render,
-  userId,
-}: {
-  render: React.ReactElement;
-  userId: string;
-}) => {
-  const { t } = useTranslation(["common", "admin"]);
-  const router = useRouter();
-
-  const { data: user } = useQuery(admin.queries.users.get({ id: userId }));
-
-  const deleteUser = useMutation({
-    ...admin.mutations.users.delete,
-    onSuccess: () => {
-      toast.add({ title: t("users.user.delete.success"), type: "success" });
-      router.back();
-    },
-  });
-
-  const handleDelete = () => {
-    deleteUser.mutate({ userId });
-  };
-
-  const isPending =
-    deleteUser.isPending && deleteUser.variables.userId === userId;
-
-  return (
-    <Modal>
-      <ModalTrigger render={render} />
-      <ModalContent>
-        <ModalHeader>
-          <ModalTitle>
-            {t("users.user.delete.title", { name: user?.name })}
-          </ModalTitle>
-          <ModalDescription className="whitespace-pre-line">
-            {t("users.user.delete.disclaimer")}
-          </ModalDescription>
-        </ModalHeader>
-        <ModalFooter>
-          <ModalClose
-            render={<Button variant="outline">{t("cancel")}</Button>}
-          />
-          <Button
-            onClick={handleDelete}
-            variant="destructive"
-            disabled={isPending}
-          >
-            {isPending ? <Spinner /> : t("delete")}
-          </Button>
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+    <Button variant="destructive" disabled>
+      <Icons.Trash />
+      {t("users.user.delete.unavailable")}
+    </Button>
   );
 };

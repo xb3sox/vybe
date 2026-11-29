@@ -24,9 +24,9 @@ export const conversation = pgTable(
     userBId: text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** Nulled (not cascaded) when the listing is removed. */
+    /** Listings are archived, never deleted, so the thread keeps its original association. */
     experienceId: text().references(() => experience.id, {
-      onDelete: "set null",
+      onDelete: "restrict",
     }),
     lastMessageAt: tstz().notNull().defaultNow(),
     /* Per-side read-up-to and archive markers. */

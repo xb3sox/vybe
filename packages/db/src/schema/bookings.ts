@@ -63,7 +63,7 @@ export const booking = pgTable(
     status: bookingStatusEnum()
       .notNull()
       .default(BookingStatus.PENDING_PAYMENT),
-    /** Seats are held until this instant while payment is pending. */
+    /** Seats are held until this instant while payment is pending (required for PENDING_PAYMENT). */
     holdExpiresAt: tstz(),
     /** Amendments must send the version they read (optimistic lock). */
     version: integer().notNull().default(1),
@@ -89,6 +89,11 @@ export const booking = pgTable(
       "booking_amounts_non_negative",
       sql`${t.unitPriceHalalas} >= 0 AND ${t.subtotalHalalas} >= 0 AND ${t.serviceFeeHalalas} >= 0 AND ${t.totalHalalas} >= 0 AND ${t.refundedHalalas} >= 0`,
     ),
+    /* Widened to bigint so the product cannot overflow int4. */
+    check(
+      "booking_subtotal_consistent",
+      sql`${t.subtotalHalalas}::bigint = ${t.unitPriceHalalas}::bigint * ${t.guests}::bigint`,
+    ),
     check(
       "booking_total_consistent",
       sql`${t.totalHalalas} = ${t.subtotalHalalas} + ${t.serviceFeeHalalas}`,
@@ -98,10 +103,15 @@ export const booking = pgTable(
       sql`${t.refundedHalalas} <= ${t.totalHalalas}`,
     ),
     check("booking_ends_after_start", sql`${t.endsAt} > ${t.startsAt}`),
-    /* One CONFIRMED booking per guest per slot. */
-    uniqueIndex("booking_guest_slot_confirmed_key")
+    /* A pending hold must expire, or the expiry scan would never release its seats. */
+    check(
+      "booking_pending_hold_expires",
+      sql`${t.status} <> 'PENDING_PAYMENT' OR ${t.holdExpiresAt} IS NOT NULL`,
+    ),
+    /* One live (pending or confirmed) booking per guest per slot. */
+    uniqueIndex("booking_guest_slot_active_key")
       .on(t.guestId, t.slotId)
-      .where(sql`${t.status} = 'CONFIRMED'`),
+      .where(sql`${t.status} IN ('PENDING_PAYMENT', 'CONFIRMED')`),
     index("booking_guest_status_idx").on(t.guestId, t.status),
     index("booking_host_status_idx").on(t.hostId, t.status),
     index("booking_experience_idx").on(t.experienceId),
