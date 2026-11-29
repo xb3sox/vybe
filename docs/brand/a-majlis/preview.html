@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vybe brand A · Majlis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" rel="stylesheet">
+<style>
+.theme{
+  --background: #FAF6EF;
+  --foreground: #1F1A17;
+  --card: #FFFFFF;
+  --card-foreground: #1F1A17;
+  --popover: #FFFFFF;
+  --popover-foreground: #1F1A17;
+  --primary: #A8401F;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EFE7DA;
+  --secondary-foreground: #1F1A17;
+  --muted: #F0E9DD;
+  --muted-foreground: #675B51;
+  --accent: #F3DDD0;
+  --accent-foreground: #6E2610;
+  --destructive: #B0153A;
+  --destructive-foreground: #FFFFFF;
+  --success: #1E6A43;
+  --success-foreground: #FFFFFF;
+  --warning: #855200;
+  --warning-foreground: #FFFFFF;
+  --border: #E2D8C8;
+  --input: #8C7F72;
+  --ring: #A8401F;
+  --radius:0.75rem;
+  background:var(--background);color:var(--foreground);
+}
+.theme.dark{
+  --background: #171310;
+  --foreground: #F4EDE2;
+  --card: #211B17;
+  --card-foreground: #F4EDE2;
+  --popover: #211B17;
+  --popover-foreground: #F4EDE2;
+  --primary: #EE9670;
+  --primary-foreground: #2A1208;
+  --secondary: #2C2520;
+  --secondary-foreground: #F4EDE2;
+  --muted: #2A2420;
+  --muted-foreground: #B8AB9C;
+  --accent: #3A241B;
+  --accent-foreground: #F6C4AC;
+  --destructive: #FF8A9B;
+  --destructive-foreground: #3A0612;
+  --success: #7FD3A3;
+  --success-foreground: #06281A;
+  --warning: #F2C063;
+  --warning-foreground: #2E1D00;
+  --border: #3A322C;
+  --input: #84786C;
+  --ring: #EE9670;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:400 16px/1.5 'Readex Pro', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+::selection{background:var(--primary);color:var(--primary-foreground)}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+[lang=ar]{line-height:1.7;letter-spacing:0}
+h1,h2,h3,h4,.display{font-family:'Readex Pro', 'Segoe UI', sans-serif;font-weight:600;letter-spacing:-0.02em;line-height:1.12;margin:0;text-wrap:balance}
+[lang=ar] h1,[lang=ar] h2,[lang=ar] h3,[lang=ar] h4,[lang=ar] .display,h1[lang=ar],h2[lang=ar],h3[lang=ar]{font-family:'Readex Pro', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;letter-spacing:0;line-height:1.3}
+p{margin:0}
+code{font:500 12px/1.4 ui-monospace,Consolas,monospace}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+header.top{padding:40px 0 8px}
+header.top .lk svg{height:48px;width:auto;display:block}
+header.top h1{font-size:clamp(2rem,5.5vw,3.5rem);margin-top:28px;max-width:18ch}
+header.top p{max-width:62ch;margin-top:14px;color:var(--muted-foreground);font-size:1.0625rem}
+header.top .note{font-size:.875rem;margin-top:10px}
+section{padding:56px 0 0}
+section>h2{font-size:clamp(1.375rem,3vw,1.75rem);margin-bottom:20px}
+.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.panel{border-radius:calc(var(--radius) + 8px);padding:28px 24px;display:grid;gap:22px;justify-items:start}
+.panel.theme:not(.dark){box-shadow:inset 0 0 0 1px var(--border)}
+.panel .lk svg{height:64px;width:auto;display:block}
+.sizes{display:flex;align-items:flex-end;gap:20px}
+.sizes .mono{color:var(--foreground);display:flex;margin-inline-start:12px}
+.sws{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+.sw{display:grid;gap:2px;font-size:.75rem}
+.sw i{display:block;height:56px;border-radius:var(--radius);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--foreground) 14%,transparent)}
+.sw b{font-weight:600;margin-top:6px}
+.sw code{color:var(--muted-foreground)}
+.tw{overflow-x:auto;margin-top:20px}
+table{border-collapse:collapse;width:100%;font-size:.875rem;min-width:560px}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+th{font-weight:600;color:var(--muted-foreground)}
+td.num,th.num{text-align:end}
+.aa{display:inline-block;padding:2px 10px;border-radius:6px;font-weight:600;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 25%,transparent)}
+.spec{padding:28px 24px;border-radius:calc(var(--radius) + 8px);background:var(--card);display:grid;gap:14px;align-content:start}
+.spec .display{font-size:clamp(2.25rem,6vw,4rem)}
+.spec h3{font-size:1.75rem}
+.spec h4{font-size:1.25rem}
+.spec .body{max-width:60ch}
+.spec .small{font-size:.875rem;color:var(--muted-foreground)}
+.spec .nums{font-size:1.5rem;font-weight:600;color:var(--primary)}
+.spec[lang=ar] .display{font-size:calc(clamp(2.25rem,6vw,4rem)*1)}
+.spec[lang=ar] h3{font-size:calc(1.75rem*1)}
+.spec[lang=ar] h4{font-size:calc(1.25rem*1)}
+.frame{padding:24px;border-radius:calc(var(--radius) + 8px);display:grid;gap:24px;align-content:start}
+.frame.theme:not(.dark){box-shadow:inset 0 0 0 1px var(--border)}
+.xcard{display:grid;gap:4px;max-width:360px}
+.photo{aspect-ratio:4/3;border-radius:calc(var(--radius) + 8px);position:relative;overflow:hidden;margin-bottom:8px;background:linear-gradient(160deg,#E9B48E 0%,#C9683F 58%,#6E2610 100%)}
+.photo .badge{position:absolute;inset-block-start:12px;inset-inline-start:12px;background:#fff;color:#1b1714;font-size:.75rem;font-weight:600;padding:4px 10px;border-radius:999px}
+.photo .cap{position:absolute;inset-block-end:10px;inset-inline:12px;color:#fff;font-size:.75rem;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+.xcard h3{font-size:1.125rem;line-height:1.3}
+[lang=ar] .xcard h3{font-size:calc(1.125rem*1)}
+.meta{color:var(--muted-foreground);font-size:.875rem}
+.price{font-size:.9375rem;margin-top:2px}
+.price b{font-weight:600}
+.field{display:grid;gap:6px;max-width:360px}
+.field label{font-size:.875rem;font-weight:600}
+.field input{font:inherit;color:var(--foreground);background:var(--card);border:1px solid var(--input);border-radius:var(--radius);padding:0 14px;height:48px;width:100%;text-align:start;caret-color:var(--primary)}
+[dir=rtl] .field input{text-align:right}
+.field input::placeholder{color:var(--muted-foreground);opacity:1}
+.hint{font-size:.8125rem;color:var(--muted-foreground)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:inherit;font-weight:600;height:48px;padding:0 22px;border-radius:var(--radius);border:1px solid transparent;cursor:pointer;transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--primary);color:var(--primary-foreground)}
+.btn.primary:hover{background:color-mix(in srgb,var(--primary) 88%,var(--foreground))}
+.btn.ghost{background:transparent;color:var(--foreground);border-color:var(--input)}
+.btn.ghost:hover{background:var(--muted)}
+.phones{display:flex;flex-wrap:wrap;gap:32px;justify-content:center}
+.phone{width:320px;max-width:100%;border-radius:44px;border:10px solid #0d0c0b;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 48px -24px rgba(0,0,0,.45)}
+.screen{padding:28px 16px 14px;display:grid;gap:12px}
+.hello{font-size:.8125rem;color:var(--muted-foreground)}
+.ask{font-size:1.5rem}
+[lang=ar] .ask{font-size:calc(1.5rem*1)}
+.searchpill{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-radius:999px;background:var(--card);border:1px solid var(--input);color:var(--muted-foreground);font-size:.875rem}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.chips{display:flex;gap:8px;overflow:hidden}
+.chip{flex:none;font-size:.8125rem;font-weight:500;padding:6px 12px;border-radius:999px;background:var(--muted);color:var(--foreground);white-space:nowrap}
+.chip.on{background:var(--accent);color:var(--accent-foreground)}
+.screen h4{font-size:1.0625rem;margin-top:6px}
+.row{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center}
+.thumb{width:52px;height:52px;border-radius:var(--radius);background:linear-gradient(140deg,#E9B48E,#C9683F)}
+.row:last-of-type .thumb{background:linear-gradient(140deg,#C9683F,#6E2610)}
+.rt{font-size:.875rem;font-weight:600;line-height:1.35}
+.rp{font-size:.8125rem;font-weight:600;color:var(--primary);white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);padding:8px 6px 14px;border-top:1px solid var(--border);background:var(--card);margin-top:auto}
+.tab{display:grid;justify-items:center;gap:2px;font-size:.6875rem;color:var(--muted-foreground);min-height:44px;align-content:center}
+.tab.on{color:var(--primary);font-weight:600}
+footer{padding:56px 0 48px;color:var(--muted-foreground);font-size:.875rem}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body class="theme">
+<div class="wrap">
+<header class="top">
+  <div class="lk"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="240" height="80" role="img" aria-label="Vybe"><g transform="translate(8 8)"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" style="stroke:var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" style="fill:var(--primary)"/></g><text x="86" y="56" font-family="&apos;Readex Pro&apos;, &apos;Segoe UI&apos;, sans-serif" font-size="50" font-weight="600" letter-spacing="-1" style="fill:var(--foreground)">vybe</text></svg></div>
+  <h1>Direction A: Majlis <span lang="ar" dir="rtl">(مجلس)</span></h1>
+  <p>Vybe is the open seat in the room: warm, generous and human, like being welcomed into a majlis.</p>
+  <p class="note">Brand preview. Listings, names and prices on this page are sample content. Photo areas are tonal placeholders until real photography exists.</p>
+</header>
+
+<section><h2>Logos on light and dark</h2>
+<div class="two"><div class="panel theme"><div class="lk"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="240" height="80" role="img" aria-label="Vybe"><g transform="translate(8 8)"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" style="stroke:var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" style="fill:var(--primary)"/></g><text x="86" y="56" font-family="&apos;Readex Pro&apos;, &apos;Segoe UI&apos;, sans-serif" font-size="50" font-weight="600" letter-spacing="-1" style="fill:var(--foreground)">vybe</text></svg></div><div class="lk"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="240" height="80" role="img" aria-label="فايب"><g transform="translate(168 8)"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" style="stroke:var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" style="fill:var(--primary)"/></g><text x="150" y="54" direction="rtl" unicode-bidi="embed" text-anchor="start" xml:lang="ar" lang="ar" font-family="&apos;Readex Pro&apos;, &apos;Noto Sans Arabic&apos;, &apos;Segoe UI&apos;, Tahoma, sans-serif" font-size="50" font-weight="600" style="fill:var(--foreground)">فايب</text></svg></div><div class="sizes"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Vybe mark"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" style="stroke:var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" style="fill:var(--primary)"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32" role="img" aria-label="Vybe mark"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" style="stroke:var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" style="fill:var(--primary)"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="16" height="16" role="img" aria-label="Vybe mark"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" style="stroke:var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" style="fill:var(--primary)"/></svg><span class="mono"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48" role="img" aria-label="Vybe mark, single colour"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" fill="currentColor"/></svg></span></div></div><div class="panel theme dark"><div class="lk"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="240" height="80" role="img" aria-label="Vybe"><g transform="translate(8 8)"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" style="stroke:var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" style="fill:var(--primary)"/></g><text x="86" y="56" font-family="&apos;Readex Pro&apos;, &apos;Segoe UI&apos;, sans-serif" font-size="50" font-weight="600" letter-spacing="-1" style="fill:var(--foreground)">vybe</text></svg></div><div class="lk"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="240" height="80" role="img" aria-label="فايب"><g transform="translate(168 8)"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" style="stroke:var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" style="fill:var(--primary)"/></g><text x="150" y="54" direction="rtl" unicode-bidi="embed" text-anchor="start" xml:lang="ar" lang="ar" font-family="&apos;Readex Pro&apos;, &apos;Noto Sans Arabic&apos;, &apos;Segoe UI&apos;, Tahoma, sans-serif" font-size="50" font-weight="600" style="fill:var(--foreground)">فايب</text></svg></div><div class="sizes"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Vybe mark"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" style="stroke:var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" style="fill:var(--primary)"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32" role="img" aria-label="Vybe mark"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" style="stroke:var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" style="fill:var(--primary)"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="16" height="16" role="img" aria-label="Vybe mark"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" style="stroke:var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" style="fill:var(--primary)"/></svg><span class="mono"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48" role="img" aria-label="Vybe mark, single colour"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" fill="currentColor"/></svg></span></div></div></div></section>
+
+<section><h2>Palette, light</h2>
+<div class="sws"><div class="sw"><i style="background:#FAF6EF"></i><b>background</b><code>#FAF6EF</code></div><div class="sw"><i style="background:#FFFFFF"></i><b>card</b><code>#FFFFFF</code></div><div class="sw"><i style="background:#F0E9DD"></i><b>muted</b><code>#F0E9DD</code></div><div class="sw"><i style="background:#EFE7DA"></i><b>secondary</b><code>#EFE7DA</code></div><div class="sw"><i style="background:#F3DDD0"></i><b>accent</b><code>#F3DDD0</code></div><div class="sw"><i style="background:#E2D8C8"></i><b>border</b><code>#E2D8C8</code></div><div class="sw"><i style="background:#8C7F72"></i><b>input</b><code>#8C7F72</code></div><div class="sw"><i style="background:#1F1A17"></i><b>foreground</b><code>#1F1A17</code></div><div class="sw"><i style="background:#675B51"></i><b>muted-foreground</b><code>#675B51</code></div><div class="sw"><i style="background:#A8401F"></i><b>primary</b><code>#A8401F</code></div><div class="sw"><i style="background:#1E6A43"></i><b>success</b><code>#1E6A43</code></div><div class="sw"><i style="background:#855200"></i><b>warning</b><code>#855200</code></div><div class="sw"><i style="background:#B0153A"></i><b>destructive</b><code>#B0153A</code></div></div>
+<div class="tw"><table><thead><tr><th>Sample</th><th>Use</th><th>Pair</th><th class="num">Ratio</th><th class="num">Needs</th><th>AA</th></tr></thead><tbody><tr><td><span class="aa" style="color:#1F1A17;background:#FAF6EF">Aa</span></td><td>Body text on page</td><td><code>foreground</code> on <code>background</code></td><td class="num">16.00:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#1F1A17;background:#FFFFFF">Aa</span></td><td>Body text on card</td><td><code>foreground</code> on <code>card</code></td><td class="num">17.24:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#675B51;background:#FAF6EF">Aa</span></td><td>Secondary text on page</td><td><code>muted-foreground</code> on <code>background</code></td><td class="num">6.11:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#675B51;background:#FFFFFF">Aa</span></td><td>Secondary text on card</td><td><code>muted-foreground</code> on <code>card</code></td><td class="num">6.58:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#675B51;background:#F0E9DD">Aa</span></td><td>Secondary text on muted</td><td><code>muted-foreground</code> on <code>muted</code></td><td class="num">5.45:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#FFFFFF;background:#A8401F">Aa</span></td><td>Primary button label</td><td><code>primary-foreground</code> on <code>primary</code></td><td class="num">6.14:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#A8401F;background:#FAF6EF">Aa</span></td><td>Link / price on page</td><td><code>primary</code> on <code>background</code></td><td class="num">5.70:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#A8401F;background:#FFFFFF">Aa</span></td><td>Link / price on card</td><td><code>primary</code> on <code>card</code></td><td class="num">6.14:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#1F1A17;background:#EFE7DA">Aa</span></td><td>Secondary button label</td><td><code>secondary-foreground</code> on <code>secondary</code></td><td class="num">14.05:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#6E2610;background:#F3DDD0">Aa</span></td><td>Badge / selected chip</td><td><code>accent-foreground</code> on <code>accent</code></td><td class="num">8.25:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#FFFFFF;background:#B0153A">Aa</span></td><td>Destructive button label</td><td><code>destructive-foreground</code> on <code>destructive</code></td><td class="num">6.97:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#B0153A;background:#FAF6EF">Aa</span></td><td>Error text on page</td><td><code>destructive</code> on <code>background</code></td><td class="num">6.47:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#B0153A;background:#FFFFFF">Aa</span></td><td>Error text on card</td><td><code>destructive</code> on <code>card</code></td><td class="num">6.97:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#FFFFFF;background:#1E6A43">Aa</span></td><td>Success badge label</td><td><code>success-foreground</code> on <code>success</code></td><td class="num">6.57:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#1E6A43;background:#FAF6EF">Aa</span></td><td>Success text on page</td><td><code>success</code> on <code>background</code></td><td class="num">6.10:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#FFFFFF;background:#855200">Aa</span></td><td>Warning badge label</td><td><code>warning-foreground</code> on <code>warning</code></td><td class="num">6.55:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#855200;background:#FAF6EF">Aa</span></td><td>Warning text on page</td><td><code>warning</code> on <code>background</code></td><td class="num">6.08:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#8C7F72;background:#FAF6EF">Aa</span></td><td>Input border on page (UI)</td><td><code>input</code> on <code>background</code></td><td class="num">3.61:1</td><td class="num">3:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#8C7F72;background:#FFFFFF">Aa</span></td><td>Input border on card (UI)</td><td><code>input</code> on <code>card</code></td><td class="num">3.89:1</td><td class="num">3:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#A8401F;background:#FAF6EF">Aa</span></td><td>Focus ring on page (UI)</td><td><code>ring</code> on <code>background</code></td><td class="num">5.70:1</td><td class="num">3:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#A8401F;background:#FFFFFF">Aa</span></td><td>Focus ring on card (UI)</td><td><code>ring</code> on <code>card</code></td><td class="num">6.14:1</td><td class="num">3:1</td><td>Pass</td></tr></tbody></table></div></section>
+
+<section><h2>Palette, dark</h2>
+<div class="sws"><div class="sw"><i style="background:#171310"></i><b>background</b><code>#171310</code></div><div class="sw"><i style="background:#211B17"></i><b>card</b><code>#211B17</code></div><div class="sw"><i style="background:#2A2420"></i><b>muted</b><code>#2A2420</code></div><div class="sw"><i style="background:#2C2520"></i><b>secondary</b><code>#2C2520</code></div><div class="sw"><i style="background:#3A241B"></i><b>accent</b><code>#3A241B</code></div><div class="sw"><i style="background:#3A322C"></i><b>border</b><code>#3A322C</code></div><div class="sw"><i style="background:#84786C"></i><b>input</b><code>#84786C</code></div><div class="sw"><i style="background:#F4EDE2"></i><b>foreground</b><code>#F4EDE2</code></div><div class="sw"><i style="background:#B8AB9C"></i><b>muted-foreground</b><code>#B8AB9C</code></div><div class="sw"><i style="background:#EE9670"></i><b>primary</b><code>#EE9670</code></div><div class="sw"><i style="background:#7FD3A3"></i><b>success</b><code>#7FD3A3</code></div><div class="sw"><i style="background:#F2C063"></i><b>warning</b><code>#F2C063</code></div><div class="sw"><i style="background:#FF8A9B"></i><b>destructive</b><code>#FF8A9B</code></div></div>
+<div class="tw"><table><thead><tr><th>Sample</th><th>Use</th><th>Pair</th><th class="num">Ratio</th><th class="num">Needs</th><th>AA</th></tr></thead><tbody><tr><td><span class="aa" style="color:#F4EDE2;background:#171310">Aa</span></td><td>Body text on page</td><td><code>foreground</code> on <code>background</code></td><td class="num">15.88:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#F4EDE2;background:#211B17">Aa</span></td><td>Body text on card</td><td><code>foreground</code> on <code>card</code></td><td class="num">14.64:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#B8AB9C;background:#171310">Aa</span></td><td>Secondary text on page</td><td><code>muted-foreground</code> on <code>background</code></td><td class="num">8.22:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#B8AB9C;background:#211B17">Aa</span></td><td>Secondary text on card</td><td><code>muted-foreground</code> on <code>card</code></td><td class="num">7.57:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#B8AB9C;background:#2A2420">Aa</span></td><td>Secondary text on muted</td><td><code>muted-foreground</code> on <code>muted</code></td><td class="num">6.81:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#2A1208;background:#EE9670">Aa</span></td><td>Primary button label</td><td><code>primary-foreground</code> on <code>primary</code></td><td class="num">7.77:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#EE9670;background:#171310">Aa</span></td><td>Link / price on page</td><td><code>primary</code> on <code>background</code></td><td class="num">8.12:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#EE9670;background:#211B17">Aa</span></td><td>Link / price on card</td><td><code>primary</code> on <code>card</code></td><td class="num">7.48:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#F4EDE2;background:#2C2520">Aa</span></td><td>Secondary button label</td><td><code>secondary-foreground</code> on <code>secondary</code></td><td class="num">12.97:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#F6C4AC;background:#3A241B">Aa</span></td><td>Badge / selected chip</td><td><code>accent-foreground</code> on <code>accent</code></td><td class="num">9.26:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#3A0612;background:#FF8A9B">Aa</span></td><td>Destructive button label</td><td><code>destructive-foreground</code> on <code>destructive</code></td><td class="num">7.71:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#FF8A9B;background:#171310">Aa</span></td><td>Error text on page</td><td><code>destructive</code> on <code>background</code></td><td class="num">8.23:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#FF8A9B;background:#211B17">Aa</span></td><td>Error text on card</td><td><code>destructive</code> on <code>card</code></td><td class="num">7.59:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#06281A;background:#7FD3A3">Aa</span></td><td>Success badge label</td><td><code>success-foreground</code> on <code>success</code></td><td class="num">8.86:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#7FD3A3;background:#171310">Aa</span></td><td>Success text on page</td><td><code>success</code> on <code>background</code></td><td class="num">10.33:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#2E1D00;background:#F2C063">Aa</span></td><td>Warning badge label</td><td><code>warning-foreground</code> on <code>warning</code></td><td class="num">9.67:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#F2C063;background:#171310">Aa</span></td><td>Warning text on page</td><td><code>warning</code> on <code>background</code></td><td class="num">10.99:1</td><td class="num">4.5:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#84786C;background:#171310">Aa</span></td><td>Input border on page (UI)</td><td><code>input</code> on <code>background</code></td><td class="num">4.30:1</td><td class="num">3:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#84786C;background:#211B17">Aa</span></td><td>Input border on card (UI)</td><td><code>input</code> on <code>card</code></td><td class="num">3.96:1</td><td class="num">3:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#EE9670;background:#171310">Aa</span></td><td>Focus ring on page (UI)</td><td><code>ring</code> on <code>background</code></td><td class="num">8.12:1</td><td class="num">3:1</td><td>Pass</td></tr><tr><td><span class="aa" style="color:#EE9670;background:#211B17">Aa</span></td><td>Focus ring on card (UI)</td><td><code>ring</code> on <code>card</code></td><td class="num">7.48:1</td><td class="num">3:1</td><td>Pass</td></tr></tbody></table></div></section>
+
+<section><h2>Type, English and Arabic</h2>
+<div class="two">
+<div class="spec" lang="en" dir="ltr"><p class="display">Your city, in good company.</p><h3>Small groups, real hosts</h3><h4>This weekend in Riyadh</h4><p class="body">Find something worth leaving the house for. Book a seat in a minute, meet people who like what you like, or host your own evening and get paid in riyals.</p><p class="small">Free cancellation until Thursday 6:00 pm · Prices include VAT</p><p class="nums">SAR 180 · 7:30 pm · 12 Dec</p></div>
+<div class="spec" lang="ar" dir="rtl"><p class="display">مدينتك أحلى مع الناس.</p><h3>مجموعات صغيرة ومضيفون حقيقيون</h3><h4>نهاية هذا الأسبوع في الرياض</h4><p class="body">اكتشف تجارب تستاهل تطلع عشانها. احجز مقعدك في دقيقة، وتعرّف على ناس يشاركونك نفس الاهتمامات، أو استضف جلستك الخاصة واستلم أرباحك بالريال.</p><p class="small">إلغاء مجاني حتى الخميس 6:00 م · الأسعار تشمل ضريبة القيمة المضافة</p><p class="nums">180 ر.س · 7:30 م · 12 ديسمبر</p></div>
+</div></section>
+
+<section><h2>Card, button and input</h2>
+<div class="two">
+<div class="frame theme" lang="en" dir="ltr"><article class="xcard"><div class="photo"><span class="badge">3 spots left</span><span class="cap">Photo: host pouring coffee, golden hour</span></div><h3>Sunset coffee ritual in Diriyah</h3><p class="meta">2.5 hours · up to 8 guests · hosted by Noura</p><p class="price"><b>SAR 180</b> per guest</p></article><div class="field"><label for="f1">Mobile number</label><input id="f1" type="tel" inputmode="tel" dir="ltr" placeholder="05X XXX XXXX"><p class="hint">We will send a one-time code by SMS.</p></div><div class="btns"><button class="btn primary" type="button">Reserve a spot</button><button class="btn ghost" type="button">Message host</button></div></div>
+<div class="frame theme dark" lang="ar" dir="rtl"><article class="xcard"><div class="photo"><span class="badge">باقي 3 مقاعد</span><span class="cap">صورة: المضيفة تصب القهوة وقت الغروب</span></div><h3>قهوة الغروب في الدرعية</h3><p class="meta">ساعتان ونصف · حتى 8 أشخاص · مع نورة</p><p class="price"><b>180 ر.س</b> للشخص</p></article><div class="field"><label for="f2">رقم الجوال</label><input id="f2" type="tel" inputmode="tel" dir="ltr" placeholder="05X XXX XXXX"><p class="hint">نرسل لك رمز تحقق برسالة نصية.</p></div><div class="btns"><button class="btn primary" type="button">احجز مقعدك</button><button class="btn ghost" type="button">راسل المضيف</button></div></div>
+</div></section>
+
+<section><h2>Mobile home screen</h2>
+<div class="phones"><div class="phone theme" lang="ar" dir="rtl"><div class="screen"><p class="hello">مساء الخير، سارة</p><h3 class="ask">وش ودّك تسوّي الليلة؟</h3><div class="searchpill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg><span>ابحث عن تجربة أو مدينة</span></div><div class="chips"><span class="chip on">الليلة</span><span class="chip">نهاية الأسبوع</span><span class="chip">للعائلات</span><span class="chip">للسيدات</span></div><article class="xcard"><div class="photo"><span class="badge">باقي 3 مقاعد</span><span class="cap">صورة: المضيفة تصب القهوة وقت الغروب</span></div><h3>قهوة الغروب في الدرعية</h3><p class="meta">ساعتان ونصف · حتى 8 أشخاص · مع نورة</p><p class="price"><b>180 ر.س</b> للشخص</p></article><h4>قريب منك</h4><div class="row"><div class="thumb"></div><div><p class="rt">جولة مشي في جدة التاريخية مع ابن البلد</p><p class="meta">البلد · الجمعة 7:30 م</p></div><b class="rp">120 ر.س</b></div><div class="row"><div class="thumb"></div><div><p class="rt">سهرة نجوم في الرمال الحمراء</p><p class="meta">الرياض · السبت 9:00 م</p></div><b class="rp">260 ر.س</b></div></div><nav class="tabs" aria-label="tabs"><span class="tab on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>استكشف</span></span><span class="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg><span>المفضلة</span></span><span class="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 10.500h16M9 4v3M15 4v3"/></svg><span>رحلاتي</span></span><span class="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v10h-9l-4 3v-3H5z"/></svg><span>الرسائل</span></span><span class="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.500"/><path d="M5 20c1-4 4-5.500 7-5.500s6 1.500 7 5.500"/></svg><span>حسابي</span></span></nav></div><div class="phone theme dark" lang="en" dir="ltr"><div class="screen"><p class="hello">Good evening, Sara</p><h3 class="ask">What are you up to tonight?</h3><div class="searchpill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg><span>Search experiences or cities</span></div><div class="chips"><span class="chip on">Tonight</span><span class="chip">This weekend</span><span class="chip">Families</span><span class="chip">Women only</span></div><article class="xcard"><div class="photo"><span class="badge">3 spots left</span><span class="cap">Photo: host pouring coffee, golden hour</span></div><h3>Sunset coffee ritual in Diriyah</h3><p class="meta">2.5 hours · up to 8 guests · hosted by Noura</p><p class="price"><b>SAR 180</b> per guest</p></article><h4>Near you</h4><div class="row"><div class="thumb"></div><div><p class="rt">Old Jeddah on foot, with a local</p><p class="meta">Al-Balad · Fri 7:30 pm</p></div><b class="rp">SAR 120</b></div><div class="row"><div class="thumb"></div><div><p class="rt">Stargazing camp, Red Sand dunes</p><p class="meta">Riyadh · Sat 9:00 pm</p></div><b class="rp">SAR 260</b></div></div><nav class="tabs" aria-label="tabs"><span class="tab on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Explore</span></span><span class="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg><span>Wishlist</span></span><span class="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 10.500h16M9 4v3M15 4v3"/></svg><span>Trips</span></span><span class="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v10h-9l-4 3v-3H5z"/></svg><span>Messages</span></span><span class="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.500"/><path d="M5 20c1-4 4-5.500 7-5.500s6 1.500 7 5.500"/></svg><span>Profile</span></span></nav></div></div></section>
+
+<footer>Vybe brand exploration, direction A (Majlis). Tokens: tokens.css in this folder. Ratios are WCAG 2.x relative-luminance contrast.</footer>
+</div>
+</body>
+</html>

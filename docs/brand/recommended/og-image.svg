@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Vybe. Your city, in good company.">
+<rect width="1200" height="630" fill="#FAF6EF"/>
+<rect x="600" width="600" height="630" fill="#A8401F"/>
+<g transform="translate(80 150) scale(1.75)"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" stroke="#A8401F" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" fill="#A8401F"/></g>
+<text x="80" y="395" font-family="&apos;Readex Pro&apos;, &apos;Segoe UI&apos;, sans-serif" font-size="128" font-weight="600" letter-spacing="-3" fill="#1F1A17">vybe</text>
+<text x="84" y="470" font-family="&apos;Readex Pro&apos;, &apos;Segoe UI&apos;, sans-serif" font-size="38" font-weight="400" fill="#1F1A17">Your city, in good company.</text>
+<text x="84" y="548" font-family="&apos;Readex Pro&apos;, &apos;Segoe UI&apos;, sans-serif" font-size="24" font-weight="400" fill="#675B51">Discover, book and host local experiences</text>
+<g transform="translate(1008 150) scale(1.75)"><path d="M13 19C17 37 24 51 32 51C40 51 47 37 51 19" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="6.5" fill="#FFFFFF"/></g>
+<text x="1120" y="395" direction="rtl" unicode-bidi="embed" text-anchor="start" xml:lang="ar" lang="ar" font-family="&apos;Readex Pro&apos;, &apos;Noto Sans Arabic&apos;, &apos;Segoe UI&apos;, Tahoma, sans-serif" font-size="128" font-weight="600" fill="#FFFFFF">فايب</text>
+<text x="1116" y="470" direction="rtl" unicode-bidi="embed" text-anchor="start" xml:lang="ar" lang="ar" font-family="&apos;Readex Pro&apos;, &apos;Noto Sans Arabic&apos;, &apos;Segoe UI&apos;, Tahoma, sans-serif" font-size="38" font-weight="400" fill="#FFFFFF">مدينتك أحلى مع الناس.</text>
+<text x="1116" y="548" direction="rtl" unicode-bidi="embed" text-anchor="start" xml:lang="ar" lang="ar" font-family="&apos;Readex Pro&apos;, &apos;Noto Sans Arabic&apos;, &apos;Segoe UI&apos;, Tahoma, sans-serif" font-size="24" font-weight="400" fill="#FFFFFF">اكتشف واحجز واستضف تجارب محلية</text>
+</svg>
