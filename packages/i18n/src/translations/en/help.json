@@ -17,7 +17,7 @@
       "items": {
         "book": {
           "q": "How do I book an experience?",
-          "a": "Open an experience, choose a date and the number of guests, then reserve. Check the total and pay. Your seats are held for {{hold}} minutes while you pay. The confirmed booking then appears in Trips."
+          "a": "Open an experience, choose a date and the number of guests, then reserve. Check the total and pay. Your seats are held for {{hold}} minutes while you pay. The confirmed booking then appears in Trips, and we email you the confirmation with your receipt."
         },
         "account": {
           "q": "Do I need an account to book?",
