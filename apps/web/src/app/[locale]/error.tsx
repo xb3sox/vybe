@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 
 import { useTranslation } from "@workspace/i18n";
-import { captureException } from "@workspace/monitoring-web";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
 
 import { pathsConfig } from "~/config/paths";
@@ -19,7 +18,10 @@ export default function Error({
   const { t } = useTranslation("common");
 
   useEffect(() => {
-    captureException(error);
+    /* Loaded on demand: the error pages must not pull the SDK into every first load. */
+    void import("@workspace/monitoring-web").then((mod) =>
+      mod.captureException(error),
+    );
   }, [error]);
 
   return (

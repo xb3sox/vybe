@@ -10,6 +10,7 @@ import { getSidebarDefaultOpen } from "~/lib/sidebar";
 import { DashboardActionBar } from "~/modules/common/layout/dashboard/action-bar";
 import { DashboardInset } from "~/modules/common/layout/dashboard/inset";
 import { DashboardSidebar } from "~/modules/common/layout/dashboard/sidebar/index";
+import { NamespaceBundles } from "~/modules/common/namespace-bundles";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 import type { Menu } from "~/modules/common/layout/dashboard/sidebar/types";
@@ -75,26 +76,36 @@ export default async function AdminLayout({
   ];
 
   return (
-    <SidebarProvider defaultOpen={await getSidebarDefaultOpen()}>
-      <DashboardSidebar
-        user={user}
-        menu={menu}
-        header={
-          <TurboLink
-            href={pathsConfig.index}
-            className="flex items-center gap-3 p-2 transition-[padding] group-data-[collapsible=icon]:p-0.5"
-          >
-            <Icons.Logo className="text-primary h-8 transition-[width,height]" />
-            <span className="text-lg font-semibold group-data-[collapsible=icon]:hidden">
-              {appConfig.name}
-            </span>
-          </TurboLink>
-        }
-      />
-      <SidebarInset>
-        <DashboardActionBar menu={menu} />
-        <DashboardInset>{children}</DashboardInset>
-      </SidebarInset>
-    </SidebarProvider>
+    <NamespaceBundles
+      namespaces={[
+        "admin",
+        "billing",
+        "dashboard",
+        "moderation",
+        "organization",
+      ]}
+    >
+      <SidebarProvider defaultOpen={await getSidebarDefaultOpen()}>
+        <DashboardSidebar
+          user={user}
+          menu={menu}
+          header={
+            <TurboLink
+              href={pathsConfig.index}
+              className="flex items-center gap-3 p-2 transition-[padding] group-data-[collapsible=icon]:p-0.5"
+            >
+              <Icons.Logo className="text-primary h-8 transition-[width,height]" />
+              <span className="text-lg font-semibold group-data-[collapsible=icon]:hidden">
+                {appConfig.name}
+              </span>
+            </TurboLink>
+          }
+        />
+        <SidebarInset>
+          <DashboardActionBar menu={menu} />
+          <DashboardInset>{children}</DashboardInset>
+        </SidebarInset>
+      </SidebarProvider>
+    </NamespaceBundles>
   );
 }

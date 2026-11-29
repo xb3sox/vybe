@@ -3,8 +3,6 @@
 
 import { useEffect } from "react";
 
-import { captureException } from "@workspace/monitoring-web";
-
 export default function GlobalError({
   error,
   retry,
@@ -13,7 +11,10 @@ export default function GlobalError({
   retry: () => void;
 }) {
   useEffect(() => {
-    captureException(error);
+    /* Loaded on demand: the error pages must not pull the SDK into every first load. */
+    void import("@workspace/monitoring-web").then((mod) =>
+      mod.captureException(error),
+    );
   }, [error]);
 
   return (

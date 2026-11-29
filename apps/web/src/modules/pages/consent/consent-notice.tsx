@@ -13,14 +13,19 @@ import { ConsentChoice, setConsent } from "./consent";
 import { useConsentChoice } from "./use-consent";
 
 /**
- * Small, non-blocking cookie notice. Nothing is rendered on the server or once a
- * choice exists, and it is fixed to the corner, so it never shifts the page.
+ * Small, non-blocking cookie notice. It is in the first HTML (the server reads the
+ * choice cookie), so it paints with the page instead of popping in after hydration;
+ * it is gone once a choice exists. Fixed to the corner, it never shifts the page.
  * Both answers are one tap; ignoring it leaves analytics off.
  */
-export const ConsentNotice = () => {
+export const ConsentNotice = ({
+  initialChoice,
+}: {
+  readonly initialChoice: ConsentChoice | null;
+}) => {
   const { t } = useTranslation("pages");
   const params = useParams();
-  const choice = useConsentChoice();
+  const choice = useConsentChoice(initialChoice);
 
   if (choice !== null) return null;
 
@@ -29,7 +34,7 @@ export const ConsentNotice = () => {
   return (
     <section
       aria-label={t("consent.label")}
-      className="bg-card text-card-foreground animate-in fade-in slide-in-from-bottom-2 fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-50 flex flex-col gap-4 rounded-xl border p-4 duration-300 motion-reduce:animate-none sm:inset-x-auto sm:start-4 sm:max-w-sm md:bottom-4"
+      className="bg-card text-card-foreground fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-50 flex flex-col gap-4 rounded-xl border p-4 sm:inset-x-auto sm:start-4 sm:max-w-sm md:bottom-4"
     >
       <p className="type-small text-foreground text-pretty">
         {t("consent.body")}{" "}
