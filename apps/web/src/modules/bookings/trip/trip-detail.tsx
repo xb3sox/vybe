@@ -1,0 +1,219 @@
+import { formatDate, formatMoney, formatTime } from "@workspace/i18n";
+import { BookingStatus } from "@workspace/shared/constants";
+import { Icons } from "@workspace/ui-web/icons";
+
+import { pathsConfig } from "~/config/paths";
+import { getTranslation } from "~/lib/i18n";
+import { PageHeader } from "~/modules/common/components/headings";
+import { ImagePlaceholder } from "~/modules/common/components/image-placeholder";
+import { StatusBadge } from "~/modules/common/components/status-badge";
+import { TurboLink } from "~/modules/common/turbo-link";
+
+import { Receipt } from "../receipt";
+import { AmendDialog } from "./amend-dialog";
+import { CancelDialog } from "./cancel-dialog";
+import { ResumePayment } from "./resume-payment";
+
+import type { TripData } from "../lib/server";
+import type { UiLabels } from "~/modules/common/components/ui-labels";
+
+const Fact = ({
+  icon,
+  label,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+}) => (
+  <div className="flex gap-3">
+    <span className="bg-accent text-accent-foreground grid size-10 shrink-0 place-items-center rounded-full">
+      {icon}
+    </span>
+    <div className="flex min-w-0 flex-col">
+      <dt className="type-caption text-muted-foreground">{label}</dt>
+      <dd className="type-body text-foreground">{children}</dd>
+    </div>
+  </div>
+);
+
+export const TripDetail = async ({
+  trip,
+  locale,
+  ui,
+}: {
+  trip: TripData;
+  locale: string;
+  ui: UiLabels;
+}) => {
+  const { t } = await getTranslation({ ns: "bookings", locale });
+  const { booking, experience, slot, receipt, pendingCharge } = trip;
+  const isAr = locale === "ar";
+  const zone = { locale, timeZone: booking.timezone };
+  const isConfirmed = booking.status === BookingStatus.CONFIRMED;
+  const meetingPoint = isAr
+    ? experience.meetingPointAr
+    : experience.meetingPointEn;
+  const money = (halalas: number) =>
+    formatMoney(halalas, { locale, currency: booking.currency });
+
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        before={
+          <TurboLink
+            href={pathsConfig.trips}
+            className="type-small text-primary inline-flex min-h-11 w-fit items-center gap-1"
+          >
+            <Icons.ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+            {t("trip.back")}
+          </TurboLink>
+        }
+        title={isAr ? booking.titleAr : booking.titleEn}
+        description={
+          <span className="flex flex-wrap items-center gap-3">
+            <StatusBadge ui={ui} kind="booking" status={booking.status} />
+            <span className="type-small">
+              {t("trip.reference")}: <span dir="ltr">{booking.code}</span>
+            </span>
+          </span>
+        }
+      />
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="flex flex-col gap-6">
+          <ImagePlaceholder
+            seed={experience.slug}
+            label={ui.image.placeholder}
+            className="aspect-[16/9] w-full rounded-xl"
+          />
+
+          {booking.status === BookingStatus.PENDING_PAYMENT &&
+            pendingCharge && (
+              <div className="bg-warning/10 flex flex-col gap-3 rounded-xl p-4">
+                <p className="type-body text-foreground">
+                  {t("trip.pending", {
+                    time: formatTime(pendingCharge.holdExpiresAt, zone),
+                  })}
+                </p>
+                <ResumePayment
+                  bookingId={booking.id}
+                  label={t("trip.payNow")}
+                />
+              </div>
+            )}
+          {isConfirmed && pendingCharge?.isAmend && (
+            <div className="bg-warning/10 flex flex-col gap-3 rounded-xl p-4">
+              <p className="type-body text-foreground">
+                {t("trip.amendPending", {
+                  amount: money(pendingCharge.amountHalalas),
+                  count: pendingCharge.guests,
+                })}
+              </p>
+              <ResumePayment
+                bookingId={booking.id}
+                label={t("trip.amendPay")}
+              />
+            </div>
+          )}
+          {booking.status === BookingStatus.EXPIRED && (
+            <p className="bg-secondary type-body text-foreground rounded-xl p-4">
+              {t("trip.expired")}
+            </p>
+          )}
+          {booking.status === BookingStatus.CANCELLED &&
+            booking.cancelledAt && (
+              <p className="bg-secondary type-body text-foreground rounded-xl p-4">
+                {t("trip.cancelledOn", {
+                  date: formatDate(booking.cancelledAt, zone),
+                })}
+              </p>
+            )}
+
+          <dl className="grid gap-5 sm:grid-cols-2">
+            <Fact
+              icon={<Icons.CalendarDays aria-hidden className="size-5" />}
+              label={t("trip.when")}
+            >
+              {formatDate(booking.startsAt, { ...zone, dateStyle: "full" })}
+              <br />
+              <span className="type-numeric">
+                {formatTime(booking.startsAt, zone)} –{" "}
+                {formatTime(booking.endsAt, zone)}
+              </span>
+            </Fact>
+            <Fact
+              icon={<Icons.MapPin aria-hidden className="size-5" />}
+              label={t("trip.where")}
+            >
+              {[experience.district, experience.city]
+                .filter(Boolean)
+                .join("، ")}
+              {meetingPoint && (
+                <span className="type-small text-muted-foreground block">
+                  {t("trip.meetingPoint")}: {meetingPoint}
+                </span>
+              )}
+            </Fact>
+            <Fact
+              icon={<Icons.UsersRound aria-hidden className="size-5" />}
+              label={t("trip.guests")}
+            >
+              <span className="type-numeric">{booking.guests}</span>
+            </Fact>
+            <Fact
+              icon={<Icons.UserRound aria-hidden className="size-5" />}
+              label={t("trip.host")}
+            >
+              {trip.hostName}
+            </Fact>
+          </dl>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <TurboLink
+              href={pathsConfig.experiences.experience(experience.slug)}
+              className="type-small text-primary inline-flex min-h-11 items-center"
+            >
+              {t("trip.openListing")}
+            </TurboLink>
+            {trip.canChange && (
+              <>
+                {!pendingCharge && (
+                  <AmendDialog
+                    bookingId={booking.id}
+                    version={booking.version}
+                    guests={booking.guests}
+                    minGuests={experience.minGuests}
+                    maxGuests={Math.max(
+                      booking.guests,
+                      Math.min(
+                        experience.maxGuests,
+                        booking.guests + slot.seatsLeft,
+                      ),
+                    )}
+                    unitPriceHalalas={booking.unitPriceHalalas}
+                    totalHalalas={booking.totalHalalas}
+                    currency={booking.currency}
+                    locale={locale}
+                  />
+                )}
+                <CancelDialog
+                  bookingId={booking.id}
+                  startsAt={booking.startsAt}
+                  timezone={booking.timezone}
+                  totalHalalas={booking.totalHalalas}
+                  serviceFeeHalalas={booking.serviceFeeHalalas}
+                  heldHalalas={receipt.netPaidHalalas}
+                  currency={booking.currency}
+                  locale={locale}
+                />
+              </>
+            )}
+          </div>
+        </div>
+
+        <Receipt trip={trip} locale={locale} />
+      </div>
+    </div>
+  );
+};
