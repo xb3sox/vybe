@@ -17,6 +17,9 @@ const slugify = (name: string) =>
 
 const MAX_ATTEMPTS = 5;
 
+/** Static segments of `/api/communities/*`: a slug equal to one would be shadowed by its route. */
+const RESERVED_SLUGS = new Set(["facets", "posts", "comments"]);
+
 /**
  * Creating a community is for hosts and admins (the router checks the role): the
  * old app let any signed-in user create one and had no approval step, and this
@@ -29,7 +32,9 @@ export const createCommunity = (userId: string, input: CreateCommunityInput) =>
 
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
       const slug =
-        attempt === 0 ? base : `${base}-${randomBytes(2).toString("hex")}`;
+        attempt === 0 && !RESERVED_SLUGS.has(base)
+          ? base
+          : `${base}-${randomBytes(2).toString("hex")}`;
       const [row] = await tx
         .insert(community)
         .values({

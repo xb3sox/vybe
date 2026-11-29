@@ -97,6 +97,12 @@ const filters = ({ q, city, tag }: ListCommunitiesInput): SQL | undefined => {
   );
 };
 
+/*
+ * ponytail-debt: the default sort counts active members (and the activity sort finds the last
+ * visible post) per matching community before LIMIT. Fine for a few hundred communities; when
+ * they grow, keep indexed aggregates (active members, last visible post) updated on membership,
+ * moderation and account-status changes, and order by those.
+ */
 export const listCommunities = async (
   input: ListCommunitiesInput,
   locale: string,

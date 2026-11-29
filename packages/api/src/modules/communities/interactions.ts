@@ -1,20 +1,20 @@
-import { and, asc, count, eq, sql } from "@workspace/db";
+import { and, asc, eq, sql } from "@workspace/db";
 import {
   community,
   communityPost,
   notification,
   postComment,
   postLike,
+  postLikeNotice,
   user,
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
-import { HttpStatusCode, NotificationType } from "@workspace/shared/constants";
+import { NotificationType } from "@workspace/shared/constants";
 
 import { notify } from "../notifications/notify";
 import { assertMember } from "./membership";
 import { COMMENTS_PAGE_SIZE, COMMENTS_PER_MINUTE } from "./schema";
 import {
-  fail,
   isActiveUser,
   isoMicros,
   isVisiblePost,
@@ -24,6 +24,7 @@ import {
   parseCursor,
   toAuthor,
 } from "./sql";
+import { consumeWrite, WriteKind } from "./usage";
 
 import type { Tx } from "../notifications/notify";
 import type { CommentDto, CommentPageDto } from "./schema";
@@ -41,8 +42,9 @@ interface PostScope {
 const loadScope = async (
   executor: Pick<typeof db, "select">,
   postId: string,
+  lockPost = false,
 ): Promise<PostScope> => {
-  const [row] = await executor
+  const query = executor
     .select({
       authorId: communityPost.authorId,
       communityId: communityPost.communityId,
@@ -54,6 +56,10 @@ const loadScope = async (
     .from(communityPost)
     .innerJoin(community, eq(community.id, communityPost.communityId))
     .where(and(eq(communityPost.id, postId), isVisiblePost));
+  /* Same lock order as deleting the post: the post row first, then its likes. */
+  const [row] = await (lockPost
+    ? query.for("update", { of: communityPost })
+    : query);
 
   if (!row) throw notFound();
 
@@ -113,8 +119,9 @@ const noticeLike = async (
 /** Idempotent set-state: liking twice is one like, un-liking twice is none. Members only. */
 export const setLiked = (postId: string, userId: string, liked: boolean) =>
   db.transaction(async (tx) => {
-    const scope = await loadScope(tx, postId);
-    await assertMember(scope.communityId, userId, tx);
+    const scope = await loadScope(tx, postId, true);
+    await assertMember(scope.communityId, userId, tx, true);
+    let isNewLike = false;
 
     if (liked) {
       const added = await tx
@@ -124,6 +131,7 @@ export const setLiked = (postId: string, userId: string, liked: boolean) =>
         .returning({ userId: postLike.userId });
 
       if (added.length > 0) {
+        isNewLike = true;
         await tx
           .update(communityPost)
           .set({ likeCount: sql`${communityPost.likeCount} + 1` })
@@ -149,8 +157,15 @@ export const setLiked = (postId: string, userId: string, liked: boolean) =>
       .where(eq(communityPost.id, postId));
     const likeCount = shown?.value ?? 0;
 
-    if (liked && scope.authorId !== userId) {
-      await noticeLike(tx, scope, postId, likeCount);
+    /* Only a real new like, and only the first time this person likes this post. */
+    if (isNewLike && scope.authorId !== userId) {
+      const [first] = await tx
+        .insert(postLikeNotice)
+        .values({ postId, userId })
+        .onConflictDoNothing()
+        .returning({ userId: postLikeNotice.userId });
+
+      if (first) await noticeLike(tx, scope, postId, likeCount);
     }
 
     return { liked, likeCount };
@@ -208,6 +223,8 @@ export const listComments = async (
         eq(postComment.postId, postId),
         eq(postComment.hidden, false),
         isActiveUser,
+        /* The parent's visibility is judged in this same statement, not an earlier one. */
+        sql`EXISTS (SELECT 1 FROM ${communityPost} WHERE ${communityPost.id} = ${postComment.postId} AND ${isVisiblePost})`,
         after
           ? sql`(${postComment.createdAt}, ${postComment.id}) > (${after.at}::timestamptz, ${after.id})`
           : undefined,
@@ -235,23 +252,10 @@ export const createComment = async (
   body: string,
 ): Promise<CommentDto> => {
   const scope = await loadScope(db, postId);
-  await assertMember(scope.communityId, userId);
 
   const id = await db.transaction(async (tx) => {
-    await lockFor(tx, `community-comment:${userId}`);
-    const [recent] = await tx
-      .select({ value: count() })
-      .from(postComment)
-      .where(
-        and(
-          eq(postComment.authorId, userId),
-          sql`${postComment.createdAt} > now() - interval '1 minute'`,
-        ),
-      );
-
-    if ((recent?.value ?? 0) >= COMMENTS_PER_MINUTE) {
-      throw fail(HttpStatusCode.TOO_MANY_REQUESTS, "communities:error.tooFast");
-    }
+    await assertMember(scope.communityId, userId, tx, true);
+    await consumeWrite(tx, userId, WriteKind.COMMENT, COMMENTS_PER_MINUTE);
 
     const [row] = await tx
       .insert(postComment)
@@ -262,7 +266,10 @@ export const createComment = async (
       await notify(tx, {
         userId: scope.authorId,
         type: NotificationType.COMMUNITY,
-        data: noticeData(scope, postId, "post.comment"),
+        data: {
+          ...noticeData(scope, postId, "post.comment"),
+          commentId: row.id,
+        },
         link: `/communities/${scope.slug}`,
       });
     }
@@ -301,6 +308,16 @@ export const deleteComment = (commentId: string, actorId: string) =>
     } else {
       throw notFound();
     }
+
+    /* A removed comment must not leave its notice behind to be replayed. */
+    await tx
+      .delete(notification)
+      .where(
+        and(
+          eq(notification.type, NotificationType.COMMUNITY),
+          sql`${notification.data}->>'commentId' = ${commentId}`,
+        ),
+      );
 
     return { deleted: true };
   });

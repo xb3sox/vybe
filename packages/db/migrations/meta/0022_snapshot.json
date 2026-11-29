@@ -1,5 +1,5 @@
 {
-  "id": "9c00e861-5afc-41a6-bf52-cda565f55f69",
+  "id": "5f1edd30-c1c7-4362-8eaf-9c3f3c7d8fe7",
   "prevId": "e510fd0c-0637-410f-abea-26f4d4a991e4",
   "version": "7",
   "dialect": "postgresql",
@@ -5311,6 +5311,67 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.community_write_usage": {
+      "name": "community_write_usage",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_start": {
+          "name": "window_start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "community_write_usage_user_id_user_id_fk": {
+          "name": "community_write_usage_user_id_user_id_fk",
+          "tableFrom": "community_write_usage",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "community_write_usage_user_id_kind_pk": {
+          "name": "community_write_usage_user_id_kind_pk",
+          "columns": [
+            "user_id",
+            "kind"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.post_comment": {
       "name": "post_comment",
       "schema": "",
@@ -5427,6 +5488,73 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.post_like_notice": {
+      "name": "post_like_notice",
+      "schema": "",
+      "columns": {
+        "post_id": {
+          "name": "post_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "post_like_notice_post_id_community_post_id_fk": {
+          "name": "post_like_notice_post_id_community_post_id_fk",
+          "tableFrom": "post_like_notice",
+          "tableTo": "community_post",
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "post_like_notice_user_id_user_id_fk": {
+          "name": "post_like_notice_user_id_user_id_fk",
+          "tableFrom": "post_like_notice",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "post_like_notice_post_id_user_id_pk": {
+          "name": "post_like_notice_post_id_user_id_pk",
+          "columns": [
+            "post_id",
+            "user_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

@@ -51,13 +51,29 @@ export const isMember = async (
   return Boolean(row);
 };
 
-/** Members only: a stranger gets a clear, translated refusal. */
+/**
+ * Members only: a stranger gets a clear, translated refusal. Inside a write transaction pass
+ * `lock`: the membership row is then held (shared) until commit, so leaving or being removed
+ * waits for the write instead of slipping in between the check and the insert.
+ */
 export const assertMember = async (
   communityId: string,
   userId: string,
   executor: Pick<typeof db, "select"> = db,
+  lock = false,
 ) => {
-  if (!(await isMember(communityId, userId, executor))) {
+  const query = executor
+    .select({ userId: communityMembership.userId })
+    .from(communityMembership)
+    .where(
+      and(
+        eq(communityMembership.communityId, communityId),
+        eq(communityMembership.userId, userId),
+      ),
+    );
+  const [row] = await (lock ? query.for("share") : query);
+
+  if (!row) {
     throw fail(HttpStatusCode.FORBIDDEN, "communities:error.notMember");
   }
 };

@@ -1,4 +1,4 @@
-import { CommunitySort } from "@workspace/api/lib/communities";
+import { CommunitySort, isValidCursor } from "@workspace/api/lib/communities";
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
@@ -61,9 +61,7 @@ export const parseTab = (
 export const parseCursor = (value: string | string[] | undefined) => {
   const cursor = first(value);
 
-  return cursor && /^[0-9TZ:.-]+~[A-Za-z0-9_-]+$/.test(cursor)
-    ? cursor
-    : undefined;
+  return cursor && isValidCursor(cursor) ? cursor : undefined;
 };
 
 export const parsePage = (value: string | string[] | undefined) => {

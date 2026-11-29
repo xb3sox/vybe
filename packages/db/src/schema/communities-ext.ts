@@ -1,5 +1,12 @@
 import { relations, sql } from "drizzle-orm";
-import { boolean, index, pgTable, text } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+} from "drizzle-orm/pg-core";
 
 import { createdAt, pk, tstz } from "./_shared";
 import { user } from "./auth";
@@ -45,6 +52,38 @@ export const communityPostMeta = pgTable(
       .on(t.pinnedAt)
       .where(sql`${t.pinnedAt} IS NOT NULL`),
   ],
+);
+
+/**
+ * Fixed one-minute write window per person and kind ("post", "comment"). It lives apart from
+ * the content rows, so deleting a post or comment never hands the quota back.
+ */
+export const communityWriteUsage = pgTable(
+  "community_write_usage",
+  {
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text().notNull(),
+    windowStart: tstz().notNull().defaultNow(),
+    count: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind] })],
+);
+
+/** "This person already triggered a like notice for this post": survives unliking. */
+export const postLikeNotice = pgTable(
+  "post_like_notice",
+  {
+    postId: text()
+      .notNull()
+      .references(() => communityPost.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.userId] })],
 );
 
 export const postCommentRelations = relations(postComment, ({ one }) => ({

@@ -8,7 +8,7 @@ import {
 import { db } from "@workspace/db/server";
 
 import { isPublic, selectCards, toCard } from "../experiences/queries";
-import { POSTS_PAGE_SIZE } from "./schema";
+import { MAX_PINNED, POSTS_PAGE_SIZE } from "./schema";
 import {
   commentCountOf,
   isActiveUser,
@@ -119,7 +119,8 @@ export const getPinnedPosts = async (
         visiblePost,
       ),
     )
-    .orderBy(desc(communityPostMeta.pinnedAt), desc(communityPost.id));
+    .orderBy(desc(communityPostMeta.pinnedAt), desc(communityPost.id))
+    .limit(MAX_PINNED);
 
   return hydrate(rows, viewerId, locale);
 };

@@ -13,7 +13,8 @@ import { notify } from "../notifications/notify";
 import { getPost } from "./feed";
 import { assertMember, requireCommunity } from "./membership";
 import { MAX_PINNED, POSTS_PER_MINUTE } from "./schema";
-import { fail, isVisiblePost, lockFor, notFound } from "./sql";
+import { fail, lockFor, notFound } from "./sql";
+import { consumeWrite, WriteKind } from "./usage";
 
 import type { Tx } from "../notifications/notify";
 
@@ -41,24 +42,11 @@ export const createPost = async (
   locale: string,
 ) => {
   const target = await requireCommunity(slug);
-  await assertMember(target.id, userId);
   if (input.experienceId) await assertShareable(input.experienceId);
 
   const created = await db.transaction(async (tx) => {
-    await lockFor(tx, `community-post:${userId}`);
-    const [recent] = await tx
-      .select({ value: count() })
-      .from(communityPost)
-      .where(
-        and(
-          eq(communityPost.authorId, userId),
-          sql`${communityPost.createdAt} > now() - interval '1 minute'`,
-        ),
-      );
-
-    if ((recent?.value ?? 0) >= POSTS_PER_MINUTE) {
-      throw fail(HttpStatusCode.TOO_MANY_REQUESTS, "communities:error.tooFast");
-    }
+    await assertMember(target.id, userId, tx, true);
+    await consumeWrite(tx, userId, WriteKind.POST, POSTS_PER_MINUTE);
 
     const [row] = await tx
       .insert(communityPost)
@@ -198,11 +186,11 @@ export const setPinned = (postId: string, actorId: string, pinned: boolean) =>
           communityPost,
           eq(communityPost.id, communityPostMeta.postId),
         )
+        /* Every retained pin counts, even on a post that is hidden for now: restoring it must fit. */
         .where(
           and(
             eq(communityPost.communityId, post.communityId),
             sql`${communityPostMeta.pinnedAt} IS NOT NULL`,
-            isVisiblePost,
           ),
         );
       const [already] = await tx

@@ -58,12 +58,41 @@ export type ListCommunitiesInput = z.infer<typeof listCommunitiesQuerySchema>;
 
 export const localeQuerySchema = z.object({ locale });
 
-/** `<microsecond ISO time>~<id>`, as produced by the server. */
-const cursor = z
-  .string()
-  .max(120)
-  .regex(/^[0-9TZ:.-]+~[A-Za-z0-9_-]+$/)
-  .optional();
+const CURSOR_SHAPE =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.\d{6}Z~[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * `<microsecond ISO time>~<id>`, exactly as the server writes it: the shape, a real calendar
+ * date and a real clock time. Shared with the web page, which falls back to page one.
+ */
+export const isValidCursor = (value: string) => {
+  const match = CURSOR_SHAPE.exec(value);
+  if (!match) return false;
+
+  const [year, month, day, hour, minute, second] = match.slice(1).map(Number);
+  if (
+    year === undefined ||
+    month === undefined ||
+    day === undefined ||
+    hour === undefined ||
+    minute === undefined ||
+    second === undefined
+  ) {
+    return false;
+  }
+  const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day &&
+    hour < 24 &&
+    minute < 60 &&
+    second < 60
+  );
+};
+
+const cursor = z.string().max(120).refine(isValidCursor).optional();
 
 export const detailQuerySchema = z.object({ locale, cursor });
 export const postsQuerySchema = z.object({ cursor });
