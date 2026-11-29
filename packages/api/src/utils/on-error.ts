@@ -1,3 +1,5 @@
+import { HTTPException } from "hono/http-exception";
+
 import { isKey } from "@workspace/i18n";
 import { getTranslation } from "@workspace/i18n/server";
 import { captureException } from "@workspace/monitoring-web/server";
@@ -17,6 +19,11 @@ export const onError = async (
     locale: c?.var.locale,
     request: c?.req.raw,
   });
+
+  /* A ready-made response (e.g. the translated 429 with `Retry-After`) is sent as is. */
+  if (e instanceof HTTPException && e.res) {
+    return e.getResponse();
+  }
 
   const status = getStatusCode(e);
   const details = {

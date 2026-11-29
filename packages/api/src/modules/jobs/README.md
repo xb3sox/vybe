@@ -35,7 +35,8 @@ backoff, 6 attempts) · `payloads.ts` (row to message, re-checks that it still m
 ## Routes (`Authorization: Bearer $CRON_SECRET`)
 
 `POST|GET /api/jobs/run-all` · `POST /api/jobs/run/:job` with `job` one of `expire-holds`,
-`complete-bookings`, `sweep`, `reminders`, `review-requests`, `uploads`, `send-outbox`.
+`complete-bookings`, `sweep`, `reminders`, `review-requests`, `uploads`, `send-outbox`,
+`rate-limits`.
 
 ## Adding a template
 

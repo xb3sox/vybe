@@ -1,5 +1,7 @@
 import { Hono } from "hono";
 
+import { getClientIp } from "@workspace/auth/client-ip";
+
 import { validate } from "../../../middleware";
 import {
   banUserInputSchema,
@@ -27,10 +29,7 @@ import type { Context } from "hono";
 const getActor = (c: Context<{ Variables: { user: User } }>) => ({
   id: c.var.user.id,
   name: c.var.user.name,
-  ipAddress:
-    c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
-    c.req.header("x-real-ip") ??
-    null,
+  ipAddress: getClientIp(c.req.raw.headers),
 });
 
 export const usersRouter = new Hono<{ Variables: { user: User } }>()

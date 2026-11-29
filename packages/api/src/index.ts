@@ -1,13 +1,14 @@
 import { Hono } from "hono";
-import { some } from "hono/combine";
+import { bodyLimit } from "hono/body-limit";
+import { except, some } from "hono/combine";
 import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { logger as loggerMiddleware } from "hono/logger";
 
 import { auth } from "@workspace/auth/server";
-import { Platform } from "@workspace/shared/constants";
+import { HttpStatusCode, Platform } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
-import { matchesPattern } from "@workspace/shared/utils";
+import { HttpException, matchesPattern } from "@workspace/shared/utils";
 
 import { localize, delay } from "./middleware";
 import { adminRouter } from "./modules/admin/router";
@@ -30,9 +31,13 @@ import { uploadsRouter } from "./modules/uploads/router";
 import { userRouter } from "./modules/user/router";
 import { wishlistRouter } from "./modules/wishlist/router";
 import { monitor } from "./monitor";
+import { rateLimiter } from "./rate-limits";
 import { onError } from "./utils/on-error";
 
 import type { Context } from "hono";
+
+/** JSON API bodies. Uploads stream through their own, larger cap (`modules/uploads`). */
+export const MAX_JSON_BODY_BYTES = 1024 * 1024;
 
 const appRouter = new Hono()
   .basePath("/api")
@@ -61,9 +66,23 @@ const appRouter = new Hono()
       credentials: true,
     }),
   )
+  .use(
+    except(
+      (c: Context) => c.req.path.startsWith("/api/uploads"),
+      bodyLimit({
+        maxSize: MAX_JSON_BODY_BYTES,
+        onError: () => {
+          throw new HttpException(HttpStatusCode.PAYLOAD_TOO_LARGE, {
+            code: "shell:error.payloadTooLarge",
+          });
+        },
+      }),
+    ),
+  )
   .use(loggerMiddleware((...args) => logger.info(...args)))
   .use(delay)
   .use(localize)
+  .use(rateLimiter)
   .use(monitor.middleware)
   .route("/status", monitor.routes)
   .route("/admin", adminRouter)
