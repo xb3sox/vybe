@@ -42,6 +42,7 @@ import {
 } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
+import { enqueueEmail } from "../jobs/enqueue";
 import { bookingError } from "./errors";
 import { SANDBOX_PROVIDER, settledTotals, syncPaymentTotals } from "./ledger";
 import { getPaymentProvider } from "./provider";
@@ -135,6 +136,32 @@ const recordRefund = async (
      that module reads the ledger through this one. */
   const { applyRefundToHostEarning } = await import("../payouts/adjustments");
   await applyRefundToHostEarning(tx, input.bookingId);
+
+  /* Emails slice (jobs): tell the guest the money went back, same transaction, once per refund row. */
+  const [owner] = await tx
+    .select({
+      guestId: booking.guestId,
+      code: booking.code,
+      titleAr: booking.titleAr,
+      titleEn: booking.titleEn,
+    })
+    .from(booking)
+    .where(eq(booking.id, input.bookingId));
+  if (owner) {
+    await enqueueEmail(tx, {
+      userId: owner.guestId,
+      template: "refund-issued",
+      data: {
+        bookingId: input.bookingId,
+        code: owner.code,
+        titleAr: owner.titleAr,
+        titleEn: owner.titleEn,
+        amountHalalas: input.amountHalalas,
+        currency: input.currency,
+      },
+      dedupeKey: `refund-issued:${input.operationKey}`,
+    });
+  }
 
   return input.amountHalalas;
 };

@@ -16,6 +16,7 @@ import {
   NotificationType,
 } from "@workspace/shared/constants";
 
+import { enqueueEmail } from "../jobs/enqueue";
 import {
   conflict,
   escapeLike,
@@ -267,6 +268,26 @@ const decide = async (
     },
     link: HOST_LISTINGS_PATH,
   });
+  /* Emails slice (jobs): the host is also told by email when a listing is approved or rejected. */
+  if (
+    decision === ListingDecision.APPROVE ||
+    decision === ListingDecision.REJECT
+  ) {
+    await enqueueEmail(tx, {
+      userId: updated.hostId,
+      template:
+        decision === ListingDecision.APPROVE
+          ? "host-listing-approved"
+          : "host-listing-rejected",
+      data: {
+        experienceId: id,
+        titleAr: updated.titleAr,
+        titleEn: updated.titleEn,
+        reason: reason ?? null,
+      },
+      dedupeKey: `listing-${decision}:${id}:v${updated.version}`,
+    });
+  }
 
   return { id, status: next.to, version: updated.version };
 };

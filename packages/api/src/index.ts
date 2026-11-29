@@ -16,6 +16,7 @@ import { bookingsRouter } from "./modules/bookings/router";
 import { communitiesRouter } from "./modules/communities/router";
 import { experiencesRouter } from "./modules/experiences/router";
 import { hostRouter } from "./modules/host/router";
+import { jobsRouter } from "./modules/jobs/router";
 import { messagesRouter } from "./modules/messages/router";
 import { moderationRouter } from "./modules/moderation/router";
 import { notificationsRouter } from "./modules/notifications/router";
@@ -78,6 +79,7 @@ const appRouter = new Hono()
   .route("/host", hostRouter)
   .route("/payouts", payoutsRouter)
   .route("/uploads", uploadsRouter)
+  .route("/jobs", jobsRouter)
   .route("/moderation", moderationRouter)
   .onError(onError);
 

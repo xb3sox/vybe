@@ -28,6 +28,7 @@ export const config = {
     "pages",
     "reviews",
     "notifications",
+    "emails",
   ],
   cookie: "locale",
 } as const;

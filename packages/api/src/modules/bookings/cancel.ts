@@ -214,6 +214,7 @@ export const cancelBooking = async (input: {
         type: NotificationType.BOOKING_CANCELLED,
         booking: cancelled,
         link: `/trips/${cancelled.id}`,
+        email: { refundHalalas: refund, cancelledBy: kind },
       });
       if (kind === CancelActor.GUEST) {
         await notify(tx, {

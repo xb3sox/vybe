@@ -1,3 +1,7 @@
+import { VybeEmailTemplate } from "./vybe";
+
+import type { VybeEmailVariables } from "./vybe";
+
 export interface CommonEmailProps {
   readonly locale?: string;
 }
@@ -37,12 +41,13 @@ type AuthEmailVariables = Record<
 
 export const EmailTemplate = {
   ...AuthEmailTemplate,
+  ...VybeEmailTemplate,
   CONTACT_FORM: "contact-form",
 } as const;
 
 export type EmailTemplate = (typeof EmailTemplate)[keyof typeof EmailTemplate];
 
-export type EmailVariables = AuthEmailVariables & {
+export type EmailVariables = AuthEmailVariables & VybeEmailVariables & {
   [EmailTemplate.CONTACT_FORM]: {
     name: string;
     email: string;

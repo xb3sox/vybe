@@ -19,4 +19,5 @@ export const en = {
   pages: () => import("./pages.json"),
   reviews: () => import("./reviews.json"),
   notifications: () => import("./notifications.json"),
+  emails: () => import("./emails.json"),
 } as const;

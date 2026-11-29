@@ -211,6 +211,7 @@ export const amendBooking = async (input: {
           type: NotificationType.BOOKING_AMENDED,
           booking: amended,
           link: `/trips/${amended.id}`,
+          email: { refundHalalas: refund },
         });
       }
 

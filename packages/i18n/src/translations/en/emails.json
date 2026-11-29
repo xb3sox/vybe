@@ -1,0 +1,119 @@
+{
+  "common": {
+    "greeting": "Hi {{name}},",
+    "reference": "Reference",
+    "experience": "Experience",
+    "dateTime": "Date and time",
+    "guests": "Guests",
+    "meetingPoint": "Meeting point",
+    "subtotal": "Experience price",
+    "serviceFee": "Service fee",
+    "vat": "VAT 15% (included in the total)",
+    "total": "Total",
+    "refund": "Refund",
+    "viewBooking": "View booking",
+    "addToCalendar": "Add to Google Calendar",
+    "help": "Need help? Visit the Help page.",
+    "footer": "You are receiving this email because of activity on your Vybe account.",
+    "location": "{{time}} ({{city}})"
+  },
+  "cities": {
+    "Asia/Riyadh": "Riyadh",
+    "Asia/Dubai": "Dubai",
+    "Asia/Kuwait": "Kuwait",
+    "Asia/Qatar": "Doha",
+    "Asia/Bahrain": "Bahrain",
+    "Asia/Muscat": "Muscat"
+  },
+  "bookingConfirmed": {
+    "subject": "Booking confirmed: {{title}} ({{code}})",
+    "preview": "{{title}} on {{date}}. Reference {{code}}.",
+    "title": "You are booked!",
+    "body": "Your booking is confirmed and paid. Keep this email as your receipt.",
+    "meetingNote": "Be at the meeting point a few minutes before the start.",
+    "policy": "Cancel at least 24 hours before the start for a full refund. Inside 24 hours you get back half of the experience price, and the service fee is not refunded. After the start there is no refund."
+  },
+  "bookingCancelled": {
+    "subject": "Booking cancelled: {{title}}",
+    "preview": "Booking {{code}} is cancelled.",
+    "title": "Your booking is cancelled",
+    "bodyGuest": "You cancelled booking {{code}}.",
+    "bodyHost": "The host cancelled booking {{code}}.",
+    "bodyOther": "Booking {{code}} was cancelled by Vybe.",
+    "refund": "We are refunding {{amount}} to the card you paid with. Your bank decides how long it takes to show.",
+    "noRefund": "No refund is due for this cancellation under the cancellation terms."
+  },
+  "refundIssued": {
+    "subject": "Refund of {{amount}} for {{title}}",
+    "preview": "We sent {{amount}} back for booking {{code}}.",
+    "title": "Your refund was sent",
+    "body": "We sent {{amount}} back to the card you paid with for booking {{code}}. Your bank decides how long it takes to show on your statement."
+  },
+  "bookingAmended": {
+    "subject": "Booking updated: {{title}}",
+    "preview": "Booking {{code}} changed. Here is the new receipt.",
+    "title": "Your booking was updated",
+    "body": "The number of guests on booking {{code}} changed. Here is your updated receipt.",
+    "refund": "We are refunding {{amount}} for the difference."
+  },
+  "bookingReminder": {
+    "subject": "Coming up: {{title}} at {{time}}",
+    "preview": "{{title}} starts at {{time}}. Meet at {{place}}.",
+    "previewNoPlace": "{{title}} starts at {{time}}.",
+    "title": "Your experience is coming up",
+    "body": "{{title}} starts {{date}}.",
+    "meetingNote": "Be at the meeting point a few minutes before the start."
+  },
+  "reviewRequest": {
+    "subject": "How was {{title}}?",
+    "preview": "A short review helps other guests and your host.",
+    "title": "How was your experience?",
+    "body": "{{title}} is complete. A short review helps other guests choose and helps the host. It takes about a minute.",
+    "cta": "Write a review"
+  },
+  "hostNewBooking": {
+    "subject": "New booking: {{title}} ({{code}})",
+    "preview": "{{guest}} booked {{title}} on {{date}}.",
+    "title": "You have a new booking",
+    "body": "{{guest}} booked {{title}}.",
+    "cta": "View bookings"
+  },
+  "hostBookingCancelled": {
+    "subject": "Booking cancelled: {{title}} ({{code}})",
+    "preview": "{{guest}} cancelled booking {{code}}.",
+    "title": "A booking was cancelled",
+    "body": "{{guest}} cancelled booking {{code}}. The seats are open again.",
+    "cta": "View bookings"
+  },
+  "hostListingApproved": {
+    "subject": "Your listing is approved: {{title}}",
+    "preview": "{{title}} is now visible to guests.",
+    "title": "Your listing is approved",
+    "body": "{{title}} passed review and is now visible to guests.",
+    "cta": "View my listings"
+  },
+  "hostListingRejected": {
+    "subject": "Your listing needs changes: {{title}}",
+    "preview": "We could not approve {{title}} yet.",
+    "title": "Your listing needs changes",
+    "body": "We could not approve {{title}} yet.",
+    "reasonLabel": "Reason from our reviewer",
+    "noReason": "No reason was recorded. Contact us from the Help page.",
+    "next": "Update the listing and submit it again.",
+    "cta": "Edit my listings"
+  },
+  "hostPayoutPaid": {
+    "subject": "Payout sent: {{amount}}",
+    "preview": "Your payout of {{amount}} is marked as paid.",
+    "title": "Your payout was sent",
+    "body": "Your payout of {{amount}} is marked as paid. Your bank decides how long the transfer takes to show.",
+    "cta": "View earnings"
+  },
+  "welcome": {
+    "subject": "Welcome to Vybe",
+    "preview": "Your email is verified and your account is ready.",
+    "title": "Your email is verified",
+    "body": "Your account is ready. You can book experiences and message hosts.",
+    "cta": "Browse experiences"
+  }
+}
