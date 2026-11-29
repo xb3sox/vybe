@@ -48,6 +48,23 @@ overrides:
   next: 16.4.6
   proxy-addr: ">=2.0.8"
   shell-quote: ">=1.11.0"
+  # Security patches within the same major (docs/security/advisories.md).
+  "undici@<6.29.1": ^6.29.1
+  "engine.io@<6.6.10": ^6.6.10
+  "source-map-js@<1.2.2": ^1.2.2
+  "compression@<1.8.2": ^1.8.2
+  "body-parser@>=2 <2.4.0": ^2.4.0
+  "systeminformation@<5.33.16": ^5.33.16
+  "zod@>=4 <4.6.6": ^4.6.6
+
+# Mobile-only (apps/mobile is parked: never built, linted, tested or deployed).
+# The fixes need a major bump that would break metro / react-navigation.
+# Reviewed in docs/security/advisories.md; re-check when mobile is un-parked.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-5p2g-fcmc-qvqq # image-size (metro)
+    - GHSA-w3rx-r6r6-pgpr # image-size (metro)
+    - GHSA-qr28-fpjm-wq7f # decode-uri-component (react-navigation)
 
 allowBuilds:
   "@sentry/cli": true
