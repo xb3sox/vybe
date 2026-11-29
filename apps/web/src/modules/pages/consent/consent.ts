@@ -4,30 +4,23 @@
  * wiring reads `hasAnalyticsConsent()` or the `useAnalyticsConsent()` hook.
  * On the server use `hasAnalyticsConsentOnServer()` from `./consent.server`.
  */
-export const CONSENT_COOKIE = "vybe_consent";
-/** Six months, then the question is asked again. */
-export const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 180;
+import {
+  CONSENT_COOKIE,
+  CONSENT_MAX_AGE_SECONDS,
+  ConsentChoice,
+  parseConsent,
+} from "./consent-cookie";
+
+export {
+  CONSENT_COOKIE,
+  CONSENT_MAX_AGE_SECONDS,
+  ConsentChoice,
+  parseConsent,
+} from "./consent-cookie";
+
 export const CONSENT_EVENT = "vybe:consent";
-
-export const ConsentChoice = {
-  ESSENTIAL: "essential",
-  ANALYTICS: "analytics",
-} as const;
-export type ConsentChoice = (typeof ConsentChoice)[keyof typeof ConsentChoice];
-
-const CHOICES: readonly string[] = Object.values(ConsentChoice);
-
-/** The stored choice in a `Cookie` header / `document.cookie` string, or `null` if none was made. */
-export const parseConsent = (cookies: string): ConsentChoice | null => {
-  const prefix = `${CONSENT_COOKIE}=`;
-  const value = cookies
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(prefix))
-    ?.slice(prefix.length);
-
-  return value && CHOICES.includes(value) ? (value as ConsentChoice) : null;
-};
+/** Same-origin channel: a choice made in one tab reaches every other open tab. */
+export const CONSENT_CHANNEL = "vybe:consent";
 
 export const getConsent = () =>
   typeof document === "undefined" ? null : parseConsent(document.cookie);
@@ -36,22 +29,45 @@ export const getConsent = () =>
 export const hasAnalyticsConsent = () =>
   getConsent() === ConsentChoice.ANALYTICS;
 
+/** Tells this tab (event) and every other tab (channel) that the cookie changed. */
+const announce = () => {
+  globalThis.dispatchEvent(new Event(CONSENT_EVENT));
+  if (typeof BroadcastChannel === "undefined") return;
+
+  const channel = new BroadcastChannel(CONSENT_CHANNEL);
+  // eslint-disable-next-line unicorn/require-post-message-target-origin -- BroadcastChannel is same-origin by design and takes no target origin.
+  channel.postMessage(CONSENT_EVENT);
+  channel.close();
+};
+
 export const setConsent = (choice: ConsentChoice) => {
   const secure = globalThis.location.protocol === "https:" ? "; Secure" : "";
   // eslint-disable-next-line unicorn/no-document-cookie -- one first-party preference cookie; the Cookie Store API is not in every supported browser.
   document.cookie = `${CONSENT_COOKIE}=${choice}; Path=/; Max-Age=${CONSENT_MAX_AGE_SECONDS}; SameSite=Lax${secure}`;
-  globalThis.dispatchEvent(new Event(CONSENT_EVENT));
+  announce();
 };
 
+/**
+ * Fires when the choice changes in this tab or in any other tab, so a withdrawal
+ * stops capture everywhere at once, without a reload.
+ */
 export const subscribeToConsent = (onChange: () => void) => {
   globalThis.addEventListener(CONSENT_EVENT, onChange);
+  const channel =
+    typeof BroadcastChannel === "undefined"
+      ? null
+      : new BroadcastChannel(CONSENT_CHANNEL);
+  channel?.addEventListener("message", onChange);
 
-  return () => globalThis.removeEventListener(CONSENT_EVENT, onChange);
+  return () => {
+    globalThis.removeEventListener(CONSENT_EVENT, onChange);
+    channel?.close();
+  };
 };
 
 /** Forgets the choice, so the notice asks again. Analytics stay off until a new opt-in. */
 export const clearConsent = () => {
   // eslint-disable-next-line unicorn/no-document-cookie -- see setConsent.
   document.cookie = `${CONSENT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
-  globalThis.dispatchEvent(new Event(CONSENT_EVENT));
+  announce();
 };
