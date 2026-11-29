@@ -8,6 +8,7 @@ import { PageContainer } from "~/modules/common/components/headings";
 import { MIN_REVIEWS_FOR_RATING } from "~/modules/common/components/rating-stars";
 import { getUi } from "~/modules/common/components/ui.server";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { CommunitiesRail } from "~/modules/communities/components/communities-rail";
 import {
   getSearchFacets,
   searchExperiences,
@@ -156,6 +157,7 @@ export const HomeView = async ({ locale }: { readonly locale: string }) => {
             />
           </>
         )}
+        <CommunitiesRail locale={locale} />
         <HostBand t={t} locale={locale} />
         <TrustBand t={t} locale={locale} />
       </PageContainer>

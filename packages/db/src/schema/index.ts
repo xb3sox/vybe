@@ -9,6 +9,7 @@ export * from "./host-ext";
 export * from "./payments";
 export * from "./messages";
 export * from "./communities";
+export * from "./communities-ext";
 export * from "./engagement";
 export * from "./moderation";
 export * from "./moderation-ext";

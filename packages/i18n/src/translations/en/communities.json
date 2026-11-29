@@ -1,10 +1,177 @@
 {
   "index": {
     "title": "Communities",
-    "description": "Join people who share your interests."
+    "description": "Join people who share your interests.",
+    "seoTitle": "Communities for hiking, coffee, diving and more",
+    "seoDescription": "Find a community of people who love the same things in Saudi Arabia and the Gulf. Share plans, ask for tips and find experiences together.",
+    "search": {
+      "label": "Search communities",
+      "placeholder": "Search by name or interest",
+      "submit": "Search"
+    },
+    "filters": {
+      "label": "Filter by city",
+      "all": "All cities"
+    },
+    "sort": {
+      "label": "Sort by",
+      "members": "Most members",
+      "activity": "Most active"
+    },
+    "results": "Communities found: {{count}}",
+    "empty": {
+      "title": "No community matches yet",
+      "body": "Try another word or city, or clear the filters.",
+      "action": "Clear filters"
+    },
+    "page": {
+      "label": "Communities pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "current": "Page {{page}} of {{total}}"
+    },
+    "none": {
+      "title": "No communities yet",
+      "body": "The first ones are on their way. Come back soon."
+    }
+  },
+  "card": {
+    "members": "Members: {{count}}",
+    "posts": "Posts: {{count}}",
+    "active": "Last post {{when}}",
+    "quiet": "No posts yet",
+    "open": "Open {{name}}"
   },
   "detail": {
     "title": "Community",
-    "description": "Posts and members of this community."
+    "description": "Posts and members of this community.",
+    "seoDescription": "{{description}} Members: {{count}}.",
+    "notFound": {
+      "title": "Community not found",
+      "body": "It may have moved or been removed.",
+      "action": "See all communities"
+    },
+    "back": "All communities",
+    "members": "Members: {{count}}",
+    "owner": "Owner",
+    "join": "Join",
+    "joined": "Joined",
+    "leave": "Leave community",
+    "signInToJoin": "Sign in to join",
+    "joinedToast": "You joined {{name}}",
+    "leftToast": "You left {{name}}",
+    "tabs": {
+      "label": "Community sections",
+      "posts": "Posts",
+      "experiences": "Experiences",
+      "about": "About"
+    },
+    "coverLabel": "Cover of {{name}}"
+  },
+  "posts": {
+    "pinned": "Pinned",
+    "edited": "Edited",
+    "older": "Older posts",
+    "newest": "Back to the newest",
+    "empty": {
+      "title": "No posts yet",
+      "body": "Be the first to share a plan, a tip or a place you loved.",
+      "bodyGuest": "Join the community to share the first plan, tip or place."
+    },
+    "composer": {
+      "label": "Write a post",
+      "placeholder": "Share a plan, a tip or a place you loved…",
+      "submit": "Post",
+      "counter": "{{used}} of {{max}} characters",
+      "posted": "Your post is live",
+      "joinFirst": "Join this community to share a post.",
+      "signIn": "Sign in to post"
+    },
+    "like": "Like this post. Likes now: {{count}}",
+    "unlike": "Remove your like. Likes now: {{count}}",
+    "comments": "Comments: {{count}}",
+    "hideComments": "Hide comments",
+    "sharedExperience": "Shared experience",
+    "menu": {
+      "label": "Post options",
+      "edit": "Edit",
+      "delete": "Delete",
+      "pin": "Pin to top",
+      "unpin": "Unpin",
+      "remove": "Remove post"
+    },
+    "edit": {
+      "title": "Edit your post",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Post updated"
+    },
+    "confirm": {
+      "deleteTitle": "Delete this post?",
+      "deleteBody": "It will be removed for everyone, with its comments and likes. This cannot be undone.",
+      "removeTitle": "Remove this post?",
+      "removeBody": "It will disappear from the community and its author will be told. An admin can still review it.",
+      "cancel": "Keep it",
+      "delete": "Delete",
+      "remove": "Remove"
+    },
+    "deleted": "Post deleted",
+    "removed": "Post removed",
+    "pinnedToast": "Post pinned",
+    "unpinnedToast": "Post unpinned"
+  },
+  "comments": {
+    "title": "Comments",
+    "loading": "Loading comments",
+    "empty": "No comments yet. Start the conversation.",
+    "label": "Write a comment",
+    "placeholder": "Write a comment…",
+    "submit": "Send",
+    "more": "Show more comments",
+    "delete": "Delete comment",
+    "remove": "Remove comment",
+    "joinFirst": "Join the community to comment.",
+    "signIn": "Sign in to comment",
+    "failed": "Comments could not load.",
+    "retry": "Try again"
+  },
+  "experiences": {
+    "title": "Experiences for this community",
+    "description": "Experiences shared here and ones that match what members love.",
+    "empty": {
+      "title": "No experiences linked yet",
+      "body": "Experiences that fit this community will show here.",
+      "action": "Browse experiences"
+    }
+  },
+  "about": {
+    "title": "About this community",
+    "interests": "Interests",
+    "city": "Based in",
+    "created": "Started",
+    "membersTitle": "Members",
+    "membersHint": "Only members can see who else has joined.",
+    "guest": "Vybe guest",
+    "removeMember": "Remove {{name}} from the community",
+    "memberRemoved": "Member removed",
+    "more": "Show more members",
+    "rules": {
+      "title": "Community rules",
+      "body": "Be kind and respectful. Keep posts about what the community loves. No alcohol, no nightlife and nothing offensive. Posts that break the rules are removed."
+    }
+  },
+  "home": {
+    "title": "Communities near you",
+    "description": "People who share your interests, ready to plan together.",
+    "seeAll": "See all communities"
+  },
+  "error": {
+    "notMember": "Join this community first.",
+    "ownerCannotLeave": "The owner cannot leave their own community.",
+    "tooFast": "You are going too fast. Wait a minute and try again.",
+    "pinLimit": "You can pin up to three posts. Unpin one first.",
+    "experienceUnavailable": "That experience is not available to share.",
+    "nameTaken": "A community with that name already exists.",
+    "generic": "Something went wrong. Please try again."
   }
 }

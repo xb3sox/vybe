@@ -25,7 +25,10 @@ await db.transaction(async (tx) => {
   `data.amountHalalas` + `data.currency` and `data.reason` are rendered when present.
 - `data.event` picks a more specific message than the type. Known events:
   `review.received`, `review.reply`, `listing.approve|reject|suspend|restore`,
-  `payout.paid|rejected`, `report.warn`, `content.hidden|restored`, `report.resolved|dismissed`.
+  `payout.paid|rejected`, `report.warn`, `content.hidden|restored`, `report.resolved|dismissed`,
+  `post.like` (collapsed: one unread notice per post, `data.count` = likes so far), `post.comment`,
+  `post.removed` (community owner took a post down); all three are `COMMUNITY` type and carry
+  `data.postId`, `data.communityId` and the community name as `titleAr` / `titleEn`.
   An unknown event falls back to the type's generic message, so adding one never breaks the UI;
   add copy in both languages (`events.<event with . replaced by _>`) to make it specific.
 - `COMPLETION` links get `#review` appended so the guest lands on the review form.

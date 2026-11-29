@@ -1,3 +1,4 @@
+import { listCommunitySlugs } from "@workspace/api/lib/communities-server";
 import {
   getFacets,
   listPublicSlugs,
@@ -82,7 +83,26 @@ const getExperienceEntries = async (): Promise<Entry[]> => {
   }
 };
 
-/** Feature agents: append dynamic entries (communities, …) here. */
+/** Every community page (the posts tab; other tabs and feed pages are noindex). */
+const getCommunityEntries = async (): Promise<Entry[]> => {
+  try {
+    const communities = await listCommunitySlugs();
+
+    return communities.flatMap((item) =>
+      getEntries(pathsConfig.communities.community(item.slug), {
+        lastModified: item.createdAt,
+        changeFrequency: "daily",
+        priority: 0.6,
+      }),
+    );
+  } catch (error) {
+    logger.error(error);
+
+    return [];
+  }
+};
+
+/** Feature agents: append dynamic entries here. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
@@ -100,6 +120,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     ),
     ...(await getExperienceEntries()),
+    ...(await getCommunityEntries()),
     ...getContentItems({
       collection: CollectionType.LEGAL,
       locale: appConfig.locale,
