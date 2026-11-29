@@ -74,7 +74,7 @@ export const CheckoutForm = (props: CheckoutFormProps) => {
         disabled={isBusy}
         onChange={(guests) =>
           startRequote(() =>
-            router.replace(pathsConfig.checkout.index(props.slotId, guests), {
+            router.replace(pathsConfig.checkout(props.slotId, guests), {
               scroll: false,
             }),
           )

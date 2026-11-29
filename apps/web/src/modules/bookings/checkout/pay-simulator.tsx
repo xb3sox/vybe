@@ -42,7 +42,7 @@ export const PaySimulator = ({
   const settle = useMutation({
     ...bookingsMutations.fakeSettle,
     onSuccess: () =>
-      router.push(pathsConfig.checkout.return(bookingId, isAmend)),
+      router.push(pathsConfig.checkoutReturn(bookingId, isAmend)),
   });
   const amount = formatMoney(amountHalalas, { locale, currency });
 
