@@ -2,12 +2,10 @@ import { hashPassword } from "better-auth/crypto";
 import { eq, inArray, sql } from "drizzle-orm";
 
 import {
-  BPS_DENOMINATOR,
   DEFAULT_COUNTRY,
   DEFAULT_TIMEZONE,
   ExperienceStatus,
   HALALAS_PER_UNIT,
-  HOST_SHARE_BPS,
 } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
@@ -222,23 +220,14 @@ const insertCommunities = async (
   }
 };
 
+/**
+ * Empty balances: the payouts slice credits each COMPLETED booking from the
+ * ledger (one `host_earning` row per booking) the first time a host opens
+ * their earnings, so a pre-computed amount here would be counted twice.
+ */
 const insertHostBalances = async (tx: Tx) => {
   for (const hostId of [seedUsers.hostRiyadh.id, seedUsers.hostJeddah.id]) {
-    const [row] = await tx
-      .select({
-        total: sql<number>`coalesce(sum(${schema.booking.totalHalalas}), 0)::int`,
-      })
-      .from(schema.booking)
-      .where(
-        sql`${schema.booking.hostId} = ${hostId} AND ${schema.booking.status} = 'COMPLETED'`,
-      );
-
-    await tx.insert(schema.hostBalance).values({
-      hostId,
-      availableHalalas: Math.round(
-        ((row?.total ?? 0) * HOST_SHARE_BPS) / BPS_DENOMINATOR,
-      ),
-    });
+    await tx.insert(schema.hostBalance).values({ hostId });
   }
 };
 

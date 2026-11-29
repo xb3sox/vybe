@@ -37,9 +37,11 @@ const pathsConfig = {
     listings: {
       index: `${HOST_PREFIX}/listings`,
       new: `${HOST_PREFIX}/listings/new`,
+      edit: (id: string) => `${HOST_PREFIX}/listings/${id}`,
     },
     calendar: `${HOST_PREFIX}/calendar`,
     bookings: `${HOST_PREFIX}/bookings`,
+    booking: (id: string) => `${HOST_PREFIX}/bookings/${id}`,
     earnings: `${HOST_PREFIX}/earnings`,
   },
   admin: {
