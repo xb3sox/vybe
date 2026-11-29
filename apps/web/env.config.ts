@@ -32,8 +32,11 @@ export default defineEnv({
     NEXT_PUBLIC_AUTH_PASSWORD: castStringToBool.optional().default(true),
     NEXT_PUBLIC_AUTH_MAGIC_LINK: castStringToBool.optional().default(false),
     NEXT_PUBLIC_AUTH_EMAIL_OTP: castStringToBool.optional().default(false),
-    NEXT_PUBLIC_AUTH_PASSKEY: castStringToBool.optional().default(true),
-    NEXT_PUBLIC_AUTH_ANONYMOUS: castStringToBool.optional().default(true),
+    NEXT_PUBLIC_AUTH_PASSKEY: castStringToBool.optional().default(false),
+    NEXT_PUBLIC_AUTH_ANONYMOUS: castStringToBool.optional().default(false),
+    /* Show a social button only when the matching server keys are set. */
+    NEXT_PUBLIC_AUTH_GOOGLE: castStringToBool.optional().default(false),
+    NEXT_PUBLIC_AUTH_APPLE: castStringToBool.optional().default(false),
     NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID: z.string().optional().default(""),
 
     NEXT_PUBLIC_PRODUCT_NAME: z.string(),
@@ -68,6 +71,8 @@ export default defineEnv({
     NEXT_PUBLIC_AUTH_EMAIL_OTP: process.env.NEXT_PUBLIC_AUTH_EMAIL_OTP,
     NEXT_PUBLIC_AUTH_PASSKEY: process.env.NEXT_PUBLIC_AUTH_PASSKEY,
     NEXT_PUBLIC_AUTH_ANONYMOUS: process.env.NEXT_PUBLIC_AUTH_ANONYMOUS,
+    NEXT_PUBLIC_AUTH_GOOGLE: process.env.NEXT_PUBLIC_AUTH_GOOGLE,
+    NEXT_PUBLIC_AUTH_APPLE: process.env.NEXT_PUBLIC_AUTH_APPLE,
     NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID:
       process.env.NEXT_PUBLIC_GOOGLE_ONE_TAP_CLIENT_ID,
 

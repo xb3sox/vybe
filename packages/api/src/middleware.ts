@@ -1,8 +1,12 @@
 import { zValidator } from "@hono/zod-validator";
 import { createMiddleware } from "hono/factory";
 
-import { getAllRolesAtOrAbove, hasAdminPermission } from "@workspace/auth";
-import { MemberRole } from "@workspace/auth";
+import {
+  getAllRolesAtOrAbove,
+  hasAdminPermission,
+  MemberRole,
+  UserRole,
+} from "@workspace/auth";
 import { auth } from "@workspace/auth/server";
 import { getValidationLocale } from "@workspace/i18n";
 import { getLocaleFromRequest } from "@workspace/i18n/server";
@@ -36,6 +40,86 @@ export const enforceAuth = createMiddleware<{
   c.set("user", user);
   await next();
 });
+
+/**
+ * Vybe guard #1 — signed-in, ACTIVE account.
+ *
+ * Reads the session straight from the database (no cookie cache), so a
+ * suspension, role change or sign-out elsewhere takes effect immediately.
+ * Sets `c.var.user`. Use on every authenticated Vybe route.
+ */
+export const requireUser = createMiddleware<{
+  Variables: {
+    user: User;
+  };
+}>(async (c, next) => {
+  const session = await auth.api.getSession({
+    headers: c.req.raw.headers,
+    query: { disableCookieCache: true },
+  });
+  const user = session?.user ?? null;
+
+  if (!user) {
+    throw new HttpException(HttpStatusCode.UNAUTHORIZED, {
+      code: "error.unauthorized",
+    });
+  }
+
+  if (user.banned || user.deletedAt) {
+    throw new HttpException(HttpStatusCode.FORBIDDEN, {
+      code: "shell:error.suspended",
+    });
+  }
+
+  /* Per-user responses must never be cached by shared caches. */
+  c.header("Cache-Control", "no-store");
+  c.set("user", user);
+  await next();
+});
+
+/**
+ * Vybe guard #2 — verified email. Chain after `requireUser` on every money
+ * or social write path (booking, payout, message, post, review, report).
+ */
+export const requireVerified = createMiddleware<{
+  Variables: {
+    user: User;
+  };
+}>(async (c, next) => {
+  if (!c.var.user.emailVerified) {
+    throw new HttpException(HttpStatusCode.FORBIDDEN, {
+      code: "shell:error.unverified",
+    });
+  }
+
+  await next();
+});
+
+/**
+ * Vybe guard #3 — platform role. Chain after `requireUser`.
+ * `requireRole("HOST")` admits hosts and admins; `requireRole("ADMIN")` admins only.
+ */
+export const requireRole = (
+  role: typeof UserRole.HOST | typeof UserRole.ADMIN,
+) =>
+  createMiddleware<{
+    Variables: {
+      user: User;
+    };
+  }>(async (c, next) => {
+    const userRole = c.var.user.role;
+    const allowed =
+      userRole === UserRole.ADMIN ||
+      (role === UserRole.HOST && userRole === UserRole.HOST);
+
+    if (!allowed) {
+      throw new HttpException(HttpStatusCode.FORBIDDEN, {
+        code: "error.forbidden",
+      });
+    }
+
+    await next();
+  });
 
 /**
  * Reusable middleware that enforces that the authenticated user

@@ -1,6 +1,7 @@
 import { oklch, formatHex } from "culori";
 import { Container, Font, Head, Html, Section, Tailwind } from "react-email";
 
+import { isLocaleSupported, LocaleDirection } from "@workspace/i18n";
 import { mapValues } from "@workspace/shared/utils";
 import { themes, ThemeMode } from "@workspace/ui";
 
@@ -29,7 +30,12 @@ export const Layout = ({
   locale,
 }: PropsWithChildren<{ origin?: string | null; locale?: string }>) => {
   return (
-    <Html lang={locale}>
+    <Html
+      lang={locale}
+      dir={
+        locale && isLocaleSupported(locale) ? LocaleDirection[locale] : "ltr"
+      }
+    >
       <Head>
         <Font
           fontFamily="Geist"

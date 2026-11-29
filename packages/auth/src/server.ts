@@ -2,7 +2,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { expo } from "@better-auth/expo";
 import { i18n, locales, TranslationDictionary } from "@better-auth/i18n";
 import { passkey } from "@better-auth/passkey";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { nextCookies } from "better-auth/next-js";
 import {
@@ -22,14 +22,54 @@ import { EmailTemplate } from "@workspace/email";
 import { sendEmail } from "@workspace/email/server";
 import { config, Locale } from "@workspace/i18n";
 import { getLocaleFromRequest } from "@workspace/i18n/server";
+import { AccountType, NodeEnv, UserRole } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
 import { env } from "./env";
 import { hooks } from "./hooks";
 import { syncSubscriptionSeats } from "./lib/server";
 import { getUrl, trustedOrigins } from "./lib/utils";
-import { ac, roles } from "./rbac";
+import { ac, platformAc, platformRoles, roles } from "./rbac";
 import { AuthProvider, SocialProvider, VerificationType } from "./types";
+
+/**
+ * Kit sign-in methods Vybe does not offer. The plugins stay installed (their
+ * tables and client types are part of the kit); the endpoints are refused.
+ */
+const DISABLED_PATH_PREFIXES = [
+  "/sign-in/anonymous",
+  "/sign-in/magic-link",
+  "/magic-link",
+  "/sign-in/email-otp",
+  "/email-otp",
+  "/one-tap",
+  "/organization/create",
+];
+
+/** A social provider is ON only when both of its keys are present. */
+const socialProviders = {
+  ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+    ? {
+        [SocialProvider.GOOGLE]: {
+          clientId: env.GOOGLE_CLIENT_ID,
+          clientSecret: env.GOOGLE_CLIENT_SECRET,
+        },
+      }
+    : {}),
+  ...(env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET
+    ? {
+        [SocialProvider.APPLE]: {
+          clientId: env.APPLE_CLIENT_ID,
+          clientSecret: env.APPLE_CLIENT_SECRET,
+          appBundleIdentifier: env.APPLE_APP_BUNDLE_IDENTIFIER,
+        },
+      }
+    : {}),
+};
+
+export const enabledSocialProviders = Object.keys(
+  socialProviders,
+) as SocialProvider[];
 
 export const auth = betterAuth({
   appName: "Vybe",
@@ -40,6 +80,23 @@ export const auth = betterAuth({
     },
   },
   user: {
+    /* Must mirror the Vybe columns on `user` in @workspace/db/schema/auth.ts. */
+    additionalFields: {
+      accountType: {
+        type: "string",
+        input: false,
+        defaultValue: AccountType.INDIVIDUAL,
+      },
+      bio: { type: "string", required: false },
+      city: { type: "string", required: false },
+      locale: { type: "string", required: false, defaultValue: "ar" },
+      hostRevokedByAdmin: {
+        type: "boolean",
+        input: false,
+        defaultValue: false,
+      },
+      deletedAt: { type: "date", required: false, input: false },
+    },
     deleteUser: {
       enabled: true,
       sendDeleteAccountVerification: async ({ user, url }, request) =>
@@ -113,8 +170,36 @@ export const auth = betterAuth({
   }),
   databaseHooks: {
     user: hooks.user,
+    session: {
+      create: {
+        /* A tombstoned (deleted) account can never hold a session. Bans are enforced by the admin plugin. */
+        before: async (session) => {
+          const owner = await db.query.user.findFirst({
+            columns: { deletedAt: true },
+            where: (user, { eq }) => eq(user.id, session.userId),
+          });
+
+          if (owner?.deletedAt) {
+            return false;
+          }
+        },
+      },
+    },
+  },
+  rateLimit: {
+    /* Shared store so limits hold across instances (table `rate_limit`). */
+    enabled: env.NODE_ENV === NodeEnv.PRODUCTION,
+    storage: "database",
+    modelName: "rateLimit",
   },
   hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (
+        DISABLED_PATH_PREFIXES.some((prefix) => ctx.path.startsWith(prefix))
+      ) {
+        throw new APIError("NOT_FOUND");
+      }
+    }),
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/organization/leave") {
         return;
@@ -130,8 +215,8 @@ export const auth = betterAuth({
     i18n({
       detection: ["cookie", "header"],
       translations: {
-        en: locales.en,
         ar: locales.ar,
+        en: locales.en,
       } satisfies Record<Locale, TranslationDictionary>,
       localeCookie: config.cookie,
       defaultLocale: config.defaultLocale,
@@ -172,8 +257,14 @@ export const auth = betterAuth({
     anonymous({
       emailDomainName: "turbostarter.dev",
     }),
-    admin(),
+    admin({
+      defaultRole: UserRole.GUEST,
+      adminRoles: [UserRole.ADMIN],
+      ac: platformAc,
+      roles: platformRoles,
+    }),
     organization({
+      allowUserToCreateOrganization: false,
       requireEmailVerificationOnInvitation: true,
       sendInvitationEmail: async (
         { invitation, inviter, organization },
@@ -218,23 +309,9 @@ export const auth = betterAuth({
     expo(),
     nextCookies(),
   ],
-  socialProviders: {
-    [SocialProvider.APPLE]: {
-      clientId: env.APPLE_CLIENT_ID,
-      clientSecret: env.APPLE_CLIENT_SECRET,
-      appBundleIdentifier: env.APPLE_APP_BUNDLE_IDENTIFIER,
-    },
-    [SocialProvider.GOOGLE]: {
-      clientId: env.GOOGLE_CLIENT_ID,
-      clientSecret: env.GOOGLE_CLIENT_SECRET,
-    },
-    [SocialProvider.GITHUB]: {
-      clientId: env.GITHUB_CLIENT_ID,
-      clientSecret: env.GITHUB_CLIENT_SECRET,
-    },
-  },
+  socialProviders,
   advanced: {
-    cookiePrefix: "turbostarter",
+    cookiePrefix: "vybe",
     database: {
       joins: true,
     },

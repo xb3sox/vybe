@@ -11,6 +11,9 @@ export const authConfig = authConfigSchema.parse({
     emailOtp: env.NEXT_PUBLIC_AUTH_EMAIL_OTP,
     passkey: env.NEXT_PUBLIC_AUTH_PASSKEY,
     anonymous: env.NEXT_PUBLIC_AUTH_ANONYMOUS,
-    oAuth: [SocialProvider.APPLE, SocialProvider.GOOGLE, SocialProvider.GITHUB],
+    oAuth: [
+      ...(env.NEXT_PUBLIC_AUTH_GOOGLE ? [SocialProvider.GOOGLE] : []),
+      ...(env.NEXT_PUBLIC_AUTH_APPLE ? [SocialProvider.APPLE] : []),
+    ],
   },
 }) satisfies AuthConfig;

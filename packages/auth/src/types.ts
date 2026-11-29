@@ -1,6 +1,8 @@
 import { BASE_ERROR_CODES } from "better-auth";
 import * as z from "zod";
 
+import { AccountType, UserRole } from "@workspace/shared/constants";
+
 import type { AuthErrorCode } from "./server";
 import type { TranslationKey } from "@workspace/i18n";
 
@@ -40,14 +42,6 @@ const authConfigSchema = z.object({
     oAuth: z.array(z.enum(SocialProvider)),
   }),
 });
-
-const UserRole = {
-  GUEST: "GUEST",
-  HOST: "HOST",
-  ADMIN: "ADMIN",
-} as const;
-
-type UserRole = (typeof UserRole)[keyof typeof UserRole];
 
 const MemberRole = {
   MEMBER: "member",
@@ -271,6 +265,7 @@ export {
   ERROR_MESSAGES,
   MemberRole,
   UserRole,
+  AccountType,
   InvitationStatus,
   VerificationType,
 };

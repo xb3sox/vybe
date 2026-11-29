@@ -57,5 +57,9 @@
   },
   "image": {
     "placeholder": "Image coming soon"
+  },
+  "error": {
+    "suspended": "This account is suspended. Contact support if you think this is a mistake.",
+    "unverified": "Verify your email address to continue."
   }
 }
