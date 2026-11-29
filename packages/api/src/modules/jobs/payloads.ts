@@ -98,7 +98,10 @@ export const buildMessage = async (
       variables.meetingPointAr = current.meetingPointAr;
       variables.meetingPointEn = current.meetingPointEn;
     }
-    if (template === "host-new-booking" || template === "host-booking-cancelled") {
+    if (
+      template === "host-new-booking" ||
+      template === "host-booking-cancelled"
+    ) {
       variables.guestName = await loadUserName(current.guestId);
     }
   }

@@ -3,7 +3,15 @@
  * concurrent senders, retry with backoff, give-up, locale selection, skipped recipients.
  * The email provider is mocked at its boundary (`@workspace/email/server`).
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { setupBookingsTest } from "./bookings-fixtures";
 
@@ -161,9 +169,7 @@ describe("sendOutbox", () => {
     }
 
     const delivered: string[] = [];
-    const deliver = async (message: {
-      variables: Record<string, unknown>;
-    }) => {
+    const deliver = async (message: { variables: Record<string, unknown> }) => {
       await new Promise((resolve) => setTimeout(resolve, 15));
       delivered.push(String(message.variables.marker));
     };
@@ -195,7 +201,11 @@ describe("sendOutbox", () => {
       Promise.reject(new Error("smtp down")),
     );
 
-    const first = await outbox.sendOutbox({ now, limit: 1000, deliver: failing });
+    const first = await outbox.sendOutbox({
+      now,
+      limit: 1000,
+      deliver: failing,
+    });
     expect(first.retried).toBeGreaterThanOrEqual(1);
     let row = await rowByKey(dedupeKey);
     expect(row?.status).toBe("PENDING");
@@ -241,7 +251,11 @@ describe("sendOutbox", () => {
     let now = Date.now() + 100 * 60 * 60_000;
     for (let attempt = 1; attempt <= outbox.MAX_ATTEMPTS; attempt += 1) {
       now += 7 * 60 * 60_000;
-      await outbox.sendOutbox({ now: new Date(now), limit: 1000, deliver: failing });
+      await outbox.sendOutbox({
+        now: new Date(now),
+        limit: 1000,
+        deliver: failing,
+      });
     }
     const row = await rowByKey(dedupeKey);
     expect(row?.status).toBe("FAILED");
@@ -270,7 +284,9 @@ describe("sendOutbox", () => {
     });
 
     /* Inside the lease nobody else takes it. */
-    const ok = vi.fn<() => Promise<void>>(() => Promise.resolve());
+    const ok = vi.fn<(message: { to: string }) => Promise<void>>(() =>
+      Promise.resolve(),
+    );
     await outbox.sendOutbox({
       now: new Date(start.getTime() + 60_000),
       limit: 1000,
@@ -285,8 +301,7 @@ describe("sendOutbox", () => {
       deliver: ok,
     });
     const mine = ok.mock.calls.filter(
-      ([message]) =>
-        (message as { to: string }).to === `${user.id}@test.local`,
+      ([message]) => (message as { to: string }).to === `${user.id}@test.local`,
     );
     expect(mine).toHaveLength(1);
     const row = await rowByKey(dedupeKey);
@@ -308,7 +323,9 @@ describe("sendOutbox", () => {
     const first = await queueWelcome(deleted.id);
     const second = await queueWelcome(banned.id);
 
-    const deliver = vi.fn<() => Promise<void>>(() => Promise.resolve());
+    const deliver = vi.fn<(message: { to: string }) => Promise<void>>(() =>
+      Promise.resolve(),
+    );
     await outbox.sendOutbox({ limit: 1000, deliver });
     const recipients = deliver.mock.calls.map(
       ([message]) => (message as { to: string }).to,

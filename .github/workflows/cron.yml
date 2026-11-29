@@ -42,6 +42,7 @@ jobs:
           status=$(curl --silent --show-error --max-time 120 \
             --output response.json --write-out '%{http_code}' \
             --request POST \
+            --header "Content-Type: application/json" \
             --header "Authorization: Bearer ${CRON_SECRET}" \
             "${APP_URL%/}/api/jobs/run-all")
           echo "HTTP ${status}"

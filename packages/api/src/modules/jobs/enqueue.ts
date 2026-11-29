@@ -36,7 +36,8 @@ export const enqueueEmail = async (
       locale: sql`coalesce((select ${user.locale} from ${user} where ${user.id} = ${input.userId}), 'ar')`,
       data: input.data,
       dedupeKey: input.dedupeKey,
-      ...(input.sendAfter ? { nextAttemptAt: input.sendAfter } : {}),
+      /* App clock, like the sender due check (the database clock may differ by a few ms). */
+      nextAttemptAt: input.sendAfter ?? new Date(),
     })
     .onConflictDoNothing({ target: emailOutbox.dedupeKey })
     .returning({ id: emailOutbox.id });

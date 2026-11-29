@@ -29,7 +29,9 @@ interface EmailTemplateComponent<T extends EmailTemplate> {
     props: EmailVariables[T] & CommonEmailProps,
   ): Promise<React.ReactElement> | React.ReactElement;
   subject:
-    | ((props: EmailVariables[T] & CommonEmailProps) => Promise<string> | string)
+    | ((
+        props: EmailVariables[T] & CommonEmailProps,
+      ) => Promise<string> | string)
     | string;
 }
 

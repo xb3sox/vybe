@@ -1,5 +1,5 @@
-import { Frame } from "./_components/frame";
 import { Cta, Paragraph, Rows, TextLink, Title } from "./_components/blocks";
+import { Frame } from "./_components/frame";
 import { calendarUrl, getEmailKit, receiptRows } from "./shared";
 
 import type { CommonEmailProps, EmailVariables } from "../../types";
@@ -35,13 +35,13 @@ export const BookingConfirmed = async (props: Props) => {
             value: kit.when(props.startsAt, props.timezone),
           },
           { label: t("common.guests"), value: String(props.guests) },
-          ...(place
-            ? [{ label: t("common.meetingPoint"), value: place }]
-            : []),
+          ...(place ? [{ label: t("common.meetingPoint"), value: place }] : []),
           { label: t("common.reference"), value: props.code },
         ]}
       />
-      {place ? <Paragraph>{t("bookingConfirmed.meetingNote")}</Paragraph> : null}
+      {place ? (
+        <Paragraph>{t("bookingConfirmed.meetingNote")}</Paragraph>
+      ) : null}
       <Rows rows={receiptRows(kit, props)} />
       <Cta href={tripUrl}>{t("common.viewBooking")}</Cta>
       <Paragraph muted>

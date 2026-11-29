@@ -86,11 +86,12 @@ Cloudflare Cron Triggers, a Kubernetes CronJob):
 
 ```bash
 curl --fail --silent --request POST \
+  --header "Content-Type: application/json" \
   --header "Authorization: Bearer $CRON_SECRET" \
   https://vybe.example/api/jobs/run-all
 ```
 
-Run it every 5 minutes. More often is safe; less often only delays emails and cleanup.
+Send `Content-Type: application/json` with a POST: the app refuses body-less, form-like POSTs as possible cross-site requests (403). GET needs no body. Run it every 5 minutes. More often is safe; less often only delays emails and cleanup.
 
 ## Local development
 
@@ -98,5 +99,5 @@ Emails go to Mailpit (web UI on http://localhost:8025). Set `CRON_SECRET` in
 `apps/web/.env.local`, then trigger the jobs by hand:
 
 ```bash
-curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3202/api/jobs/run-all
+curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $CRON_SECRET" http://localhost:3202/api/jobs/run-all
 ```

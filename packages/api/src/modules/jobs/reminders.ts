@@ -7,7 +7,12 @@
  *    and bounded, and the next run continues where this one stopped.
  */
 import { and, asc, eq, gt, lte, ne, sql } from "@workspace/db";
-import { availabilitySlot, booking, emailOutbox, review } from "@workspace/db/schema";
+import {
+  availabilitySlot,
+  booking,
+  emailOutbox,
+  review,
+} from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { BookingStatus, SlotStatus } from "@workspace/shared/constants";
 

@@ -112,7 +112,10 @@ export const sendOutbox = async (
   /* A row whose last allowed attempt died with its worker is given up, not retried forever. */
   const abandoned = await db
     .update(emailOutbox)
-    .set({ status: "FAILED", lastError: "gave up: worker lost on last attempt" })
+    .set({
+      status: "FAILED",
+      lastError: "gave up: worker lost on last attempt",
+    })
     .where(
       and(
         eq(emailOutbox.status, "SENDING"),

@@ -20,7 +20,9 @@ export const Welcome = async (props: Props) => {
       <Title>{t("welcome.title")}</Title>
       <Paragraph>{t("common.greeting", { name: props.name })}</Paragraph>
       <Paragraph>{t("welcome.body")}</Paragraph>
-      <Cta href={kit.link(props.origin, "/experiences")}>{t("welcome.cta")}</Cta>
+      <Cta href={kit.link(props.origin, "/experiences")}>
+        {t("welcome.cta")}
+      </Cta>
     </Frame>
   );
 };

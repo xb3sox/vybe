@@ -47,10 +47,11 @@ export const EmailTemplate = {
 
 export type EmailTemplate = (typeof EmailTemplate)[keyof typeof EmailTemplate];
 
-export type EmailVariables = AuthEmailVariables & VybeEmailVariables & {
-  [EmailTemplate.CONTACT_FORM]: {
-    name: string;
-    email: string;
-    message: string;
+export type EmailVariables = AuthEmailVariables &
+  VybeEmailVariables & {
+    [EmailTemplate.CONTACT_FORM]: {
+      name: string;
+      email: string;
+      message: string;
+    };
   };
-};

@@ -3,10 +3,15 @@
  * a plain-text alternative, a preheader and no missing translation key. Pure render
  * tests: no database, no provider.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import arEmails from "../../../i18n/src/translations/ar/emails.json";
 import enEmails from "../../../i18n/src/translations/en/emails.json";
+
+/* Env validation is irrelevant to rendering (no provider is touched). */
+vi.hoisted(() => {
+  process.env.SKIP_ENV_VALIDATION = "1";
+});
 
 const booking = {
   origin: "https://vybe.example",
@@ -37,7 +42,11 @@ const listing = {
 
 const CASES = {
   "booking-confirmed": booking,
-  "booking-cancelled": { ...booking, refundHalalas: 35840, cancelledBy: "HOST" },
+  "booking-cancelled": {
+    ...booking,
+    refundHalalas: 35840,
+    cancelledBy: "HOST",
+  },
   "refund-issued": {
     ...base,
     bookingId: "bk_1",

@@ -38,9 +38,7 @@ export const BookingReminder = async (props: Props) => {
         rows={[
           { label: t("common.dateTime"), value: when },
           { label: t("common.guests"), value: String(props.guests) },
-          ...(place
-            ? [{ label: t("common.meetingPoint"), value: place }]
-            : []),
+          ...(place ? [{ label: t("common.meetingPoint"), value: place }] : []),
           { label: t("common.reference"), value: props.code },
         ]}
       />
