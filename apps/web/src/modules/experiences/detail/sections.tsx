@@ -56,16 +56,23 @@ export const Facts = ({ experience, t, locale }: SectionProps) => {
       className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3"
     >
       {facts.map(({ icon: Icon, label, value }) => (
-        <div key={label} className="flex items-start gap-3">
-          <span className="bg-secondary text-foreground grid size-10 shrink-0 place-items-center rounded-full">
-            <Icon aria-hidden className="size-[1.125rem]" />
-          </span>
-          <div className="flex min-w-0 flex-col">
-            <dt className="type-caption text-muted-foreground">{label}</dt>
-            <dd className="type-body type-numeric text-foreground font-medium">
-              {value}
-            </dd>
-          </div>
+        /* A `dl` group holds only `dt` and `dd`: the icon sits inside the term, out of flow. */
+        <div
+          key={label}
+          className="relative flex min-h-10 min-w-0 flex-col ps-[3.25rem]"
+        >
+          <dt className="type-caption text-muted-foreground">
+            <span
+              aria-hidden
+              className="bg-secondary text-foreground absolute start-0 top-0 grid size-10 place-items-center rounded-full"
+            >
+              <Icon className="size-[1.125rem]" />
+            </span>
+            {label}
+          </dt>
+          <dd className="type-body type-numeric text-foreground font-medium">
+            {value}
+          </dd>
         </div>
       ))}
     </dl>

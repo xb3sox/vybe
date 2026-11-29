@@ -67,7 +67,11 @@ export const RatingStars = ({
     maximumFractionDigits: 1,
   });
   const count = formatNumber(reviewCount, { locale: ui.locale });
-  const label = `${ui.rating.value.replace("{{rating}}", value)}. ${ui.rating.reviews.replace("{{count}}", count)}`;
+  /* One review's own stars carry no count (the caller has none to give). */
+  const score = ui.rating.value.replace("{{rating}}", value);
+  const label = showCount
+    ? `${score}. ${ui.rating.reviews.replace("{{count}}", count)}`
+    : score;
 
   return (
     <span

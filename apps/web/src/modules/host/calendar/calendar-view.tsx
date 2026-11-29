@@ -114,11 +114,17 @@ export const CalendarView = async (props: CalendarViewProps) => {
                 className={cn(
                   "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg border",
                   isGulfWeekend(day) ? "bg-accent/60" : "bg-card",
-                  !isInRange && "opacity-40",
+                  /* Fading with opacity fails contrast: days outside the month are dashed and muted instead. */
+                  !isInRange && "border-dashed bg-transparent",
                   day === today && "border-primary border-2",
                 )}
               >
-                <span className="type-numeric type-small text-foreground">
+                <span
+                  className={cn(
+                    "type-numeric type-small",
+                    isInRange ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
                   {formatNumber(Number(day.slice(8)), { locale })}
                 </span>
                 {count > 0 && (

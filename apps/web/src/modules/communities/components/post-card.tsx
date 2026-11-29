@@ -35,7 +35,6 @@ const SharedExperience = ({
         locale,
         pathsConfig.experiences.experience(experience.slug),
       )}
-      aria-label={`${t("posts.sharedExperience")}: ${experience.title}`}
       className="hover:bg-accent/50 flex items-center gap-3 rounded-xl border p-2 transition-colors duration-150"
     >
       <ImagePlaceholder
