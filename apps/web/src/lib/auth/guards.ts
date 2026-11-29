@@ -1,10 +1,14 @@
 import { notFound, redirect } from "next/navigation";
 
+import {
+  ADMIN_SESSION_MAX_AGE_MS,
+  hasSecondFactorSession,
+} from "@workspace/api/lib/admin-security";
+import { UserRole } from "@workspace/auth";
+
 import { pathsConfig } from "~/config/paths";
 
 import { getFreshSession } from "./server";
-
-import type { UserRole } from "@workspace/auth";
 
 /**
  * Server-component guards for route layouts/pages.
@@ -32,6 +36,31 @@ export const requireRole = async (
 
   if (!roles.some((role) => role === session.user.role)) {
     return fallback ? redirect(fallback) : notFound();
+  }
+
+  return session;
+};
+
+/**
+ * Admin area: ADMIN role, two-factor enrolled (else sent to Account → Security
+ * to enrol), a session that passed the second factor and is younger than 12
+ * hours (else sign in again, which asks for the code). The API is the real gate.
+ */
+export const requireAdmin = async () => {
+  const session = await requireRole([UserRole.ADMIN]);
+
+  if (!session.user.twoFactorEnabled) {
+    return redirect(`${pathsConfig.account.security}?required=admin-2fa`);
+  }
+
+  const age = Date.now() - new Date(session.session.createdAt).getTime();
+  if (
+    age > ADMIN_SESSION_MAX_AGE_MS ||
+    !(await hasSecondFactorSession(session.session.id))
+  ) {
+    return redirect(
+      `${pathsConfig.auth.login}?redirectTo=${encodeURIComponent(pathsConfig.admin.index)}`,
+    );
   }
 
   return session;

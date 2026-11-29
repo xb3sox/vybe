@@ -2,15 +2,14 @@
  * Server-only allowance for the public contact form. Import as
  * `@workspace/api/lib/contact`.
  *
- * It reuses Better Auth's `rate_limit` table (no schema change): one row per
- * sender under a `contact:` key that can never collide with Better Auth's own
- * `ip|path` keys. `last_request` holds the start of the current window.
+ * It uses the shared Postgres limiter (`./rate-limit`, Better Auth's
+ * `rate_limit` table) under a `contact:` key. The IP must be the TRUSTED
+ * client IP (`getClientIp` from `@workspace/auth/client-ip`), never a raw
+ * X-Forwarded-For.
  */
 import { createHash } from "node:crypto";
 
-import { sql } from "@workspace/db";
-import { rateLimit } from "@workspace/db/schema";
-import { db } from "@workspace/db/server";
+import { consumeRateLimitKey } from "./rate-limit";
 
 export const CONTACT_LIMIT = 5;
 export const CONTACT_WINDOW_MS = 60 * 60 * 1000;
@@ -31,27 +30,18 @@ const keyFor = ({ userId, ip }: Sender) => {
 
 /**
  * Takes one message from the sender's hourly allowance and says whether it may
- * be sent. One atomic upsert: parallel submissions queue on the row lock, so the
- * limit holds under a burst.
+ * be sent. Same atomic Postgres upsert as every other limit
+ * (`./rate-limit`), so the limit holds under a burst and across instances.
  */
 export const consumeContactAllowance = async (
   sender: Sender,
   now = Date.now(),
 ) => {
-  const key = keyFor(sender);
-  const isExpired = sql`"rate_limit"."last_request" <= ${now - CONTACT_WINDOW_MS}`;
+  const { allowed } = await consumeRateLimitKey(
+    { name: "contact", limit: CONTACT_LIMIT, windowMs: CONTACT_WINDOW_MS },
+    keyFor(sender),
+    now,
+  );
 
-  const [row] = await db
-    .insert(rateLimit)
-    .values({ id: key, key, count: 1, lastRequest: now })
-    .onConflictDoUpdate({
-      target: rateLimit.key,
-      set: {
-        count: sql`CASE WHEN ${isExpired} THEN 1 ELSE "rate_limit"."count" + 1 END`,
-        lastRequest: sql`CASE WHEN ${isExpired} THEN ${now} ELSE "rate_limit"."last_request" END`,
-      },
-    })
-    .returning({ count: rateLimit.count });
-
-  return (row?.count ?? 1) <= CONTACT_LIMIT;
+  return allowed;
 };

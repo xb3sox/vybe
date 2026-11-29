@@ -160,10 +160,6 @@
         "attendance": {
           "title": "No checks on who attends",
           "body": "Labels such as women only or family-friendly are set and run by the host. Vybe does not verify guests at the door."
-        },
-        "deletion": {
-          "title": "No one-tap account deletion yet",
-          "body": "To delete your account or get a copy of your data, write to us through the contact page and we will handle it."
         }
       }
     },

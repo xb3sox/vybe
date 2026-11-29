@@ -214,7 +214,8 @@
       "suspend": "Suspend",
       "restore": "Restore access",
       "revokeSessions": "Sign out everywhere",
-      "deleted": "This account was deleted. No actions are available."
+      "deleted": "This account was deleted. No actions are available.",
+      "delete": "Delete account"
     },
     "dialogs": {
       "role": {
@@ -235,13 +236,18 @@
       "revoke": {
         "title": "Sign out everywhere?",
         "description": "Every active session of {{name}} ends. They can sign in again."
+      },
+      "delete": {
+        "title": "Delete this account?",
+        "description": "{{name}}'s personal data is erased and they are signed out everywhere. Booking and payment records stay, without their name. This cannot be undone. Blocked while they have upcoming bookings, payouts or a balance."
       }
     },
     "toast": {
       "roleChanged": "Role updated.",
       "suspended": "Account suspended.",
       "restored": "Access restored.",
-      "revoked": "All sessions ended."
+      "revoked": "All sessions ended.",
+      "deleted": "Account deleted."
     },
     "detail": {
       "pageTitle": "User",

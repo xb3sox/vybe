@@ -144,7 +144,7 @@
         },
         "delete": {
           "q": "How do I delete my account or get my data?",
-          "a": "There is no delete button in the app yet. Write to us through the contact page from your account email and we will handle the request. Some booking and payment records must be kept where the law requires it."
+          "a": "Go to Account settings. \"Download my data\" gives you a file with your profile, bookings, reviews, the messages you sent and your wishlist. \"Delete account\" erases your personal data and signs you out everywhere; it waits until you have no upcoming bookings or payouts. Booking and payment records are kept without your name where the law requires it."
         }
       }
     },

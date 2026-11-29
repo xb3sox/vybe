@@ -117,6 +117,25 @@ const s3Store = (): ObjectStore => {
   };
 };
 
+/** Profile photos (kit avatar route): `avatars/<userId>/<uuid>.<ext>`, always in the kit bucket. */
+const AVATAR_KEY_PATTERN =
+  /^avatars\/[A-Za-z0-9_-]+\/[0-9a-f-]{36}\.(?:png|jpe?g|webp|gif|avif)$/;
+
+export const isAvatarKey = (key: string) => AVATAR_KEY_PATTERN.test(key);
+
+/** Deletes a profile photo (account deletion). A missing object counts as deleted. */
+export const deleteAvatarObject = async (key: string) => {
+  if (!isAvatarKey(key)) {
+    throw new HttpException(HttpStatusCode.NOT_FOUND, {
+      code: "host:error.uploadNotFound",
+    });
+  }
+  const { getDeleteUrl } = await kit();
+  const { url } = await getDeleteUrl({ path: key });
+  const response = await fetch(url, { method: "DELETE" });
+  if (response.status !== 404) expectOk(response);
+};
+
 let cached: { signature: string; store: ObjectStore } | null = null;
 
 /**

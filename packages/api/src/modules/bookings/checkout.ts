@@ -27,6 +27,7 @@ import {
 } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
+import { lockActiveAccounts } from "./accounts";
 import { bookingError, isUniqueViolation } from "./errors";
 import { lockSlot, notify, reserveSeats } from "./ledger";
 import { getPaymentProvider, localePath, appUrl } from "./provider";
@@ -127,7 +128,15 @@ const reserve = async (
   tx: Tx,
   input: { userId: string; slotId: string; guests: number; now: Date },
 ): Promise<CheckoutResult> => {
-  /* Lock order: slot first (the listing is only read). */
+  /* Lock order: guest + host accounts (vs. account deletion), then slot; the listing is only read. */
+  const [owner] = await tx
+    .select({ hostId: experience.hostId })
+    .from(availabilitySlot)
+    .innerJoin(experience, eq(experience.id, availabilitySlot.experienceId))
+    .where(eq(availabilitySlot.id, input.slotId));
+  if (!owner) throw bookingError("notFound");
+  await lockActiveAccounts(tx, [input.userId, owner.hostId]);
+
   const slot = await lockSlot(tx, input.slotId);
   if (!slot) throw bookingError("notFound");
   /* Shared lock: a host pausing the listing (FOR UPDATE) waits for this

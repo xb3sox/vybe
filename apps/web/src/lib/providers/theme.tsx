@@ -28,9 +28,10 @@ export const useThemeConfig = create<{
 
 interface ThemeProviderProps {
   readonly children: React.ReactNode;
+  readonly nonce?: string;
 }
 
-export const ThemeProvider = memo<ThemeProviderProps>(({ children }) => {
+export const ThemeProvider = memo<ThemeProviderProps>(({ children, nonce }) => {
   const config = useThemeConfig((s) => s.config);
 
   useEffect(() => {
@@ -62,6 +63,7 @@ export const ThemeProvider = memo<ThemeProviderProps>(({ children }) => {
       defaultTheme={appConfig.theme.mode}
       enableSystem
       disableTransitionOnChange
+      nonce={nonce}
       scriptProps={{
         type:
           typeof window === "undefined"

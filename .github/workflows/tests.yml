@@ -63,5 +63,5 @@ jobs:
       - name: 🧪 Test
         run: node --run test
 
-      - name: 🛡️ Audit (production dependencies, fails on critical)
+      - name: 🛡️ Audit (production dependencies, fails on high)
         run: node --run audit:prod

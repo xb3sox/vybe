@@ -8,7 +8,10 @@
       "env": [
         "CONTACT_EMAIL",
         "SUPPORT_EMAIL",
+        "CSP_REPORT_ONLY",
 
+        "TRUST_PROXY",
+        "PASSWORD_BREACH_CHECK",
         "BETTER_AUTH_URL",
         "BETTER_AUTH_SECRET",
         "APPLE_CLIENT_ID",

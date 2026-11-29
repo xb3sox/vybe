@@ -8,6 +8,7 @@ import { jobRun } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { logger } from "@workspace/shared/logger";
 
+import { purgeRateLimits } from "../../lib/rate-limit";
 import { retryCancelledSlots } from "../bookings/cancel";
 import { completeDueBookings } from "../bookings/complete";
 import { expireHolds } from "../bookings/holds";
@@ -41,6 +42,8 @@ export const JOBS = {
     };
   },
   uploads: () => expirePendingUploads(),
+  /** Drops rate-limit windows idle for two days (security hardening). */
+  "rate-limits": () => purgeRateLimits(),
 } as const;
 
 export type JobName = keyof typeof JOBS;
