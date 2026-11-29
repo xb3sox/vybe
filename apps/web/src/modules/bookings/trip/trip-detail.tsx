@@ -1,5 +1,5 @@
-import { formatDate, formatMoney, formatTime } from "@workspace/i18n";
 import { getCityLabel } from "@workspace/api/lib/experiences";
+import { formatDate, formatMoney, formatTime } from "@workspace/i18n";
 import { BookingStatus } from "@workspace/shared/constants";
 import { Icons } from "@workspace/ui-web/icons";
 

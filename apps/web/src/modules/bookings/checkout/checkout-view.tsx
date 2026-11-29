@@ -1,3 +1,4 @@
+import { getCityLabel } from "@workspace/api/lib/experiences";
 import {
   formatDate,
   formatDateTime,
@@ -5,7 +6,6 @@ import {
   formatTime,
 } from "@workspace/i18n";
 import { FULL_REFUND_WINDOW_MS } from "@workspace/payments/pricing";
-import { getCityLabel } from "@workspace/api/lib/experiences";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
