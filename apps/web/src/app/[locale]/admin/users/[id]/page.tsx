@@ -1,71 +1,35 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { notFound } from "next/navigation";
-
-import { getUser } from "~/lib/auth/server";
+import { pathsConfig } from "~/config/paths";
+import { getFreshSession } from "~/lib/auth/server";
 import { getTranslation } from "~/lib/i18n";
 import { getMetadata } from "~/lib/metadata";
-import { getQueryClient } from "~/lib/query/server";
-import { admin } from "~/modules/admin/lib/api";
-import { AccountsDataTable } from "~/modules/admin/users/user/accounts/data-table/accounts-data-table";
-import { UserDetails } from "~/modules/admin/users/user/details";
-import { UserHeader } from "~/modules/admin/users/user/header";
-import { SessionsList } from "~/modules/admin/users/user/sessions/sessions-list";
+import { AdminPage } from "~/modules/moderation/components/admin-page";
+import { BackLink } from "~/modules/moderation/components/back-link";
+import { getUser } from "~/modules/moderation/lib/api";
+import { UserDetail } from "~/modules/moderation/users/user-detail";
 
-export const generateMetadata = async ({
-  params,
-}: {
-  params: Promise<{ id: string; locale: string }>;
-}) => {
-  const { id } = await params;
-  const user = await getUser({ id });
+export const generateMetadata = getMetadata({
+  title: "moderation:users.detail.pageTitle",
+});
 
-  if (!user) {
-    return notFound();
-  }
-
-  return getMetadata({
-    title: user.name,
-  })({ params });
-};
-
-export default async function UserPage({
+export default async function AdminUserPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { t } = await getTranslation({ ns: "common" });
   const { id } = await params;
-  const user = await getUser({ id });
-
-  if (!user) {
-    return notFound();
-  }
-
-  const queryClient = getQueryClient();
-  queryClient.setQueryData(admin.queries.users.get({ id }).queryKey, user);
-
-  const sections = [
-    {
-      label: t("accounts"),
-      component: <AccountsDataTable id={id} />,
-    },
-  ];
+  const { t } = await getTranslation({ ns: "moderation" });
+  const [user, session] = await Promise.all([getUser(id), getFreshSession()]);
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <UserHeader id={id} />
-      <UserDetails id={id} />
-      <div className="mt-4 flex w-full flex-col gap-10">
-        {sections.map(({ label, component }) => (
-          <section key={label} className="flex w-full flex-col gap-4">
-            <header>
-              <h3 className="text-xl font-semibold tracking-tight">{label}</h3>
-            </header>
-            {component}
-          </section>
-        ))}
-        <SessionsList id={id} />
-      </div>
-    </HydrationBoundary>
+    <AdminPage
+      title={user.name}
+      before={
+        <BackLink href={pathsConfig.admin.users.index}>
+          {t("users.back")}
+        </BackLink>
+      }
+    >
+      <UserDetail user={user} isSelf={session?.user.id === user.id} />
+    </AdminPage>
   );
 }

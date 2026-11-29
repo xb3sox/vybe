@@ -1,8 +1,10 @@
 import { and, eq } from "@workspace/db";
-import { account, adminAuditLog, session, user } from "@workspace/db/schema";
+import { account, adminAuditLog, user } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
+
+import { suspendNonAdmin } from "../../moderation/suspend";
 
 import type { BanUserInput } from "../../../schema";
 
@@ -91,17 +93,7 @@ export const banUser = async ({
     : null;
 
   return db.transaction(async (tx) => {
-    const [updated] = await tx
-      .update(user)
-      .set({ banned: true, banReason: reason, banExpires })
-      .where(eq(user.id, userId))
-      .returning({ id: user.id });
-
-    if (!updated) {
-      throw notFound();
-    }
-
-    await tx.delete(session).where(eq(session.userId, userId));
+    await suspendNonAdmin(tx, { userId, reason, banExpires });
     await audit(tx, actor, {
       action: "user.suspend",
       targetId: userId,

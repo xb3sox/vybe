@@ -54,6 +54,18 @@ const DISABLED_PATH_PREFIXES = [
   /* Admin suspensions go through the audited `/api/admin/users/:id/{ban,unban}`. */
   "/admin/ban-user",
   "/admin/unban-user",
+  /*
+   * The rest of the admin plugin's mutations write no `admin_audit_log` row, so they are
+   * refused: roles, sessions and suspensions go through the audited `/api/moderation/*` and
+   * `/api/admin/users/*` routes; password set, name edit, user creation and impersonation
+   * have no audited replacement yet.
+   */
+  "/admin/set-role",
+  "/admin/create-user",
+  "/admin/update-user",
+  "/admin/set-user-password",
+  "/admin/revoke-user-session",
+  "/admin/impersonate-user",
 ];
 
 /** A social provider is ON only when both of its keys are present. */

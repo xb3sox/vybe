@@ -47,13 +47,16 @@ const pathsConfig = {
   admin: {
     index: ADMIN_PREFIX,
     listings: `${ADMIN_PREFIX}/listings`,
+    listing: (id: string) => `${ADMIN_PREFIX}/listings/${id}`,
     users: {
       index: `${ADMIN_PREFIX}/users`,
       user: (id: string) => `${ADMIN_PREFIX}/users/${id}`,
     },
     reports: `${ADMIN_PREFIX}/reports`,
+    report: (id: string) => `${ADMIN_PREFIX}/reports/${id}`,
     payouts: `${ADMIN_PREFIX}/payouts`,
     content: `${ADMIN_PREFIX}/content`,
+    audit: `${ADMIN_PREFIX}/audit`,
   },
   marketing: {
     becomeAHost: "/become-a-host",
