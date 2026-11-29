@@ -16,6 +16,7 @@ import {
   lastLoginMethod,
 } from "better-auth/plugins";
 
+import { sql } from "@workspace/db";
 import * as schema from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { EmailTemplate } from "@workspace/email";
@@ -173,6 +174,23 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
+    /* Emails slice (jobs): a one-time welcome through the outbox (deduped per user). Never blocks verification. */
+    afterEmailVerification: async (verified) => {
+      try {
+        await db
+          .insert(schema.emailOutbox)
+          .values({
+            userId: verified.id,
+            template: EmailTemplate.WELCOME,
+            locale: sql`coalesce((select ${schema.user.locale} from ${schema.user} where ${schema.user.id} = ${verified.id}), 'ar')`,
+            data: {},
+            dedupeKey: `welcome:${verified.id}`,
+          })
+          .onConflictDoNothing({ target: schema.emailOutbox.dedupeKey });
+      } catch (error) {
+        logger.error(error, "could not queue the welcome email");
+      }
+    },
     sendVerificationEmail: async ({ user, url }, request) =>
       sendEmail({
         to: user.email,

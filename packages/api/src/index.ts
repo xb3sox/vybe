@@ -16,6 +16,7 @@ import { bookingsRouter } from "./modules/bookings/router";
 import { communitiesRouter } from "./modules/communities/router";
 import { experiencesRouter } from "./modules/experiences/router";
 import { hostRouter } from "./modules/host/router";
+import { jobsRouter } from "./modules/jobs/router";
 import { messagesRouter } from "./modules/messages/router";
 import { moderationRouter } from "./modules/moderation/router";
 import { notificationsRouter } from "./modules/notifications/router";
@@ -39,6 +40,11 @@ const appRouter = new Hono()
     some(
       (c: Context) =>
         !!c.req.header("x-client-platform")?.startsWith(Platform.MOBILE),
+      /* Scheduler calls: Bearer secret and no cookies, so there is no ambient credential to forge (the route still checks the secret). */
+      (c: Context) =>
+        c.req.path.startsWith("/api/jobs/") &&
+        !c.req.header("cookie") &&
+        !!c.req.header("authorization")?.startsWith("Bearer "),
       csrf({
         origin: (origin, c) =>
           [...auth.options.trustedOrigins, new URL(c.req.url).origin].some(
@@ -78,6 +84,7 @@ const appRouter = new Hono()
   .route("/host", hostRouter)
   .route("/payouts", payoutsRouter)
   .route("/uploads", uploadsRouter)
+  .route("/jobs", jobsRouter)
   .route("/moderation", moderationRouter)
   .onError(onError);
 

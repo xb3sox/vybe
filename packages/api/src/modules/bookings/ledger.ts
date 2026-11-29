@@ -14,6 +14,9 @@ import {
 import { db } from "@workspace/db/server";
 import { PaymentStatus, SlotStatus } from "@workspace/shared/constants";
 
+import { enqueueBookingEmail } from "../jobs/enqueue";
+
+import type { BookingEmailExtra } from "../jobs/enqueue";
 import type { Booking, Payment } from "@workspace/db/schema";
 import type { NotificationType } from "@workspace/shared/constants";
 
@@ -124,8 +127,10 @@ export const notify = async (
   input: {
     userId: string;
     type: NotificationType;
-    booking: Pick<Booking, "id" | "code" | "titleAr" | "titleEn">;
+    booking: Booking;
     link: string;
+    /** Facts the matching email needs (refund owed, who cancelled). */
+    email?: BookingEmailExtra;
   },
 ) => {
   await tx.insert(notification).values({
@@ -138,5 +143,12 @@ export const notify = async (
       titleEn: input.booking.titleEn,
     },
     link: input.link,
+  });
+  /* Emails slice (jobs): the matching email goes to the outbox in this same transaction. */
+  await enqueueBookingEmail(tx, {
+    userId: input.userId,
+    type: input.type,
+    booking: input.booking,
+    extra: input.email,
   });
 };

@@ -13,3 +13,4 @@ export * from "./communities-ext";
 export * from "./engagement";
 export * from "./moderation";
 export * from "./moderation-ext";
+export * from "./jobs-ext";

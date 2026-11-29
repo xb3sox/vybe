@@ -10,3 +10,4 @@ export const EmailProvider = {
 export type EmailProvider = (typeof EmailProvider)[keyof typeof EmailProvider];
 
 export * from "./templates";
+export * from "./vybe";

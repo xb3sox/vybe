@@ -20,4 +20,5 @@ export const ar = {
   pages: () => import("./pages.json"),
   reviews: () => import("./reviews.json"),
   notifications: () => import("./notifications.json"),
+  emails: () => import("./emails.json"),
 } as const;

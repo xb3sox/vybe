@@ -23,6 +23,7 @@ import {
   inArray,
   isNull,
   lt,
+  lte,
   or,
   sql,
 } from "@workspace/db";
@@ -42,6 +43,7 @@ import {
 } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
+import { enqueueEmail } from "../jobs/enqueue";
 import { bookingError } from "./errors";
 import { SANDBOX_PROVIDER, settledTotals, syncPaymentTotals } from "./ledger";
 import { getPaymentProvider } from "./provider";
@@ -135,6 +137,32 @@ const recordRefund = async (
      that module reads the ledger through this one. */
   const { applyRefundToHostEarning } = await import("../payouts/adjustments");
   await applyRefundToHostEarning(tx, input.bookingId);
+
+  /* Emails slice (jobs): tell the guest the money went back, same transaction, once per refund row. */
+  const [owner] = await tx
+    .select({
+      guestId: booking.guestId,
+      code: booking.code,
+      titleAr: booking.titleAr,
+      titleEn: booking.titleEn,
+    })
+    .from(booking)
+    .where(eq(booking.id, input.bookingId));
+  if (owner) {
+    await enqueueEmail(tx, {
+      userId: owner.guestId,
+      template: "refund-issued",
+      data: {
+        bookingId: input.bookingId,
+        code: owner.code,
+        titleAr: owner.titleAr,
+        titleEn: owner.titleEn,
+        amountHalalas: input.amountHalalas,
+        currency: input.currency,
+      },
+      dedupeKey: `refund-issued:${input.operationKey}`,
+    });
+  }
 
   return input.amountHalalas;
 };
@@ -354,6 +382,19 @@ const absorbExternal = async (
     return updated ?? null;
   });
 
+/** An unresolved attempt is retried by the sweep no sooner than this (so stuck ones never starve newer ones). */
+const deferAttempt = async (attemptId: string, now: Date) => {
+  await db
+    .update(bookingRefund)
+    .set({ nextAttemptAt: new Date(now.getTime() + REFUND_RETRY_GRACE_MS) })
+    .where(
+      and(
+        eq(bookingRefund.id, attemptId),
+        eq(bookingRefund.status, BookingRefundStatus.PENDING),
+      ),
+    );
+};
+
 /** Step 2 — no locks held. Returns what the provider confirmed for this attempt. */
 const processOne = async (attemptId: string, now: Date) => {
   const provider = getPaymentProvider();
@@ -367,6 +408,7 @@ const processOne = async (attemptId: string, now: Date) => {
   try {
     state = await provider.fetchCharge(attempt.providerChargeRef);
   } catch {
+    await deferAttempt(attempt.id, now);
     return 0; /* Unresolved: try again later. */
   }
 
@@ -386,6 +428,7 @@ const processOne = async (attemptId: string, now: Date) => {
     }
     /* The provider may still be processing a timed-out request: never re-send early. */
     if (now.getTime() - attempt.postedAt.getTime() < REFUND_RETRY_GRACE_MS) {
+      await deferAttempt(attempt.id, now);
       return 0;
     }
   } else if (state.refundedHalalas > attempt.baseRefundedHalalas) {
@@ -424,6 +467,7 @@ const processOne = async (attemptId: string, now: Date) => {
       attemptId: attempt.id,
       error: error instanceof Error ? error.message : "unknown",
     });
+    await deferAttempt(attempt.id, now);
     return 0;
   }
 };
@@ -432,16 +476,27 @@ const processOne = async (attemptId: string, now: Date) => {
 export const processRefunds = async (
   attemptIds: string[],
   now = new Date(),
+  deadline?: number,
 ) => {
   let confirmed = 0;
-  for (const id of attemptIds) confirmed += await processOne(id, now);
+  for (const id of attemptIds) {
+    if (deadline !== undefined && Date.now() >= deadline) break;
+    confirmed += await processOne(id, now);
+  }
   return confirmed;
 };
 
 /** Cron + pre-step of every refund: resolve open attempts (oldest first). */
 export const resolvePendingRefunds = async (
-  options: { bookingId?: string; now?: Date; limit?: number } = {},
+  options: {
+    bookingId?: string;
+    now?: Date;
+    limit?: number;
+    /** Epoch ms after which no further attempt is started (sweep budget). */
+    deadline?: number;
+  } = {},
 ) => {
+  const now = options.now ?? new Date();
   const open = await db
     .select({ id: bookingRefund.id })
     .from(bookingRefund)
@@ -450,14 +505,23 @@ export const resolvePendingRefunds = async (
         eq(bookingRefund.status, BookingRefundStatus.PENDING),
         options.bookingId
           ? eq(bookingRefund.bookingId, options.bookingId)
-          : undefined,
+          : /* The sweep takes only due attempts, earliest due first. */
+            or(
+              isNull(bookingRefund.nextAttemptAt),
+              lte(bookingRefund.nextAttemptAt, now),
+            ),
       ),
     )
-    .orderBy(asc(bookingRefund.createdAt))
+    .orderBy(
+      asc(
+        sql`coalesce(${bookingRefund.nextAttemptAt}, ${bookingRefund.createdAt})`,
+      ),
+    )
     .limit(options.limit ?? 100);
   const confirmed = await processRefunds(
     open.map((row) => row.id),
-    options.now,
+    now,
+    options.deadline,
   );
   return { attempted: open.length, confirmedHalalas: confirmed };
 };

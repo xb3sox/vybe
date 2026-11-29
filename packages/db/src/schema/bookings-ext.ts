@@ -139,6 +139,8 @@ export const bookingRefund = pgTable(
     refundedHalalas: integer().notNull().default(0),
     /** Last time the request was sent; null = never sent. */
     postedAt: tstz(),
+    /** Set when an attempt stays unresolved: the sweep only picks due attempts (null = due now). */
+    nextAttemptAt: tstz(),
     settledAt: tstz(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
