@@ -8,6 +8,8 @@ import {
 import { db } from "@workspace/db/server";
 import { SlotStatus } from "@workspace/shared/constants";
 
+import { publicName } from "../../lib/public-name";
+import { authorIsActive } from "../reviews/aggregate";
 import {
   cardColumns,
   inBookingWindow,
@@ -36,7 +38,11 @@ const SIMILAR_LIMIT = 4;
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
 
 const visibleReviews = (experienceId: string) =>
-  and(eq(review.experienceId, experienceId), eq(review.hidden, false));
+  and(
+    eq(review.experienceId, experienceId),
+    eq(review.hidden, false),
+    authorIsActive,
+  );
 
 /**
  * Upcoming open slots with live seat counts, soonest first.
@@ -76,6 +82,7 @@ export const getReviewSummary = async (
   const rows = await db
     .select({ rating: review.rating, count: count() })
     .from(review)
+    .innerJoin(user, eq(user.id, review.authorId))
     .where(visibleReviews(experienceId))
     .groupBy(review.rating);
 
@@ -111,6 +118,7 @@ export const getReviews = async (
         hostReply: review.hostReply,
         hostRepliedAt: review.hostRepliedAt,
         authorName: user.name,
+        authorEmail: user.email,
         authorImage: user.image,
         authorDeletedAt: user.deletedAt,
       })
@@ -123,6 +131,7 @@ export const getReviews = async (
     db
       .select({ total: count() })
       .from(review)
+      .innerJoin(user, eq(user.id, review.authorId))
       .where(visibleReviews(experienceId)),
   ]);
 
@@ -132,7 +141,9 @@ export const getReviews = async (
     comment: row.comment,
     createdAt: row.createdAt.toISOString(),
     author: {
-      name: row.authorDeletedAt ? "" : firstName(row.authorName),
+      name: row.authorDeletedAt
+        ? ""
+        : firstName(publicName(row.authorName, row.authorEmail)),
       image: row.authorDeletedAt ? null : row.authorImage,
     },
     hostReply: row.hostReply,

@@ -1,4 +1,7 @@
 import {
+  Bell,
+  Flag,
+  Pencil,
   Heart,
   Compass,
   Ticket,
@@ -102,6 +105,9 @@ import { Icons as GlobalIcons } from "@workspace/ui/assets";
 
 export const Icons = {
   ...GlobalIcons,
+  Bell,
+  Flag,
+  Pencil,
   Heart,
   Compass,
   Ticket,

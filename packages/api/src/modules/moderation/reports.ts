@@ -456,6 +456,7 @@ export const resolveReport = ({
       .select({
         targetType: report.targetType,
         targetId: report.targetId,
+        reporterId: report.reporterId,
       })
       .from(report)
       .where(eq(report.id, id));
@@ -512,6 +513,16 @@ export const resolveReport = ({
 
       await suspendOwner(tx, target.ownerId, actor, reason);
     }
+
+    /* Tell the reporter it was reviewed (no copy stored: the client renders the event). */
+    await notifyUser(tx, {
+      userId: row.reporterId,
+      type: NotificationType.ADMIN,
+      data: {
+        event: dismissed ? "report.dismissed" : "report.resolved",
+        targetType: target.type,
+      },
+    });
 
     await writeAudit(tx, actor, {
       action: dismissed ? "report.dismiss" : "report.resolve",

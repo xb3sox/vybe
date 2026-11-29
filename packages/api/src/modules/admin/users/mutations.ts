@@ -5,6 +5,7 @@ import { HttpStatusCode } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
 
 import { suspendNonAdmin } from "../../moderation/suspend";
+import { refreshAuthorRatings } from "../../reviews/aggregate";
 
 import type { BanUserInput } from "../../../schema";
 
@@ -123,6 +124,7 @@ export const unbanUser = async ({
       throw notFound();
     }
 
+    await refreshAuthorRatings(tx, userId);
     await audit(tx, actor, { action: "user.unsuspend", targetId: userId });
 
     return { success: true };

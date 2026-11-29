@@ -23,6 +23,7 @@ import { organizationRouter } from "./modules/organization/router";
 import { paymentsRouter } from "./modules/payments/router";
 import { payoutsRouter } from "./modules/payouts/router";
 import { profileRouter } from "./modules/profile/router";
+import { reportsRouter } from "./modules/reports/router";
 import { reviewsRouter } from "./modules/reviews/router";
 import { uploadsRouter } from "./modules/uploads/router";
 import { userRouter } from "./modules/user/router";
@@ -68,6 +69,7 @@ const appRouter = new Hono()
   .route("/bookings", bookingsRouter)
   .route("/payments", paymentsRouter)
   .route("/reviews", reviewsRouter)
+  .route("/reports", reportsRouter)
   .route("/wishlist", wishlistRouter)
   .route("/communities", communitiesRouter)
   .route("/messages", messagesRouter)

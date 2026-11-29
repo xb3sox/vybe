@@ -8,6 +8,7 @@ import {
 import { db } from "@workspace/db/server";
 import { NotificationType } from "@workspace/shared/constants";
 
+import { notify } from "../notifications/notify";
 import { canWriteTo, otherOf, participantThread } from "./access";
 import { messageError } from "./errors";
 import { MESSAGES_PAGE, MESSAGES_PER_MINUTE } from "./schema";
@@ -32,7 +33,6 @@ export type MessageDto = ReturnType<typeof toDto>;
  * Collapses "new message" notifications per thread while unread: the first message inserts a
  * row, later ones bump its count and time instead of adding rows. Same shape the notifications
  * feature writes (`type` + facts in `data`, copy rendered by the client per language).
- * TODO(notifications): switch to `notify(tx, …)` once the engagement PR (#90) is on v2.
  */
 const notifyNewMessage = async (
   tx: Tx,
@@ -70,7 +70,7 @@ const notifyNewMessage = async (
     return;
   }
 
-  await tx.insert(notification).values({
+  await notify(tx, {
     userId: input.recipientId,
     type: NotificationType.MESSAGE,
     data: {

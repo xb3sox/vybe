@@ -1,3 +1,136 @@
 {
-  "title": "الإشعارات"
+  "title": "الإشعارات",
+  "description": "تحديثات عن حجوزاتك وتقييماتك وتجاربك.",
+  "bell": {
+    "label": "الإشعارات",
+    "unread": "الإشعارات، غير المقروءة: {{count}}",
+    "viewAll": "عرض كل الإشعارات",
+    "markAll": "تحديد الكل كمقروء",
+    "empty": "لا جديد لديك الآن.",
+    "loading": "جارٍ التحميل",
+    "failed": "تعذّر تحميل الإشعارات."
+  },
+  "page": {
+    "markAll": "تحديد الكل كمقروء",
+    "all": "الكل",
+    "unread": "غير المقروءة",
+    "filters": "تصفية الإشعارات",
+    "emptyAll": {
+      "title": "لا توجد إشعارات بعد",
+      "body": "ستظهر هنا تحديثات الحجوزات والتقييمات والقرارات المتعلقة بتجاربك."
+    },
+    "emptyUnread": {
+      "title": "لا جديد لديك",
+      "body": "لا يوجد ما يستحق القراءة الآن."
+    },
+    "previous": "الصفحة السابقة",
+    "next": "الصفحة التالية",
+    "current": "الصفحة {{page}} من {{total}}",
+    "pages": "صفحات الإشعارات"
+  },
+  "item": {
+    "unreadDot": "غير مقروء",
+    "markRead": "تحديد كمقروء",
+    "reason": "السبب: {{reason}}"
+  },
+  "types": {
+    "BOOKING_CONFIRMED": {
+      "title": "تم تأكيد الحجز",
+      "body": "{{title}} · {{code}}"
+    },
+    "BOOKING_CANCELLED": {
+      "title": "تم إلغاء الحجز",
+      "body": "{{title}} · {{code}}"
+    },
+    "BOOKING_AMENDED": {
+      "title": "تم تعديل الحجز",
+      "body": "{{title}} · {{code}}"
+    },
+    "NEW_BOOKING": {
+      "title": "حجز جديد",
+      "body": "{{title}} · {{code}}"
+    },
+    "COMPLETION": {
+      "title": "كيف كانت التجربة؟",
+      "body": "انتهت تجربة {{title}}. شاركنا تقييمك ليستفيد الضيوف الآخرون."
+    },
+    "REMINDER": {
+      "title": "موعدك قريب",
+      "body": "تبدأ تجربة {{title}} قريبًا."
+    },
+    "MESSAGE": {
+      "title": "رسالة جديدة",
+      "body": "وصلتك رسالة جديدة."
+    },
+    "COMMUNITY": {
+      "title": "جديد المجتمع",
+      "body": "هناك جديد في مجتمعك."
+    },
+    "PAYOUT": {
+      "title": "تحديث التحويل",
+      "body": "افتح الأرباح لتعرف التفاصيل."
+    },
+    "ADMIN": {
+      "title": "رسالة من Vybe",
+      "body": "افتحها لتقرأ المزيد."
+    },
+    "REVIEW_RECEIVED": {
+      "title": "تقييم جديد",
+      "body": "{{title}}"
+    }
+  },
+  "events": {
+    "review_received": {
+      "title": "تقييم جديد: {{rating}} من 5",
+      "body": "{{title}}"
+    },
+    "review_reply": {
+      "title": "ردّ المستضيف على تقييمك",
+      "body": "{{title}}"
+    },
+    "listing_approve": {
+      "title": "تجربتك أصبحت منشورة",
+      "body": "تمت الموافقة على {{title}} ويمكن للضيوف حجزها."
+    },
+    "listing_reject": {
+      "title": "تجربتك تحتاج إلى تعديل",
+      "body": "لم تتم الموافقة على {{title}}."
+    },
+    "listing_suspend": {
+      "title": "تم إيقاف تجربتك مؤقتًا",
+      "body": "لا يمكن حجز {{title}} حاليًا."
+    },
+    "listing_restore": {
+      "title": "عادت تجربتك",
+      "body": "{{title}} منشورة من جديد."
+    },
+    "payout_paid": {
+      "title": "تم إرسال التحويل",
+      "body": "المبلغ {{amount}} في طريقه إلى حسابك البنكي."
+    },
+    "payout_rejected": {
+      "title": "تم رفض طلب التحويل",
+      "body": "عاد المبلغ {{amount}} إلى رصيدك المتاح."
+    },
+    "report_warn": {
+      "title": "تنبيه من فريق Vybe",
+      "body": "تم قبول بلاغ بشأن محتواك."
+    },
+    "content_hidden": {
+      "title": "تم إخفاء محتواك",
+      "body": "لأنه لا يتوافق مع قواعد المجتمع."
+    },
+    "content_restored": {
+      "title": "عاد محتواك ظاهرًا",
+      "body": "أعاده فريق Vybe."
+    },
+    "report_resolved": {
+      "title": "تمت مراجعة بلاغك",
+      "body": "شكرًا لمساعدتك في إبقاء Vybe آمنًا."
+    },
+    "report_dismissed": {
+      "title": "تمت مراجعة بلاغك",
+      "body": "لم نجد مخالفة هذه المرة. شكرًا لإبلاغنا."
+    }
+  }
 }

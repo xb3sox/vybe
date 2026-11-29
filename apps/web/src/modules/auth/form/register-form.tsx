@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { memo } from "react";
 import { Controller, useForm } from "react-hook-form";
 
-import { generateName, registerSchema } from "@workspace/auth";
+import { registerSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
 import { Button } from "@workspace/ui-web/button";
 import { Field, FieldError, FieldLabel } from "@workspace/ui-web/field";
@@ -29,6 +29,7 @@ interface RegisterFormProps {
 export const RegisterForm = memo<RegisterFormProps>(
   ({ redirectTo = pathsConfig.index, email }) => {
     const { t } = useTranslation(["common", "auth"]);
+    const { t: tProfile } = useTranslation("profile");
 
     const form = useForm({
       resolver: standardSchemaResolver(registerSchema),
@@ -65,7 +66,8 @@ export const RegisterForm = memo<RegisterFormProps>(
               form.handleSubmit((data) =>
                 signUp.mutateAsync({
                   ...data,
-                  name: generateName(data.email),
+                  /* Never the email: the name is public. A neutral one until they pick their own. */
+                  name: tProfile("public.anonymous"),
                   callbackURL: redirectTo,
                 }),
               ),
