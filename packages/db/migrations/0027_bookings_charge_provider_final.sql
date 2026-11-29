@@ -1,0 +1,1 @@
+ALTER TABLE "booking_charge" ADD COLUMN "provider_final_at" timestamp with time zone;

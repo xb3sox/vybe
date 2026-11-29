@@ -14,7 +14,7 @@ import {
 } from "@workspace/shared/constants";
 
 import { enqueueEmail } from "../jobs/enqueue";
-import { reconcileRecentEarnings } from "../payouts/earnings";
+import { reconcileEarningsFundingPayout } from "../payouts/earnings";
 import {
   conflict,
   invalid,
@@ -153,9 +153,10 @@ const isUniqueViolation = (error: unknown): boolean => {
 
 /**
  * Claim a pending payout BEFORE sending the bank transfer. Idempotent for the claimer.
- * Refunds made at the provider since the request are pulled in first (throws
- * when the provider cannot be read): one that eats into the reservation
- * releases the unclaimed request, which the locked re-check then refuses.
+ * Refunds made at the provider on ANY earning that could fund this request are
+ * pulled in first (throws when the provider cannot be read): one that eats
+ * into the reservation releases the unclaimed request, which the locked
+ * re-check then refuses.
  */
 export const claimPayout = async ({
   id,
@@ -165,11 +166,15 @@ export const claimPayout = async ({
   actor: AuditActor;
 }) => {
   const [head] = await db
-    .select({ hostId: payout.hostId, status: payout.status })
+    .select({
+      hostId: payout.hostId,
+      status: payout.status,
+      createdAt: payout.createdAt,
+    })
     .from(payout)
     .where(eq(payout.id, id));
   if (head?.status === PayoutStatus.PENDING) {
-    await reconcileRecentEarnings(head.hostId);
+    await reconcileEarningsFundingPayout(head.hostId, head.createdAt);
   }
   return claimLocked({ id, actor });
 };

@@ -329,3 +329,162 @@ describe("a payout claim sees provider refunds first (P1-6)", () => {
     });
   });
 });
+
+/* ---- Re-review follow-ups (R1–R4) ---- */
+
+const DAY = 24 * HOUR;
+
+const refundsOf = async (bookingId: string) =>
+  (await t.movementsOf(bookingId))
+    .filter((row) => row.type === "REFUND")
+    .map((row) => row.amountHalalas)
+    .sort((a, b) => a - b);
+
+/** A guest cancels inside 24 h (owed 10 000 of 22 400) and the refund request is lost. */
+const lostPartialRefund = async () => {
+  const { slotId } = await t.createListing({ startsInMs: 10 * HOUR });
+  const made = await t.confirmedBooking(slotId, 2);
+  t.payments.fakePaymentControls.dropRefunds(made.providerRef, 1);
+  await t.service.cancelBooking({
+    bookingId: made.bookingId,
+    actor: { id: made.guestId, role: "GUEST" },
+  });
+  return made;
+};
+
+const owedOn = (bookingId: string) =>
+  t.db.transaction((tx) => refunds.openRefundTotal(tx, bookingId));
+
+describe("a payout claim reconciles every earning that funds it (R1)", () => {
+  it("an old, refunded earning cannot fund the claimed transfer", async () => {
+    const host = await t.signIn({ role: "HOST" });
+    const booking = await t.startedBooking(host.id);
+    expect(
+      (
+        await t.hostCall(`/host/bookings/${booking.bookingId}/complete`, host, {
+          method: "POST",
+        })
+      ).status,
+    ).toBe(200);
+    /* Credited 40 days ago: outside the request-time window. */
+    await t.db
+      .update(t.schema.hostEarning)
+      .set({ createdAt: new Date(Date.now() - 40 * DAY) })
+      .where(t.orm.eq(t.schema.hostEarning.bookingId, booking.bookingId));
+    await t.hostCall("/payouts/destination", host, {
+      method: "PUT",
+      json: { holderName: "Noura Al-Harbi", iban: VALID_IBAN },
+    });
+    const requested = await t.hostCall("/payouts", host, {
+      json: { amountHalalas: 17_600, idempotencyKey: "r1-old-earning" },
+    });
+    expect(requested.status).toBe(201);
+    const { id } = (await requested.json()) as { id: string };
+
+    t.payments.fakePaymentControls.externalRefund(booking.providerRef, 11_200);
+
+    const admin = { id: (await t.createUser("ADMIN")).id, name: "Ops" };
+    await expect(claimPayout({ id, actor: admin })).rejects.toMatchObject({
+      status: 409,
+    });
+    const [row] = await t.db
+      .select()
+      .from(t.schema.payout)
+      .where(t.orm.eq(t.schema.payout.id, id));
+    expect(row?.status).toBe("REJECTED");
+    expect(await t.balanceOf(host.id)).toMatchObject({
+      availableHalalas: 7_744,
+      reservedHalalas: 0,
+    });
+  });
+});
+
+describe("REVIEW refunds are still re-read (R2)", () => {
+  it("a refund that lands after REVIEW is ledgered and closes the attempt", async () => {
+    const { bookingId, providerRef } = await lostPartialRefund();
+    const pastBound = Date.now() + refunds.REFUND_REVIEW_AFTER_MS + HOUR;
+    await t.service.resolvePendingRefunds({ now: new Date(pastBound) });
+    expect((await refundAttemptsOf(bookingId))[0]?.status).toBe("REVIEW");
+
+    /* The request did go through after all (or an operator refunded it). */
+    t.payments.fakePaymentControls.externalRefund(providerRef, 10_000);
+    await t.service.resolvePendingRefunds({ bookingId });
+
+    expect((await refundAttemptsOf(bookingId))[0]).toMatchObject({
+      status: "SUCCEEDED",
+      refundedHalalas: 10_000,
+    });
+    expect(await refundsOf(bookingId)).toEqual([10_000]);
+    expect(await owedOn(bookingId)).toBe(0);
+    expect((await t.bookingOf(bookingId))?.refundedHalalas).toBe(10_000);
+    /* Never re-sent: the provider only saw the one refund. */
+    expect(
+      t.payments.fakePaymentControls.peek(providerRef).refundedHalalas,
+    ).toBe(10_000);
+  });
+});
+
+describe("a partly visible refund keeps the rest owed (R3)", () => {
+  it("ledgers the visible part, parks the rest in REVIEW, closes it once all is visible", async () => {
+    const { bookingId, providerRef } = await lostPartialRefund();
+    t.payments.fakePaymentControls.externalRefund(providerRef, 4_000);
+    await t.service.resolvePendingRefunds({
+      now: new Date(Date.now() + refunds.REFUND_RETRY_GRACE_MS + 60_000),
+    });
+
+    expect((await refundAttemptsOf(bookingId))[0]).toMatchObject({
+      status: "REVIEW",
+      refundedHalalas: 4_000,
+    });
+    expect(await refundsOf(bookingId)).toEqual([4_000]);
+    expect(await owedOn(bookingId)).toBe(6_000);
+
+    t.payments.fakePaymentControls.externalRefund(providerRef, 6_000);
+    await t.service.resolvePendingRefunds({ bookingId });
+    expect((await refundAttemptsOf(bookingId))[0]?.status).toBe("SUCCEEDED");
+    expect(await refundsOf(bookingId)).toEqual([4_000, 6_000]);
+    expect(await owedOn(bookingId)).toBe(0);
+    expect((await t.bookingOf(bookingId))?.refundedHalalas).toBe(10_000);
+  });
+});
+
+describe("expired charges stay queued until the provider answers (R4)", () => {
+  it("refunds a capture found long after the hold, and stops only on a final answer", async () => {
+    const guest = await t.createUser();
+    const { slotId } = await t.createListing({ capacity: 4 });
+    const paid = await t.checkout(guest.id, slotId, 2);
+    const unpaid = await t.checkout((await t.createUser()).id, slotId, 1);
+    t.payments.fakePaymentControls.settle(paid.providerRef, "paid", "mada");
+    t.payments.fakePaymentControls.settle(unpaid.providerRef, "failed");
+
+    /* Unreachable at expiry, and for more than a week after it. */
+    const real = t.service.getPaymentProvider();
+    t.providerModule.setPaymentProviderForTests({
+      ...real,
+      fetchPayment: () => Promise.reject(new Error("provider down")),
+    });
+    const later = new Date(Date.now() + 10 * DAY);
+    try {
+      await t.service.expireHolds({ now: later });
+      await holds.reconcileExpiredCharges({ now: later });
+    } finally {
+      t.providerModule.setPaymentProviderForTests(null);
+    }
+    expect((await t.bookingOf(paid.bookingId))?.status).toBe("EXPIRED");
+    expect(await t.movementsOf(paid.bookingId)).toHaveLength(0);
+
+    /* The provider is back: the next due run settles and refunds it. */
+    const next = new Date(later.getTime() + holds.EXPIRED_RECHECK_MS + 1000);
+    await holds.reconcileExpiredCharges({ now: next });
+    expect(await refundsOf(paid.bookingId)).toEqual([22_400]);
+
+    /* A final "not paid" answer takes the other charge out of the queue. */
+    const [closed] = await t.chargesOf(unpaid.bookingId);
+    expect(closed?.providerFinalAt).toBeInstanceOf(Date);
+    await holds.reconcileExpiredCharges({
+      now: new Date(next.getTime() + 2 * holds.EXPIRED_RECHECK_MS),
+    });
+    const [after] = await t.chargesOf(unpaid.bookingId);
+    expect(after?.updatedAt.getTime()).toBe(closed?.updatedAt.getTime());
+  });
+});

@@ -15,7 +15,19 @@
  * ledger BEFORE a booking is credited, and a refund that settles afterwards
  * debits the host again (`adjustments.ts`).
  */
-import { and, desc, eq, gte, isNull, sql } from "@workspace/db";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from "@workspace/db";
 import {
   booking,
   hostBalance,
@@ -179,5 +191,53 @@ export const reconcileRecentEarnings = async (
 
   for (const { bookingId } of recent) {
     await reconcileBooking(bookingId);
+  }
+};
+
+const FUNDING_PAGE = 50;
+
+/**
+ * Before a payout is claimed (money is about to leave): re-read the provider
+ * for EVERY earning credited up to `until` (the request time) whose booking
+ * still holds money — paged, no window — so a refund on an old booking cannot
+ * fund the transfer. Throws when the provider cannot be read.
+ */
+export const reconcileEarningsFundingPayout = async (
+  hostId: string,
+  until: Date,
+) => {
+  let after: { createdAt: Date; id: string } | null = null;
+  for (;;) {
+    const page: { id: string; bookingId: string; createdAt: Date }[] = await db
+      .select({
+        id: hostEarning.id,
+        bookingId: hostEarning.bookingId,
+        createdAt: hostEarning.createdAt,
+      })
+      .from(hostEarning)
+      .innerJoin(payment, eq(payment.bookingId, hostEarning.bookingId))
+      .where(
+        and(
+          eq(hostEarning.hostId, hostId),
+          lte(hostEarning.createdAt, until),
+          lt(payment.refundedHalalas, payment.amountHalalas),
+          after
+            ? or(
+                gt(hostEarning.createdAt, after.createdAt),
+                and(
+                  eq(hostEarning.createdAt, after.createdAt),
+                  gt(hostEarning.id, after.id),
+                ),
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(asc(hostEarning.createdAt), asc(hostEarning.id))
+      .limit(FUNDING_PAGE);
+
+    for (const row of page) await reconcileBooking(row.bookingId);
+    const last = page.at(-1);
+    if (!last || page.length < FUNDING_PAGE) return;
+    after = { createdAt: last.createdAt, id: last.id };
   }
 };
