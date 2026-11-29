@@ -1,4 +1,76 @@
 {
   "title": "Experiences worth sharing",
-  "description": "Discover and book authentic experiences hosted by locals across Saudi Arabia and the Gulf."
+  "description": "Discover and book authentic experiences hosted by locals across Saudi Arabia and the Gulf.",
+  "seo": {
+    "title": "Things to do in Saudi Arabia and the Gulf",
+    "description": "Book small-group experiences led by locals across Saudi Arabia and the Gulf. See the full price in SAR before you pay, or host your own."
+  },
+  "hero": {
+    "title": "Small-group experiences, led by locals",
+    "subtitle": "Book a spot with people who share your interests, in your city or the next one over.",
+    "helper": "You pay in SAR. You see the full price before you pay.",
+    "featured": "Picked for you"
+  },
+  "search": {
+    "label": "Search experiences",
+    "where": "City",
+    "anywhere": "Any city",
+    "when": "Date",
+    "guests": "Guests",
+    "anyGuests": "Any group size",
+    "submit": "Search experiences"
+  },
+  "categories": {
+    "title": "Browse by interest"
+  },
+  "cities": {
+    "title": "Pick a city",
+    "description": "From Riyadh to the Gulf coast.",
+    "count": "Experiences: {{count}}"
+  },
+  "weekend": {
+    "title": "This weekend",
+    "description": "Friday and Saturday, with seats still open.",
+    "upcomingTitle": "Coming up",
+    "upcomingDescription": "The next dates with seats still open."
+  },
+  "topRated": {
+    "title": "Guests rated these highest",
+    "description": "Ratings come only from completed bookings."
+  },
+  "popular": {
+    "title": "Popular right now",
+    "description": "Small groups, hosted by locals."
+  },
+  "host": {
+    "title": "You know something the city wants to learn.",
+    "body": "Host an experience. You set the price, the group size and the schedule.",
+    "cta": "Start hosting"
+  },
+  "trust": {
+    "title": "Book with confidence",
+    "reviews": {
+      "title": "Reviews from real bookings",
+      "body": "Only guests who completed a booking can review it."
+    },
+    "checked": {
+      "title": "Every listing is checked",
+      "body": "Our team reviews each experience before it goes live."
+    },
+    "price": {
+      "title": "Prices in SAR, no surprises",
+      "body": "The service fee and the total are shown before you pay."
+    },
+    "groups": {
+      "title": "Small groups",
+      "body": "Every experience has a group cap, so you meet people, not a crowd."
+    },
+    "link": "Read about trust and safety"
+  },
+  "seeAll": "See all",
+  "empty": {
+    "title": "New experiences are on the way",
+    "description": "Hosts are adding dates. Check back soon, or list your own experience.",
+    "action": "Become a host"
+  }
 }
