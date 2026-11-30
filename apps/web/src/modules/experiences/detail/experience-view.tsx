@@ -20,6 +20,7 @@ import { ExperienceRail } from "../components/experience-rail";
 import { absoluteUrl, localePath } from "../lib/links";
 import { toQueryString } from "../lib/search-params";
 import { JsonLd } from "../lib/seo";
+import { whatsAppShareUrl } from "../lib/share";
 import { BookingPanel } from "./booking-panel";
 import { Gallery } from "./gallery";
 import { Reviews } from "./reviews";
@@ -141,7 +142,7 @@ export const ExperienceView = async ({
                 copiedLabel={t("detail.share.copied")}
               />
               <a
-                href={`https://wa.me/?text=${encodeURIComponent(`${shareText} ${url}`)}`}
+                href={whatsAppShareUrl(shareText, url)}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={t("detail.share.whatsapp")}
