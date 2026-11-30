@@ -6,6 +6,7 @@ import {
   eq,
   ilike,
   inArray,
+  lockActiveHost,
   or,
   sql,
 } from "@workspace/db";
@@ -20,19 +21,20 @@ import { enqueueEmail } from "../jobs/enqueue";
 import {
   conflict,
   escapeLike,
+  hostInactive,
   invalid,
   notFound,
   notifyUser,
   writeAudit,
 } from "./audit";
+import { HOST_LISTINGS_PATH, isHoldable } from "./listing-hold";
 
 import type { AuditActor, Tx } from "./audit";
+import type { HoldableListing } from "./listing-hold";
 import type { listingsQuerySchema } from "./schemas";
 import type * as z from "zod";
 
 type ListingsQuery = z.infer<typeof listingsQuerySchema>;
-
-const HOST_LISTINGS_PATH = "/host/listings";
 
 export const getListings = async ({
   page,
@@ -135,7 +137,7 @@ export const ListingDecision = {
 export type ListingDecision =
   (typeof ListingDecision)[keyof typeof ListingDecision];
 
-interface DecisionInput {
+export interface DecisionInput {
   readonly id: string;
   readonly decision: ListingDecision;
   readonly version: number;
@@ -158,7 +160,7 @@ const open = (to: ExperienceStatus): Plan => ({
 /** The new status and flags for a decision, or null when it does not apply to the current status. */
 const plan = (
   decision: ListingDecision,
-  current: { status: ExperienceStatus; suspendedByAdmin: boolean },
+  current: HoldableListing,
   reason: string | undefined,
 ): Plan | null => {
   const locked = (to: ExperienceStatus): Plan => ({
@@ -177,9 +179,7 @@ const plan = (
         ? locked(ExperienceStatus.REJECTED)
         : null;
     case ListingDecision.SUSPEND:
-      return current.status === ExperienceStatus.APPROVED
-        ? locked(ExperienceStatus.PAUSED)
-        : null;
+      return isHoldable(current) ? locked(ExperienceStatus.PAUSED) : null;
     case ListingDecision.RESTORE:
       if (
         current.status === ExperienceStatus.PAUSED &&
@@ -199,8 +199,10 @@ const decide = async (
 ) => {
   const [current] = await tx
     .select({
+      hostId: experience.hostId,
       status: experience.status,
       suspendedByAdmin: experience.suspendedByAdmin,
+      pausedBySuspension: experience.pausedBySuspension,
     })
     .from(experience)
     .where(eq(experience.id, id));
@@ -214,12 +216,21 @@ const decide = async (
     throw conflict();
   }
 
+  /* Lock order user → listing on EVERY decision (as suspension and role change do), so they
+     serialise instead of deadlocking. Never live for a suspended, deleted or demoted host. */
+  const hostActive = await lockActiveHost(tx, current.hostId);
+  if (next.to === ExperienceStatus.APPROVED && !hostActive) {
+    throw hostInactive();
+  }
+
   /* Version AND status must still match: two admins cannot both decide. */
   const [updated] = await tx
     .update(experience)
     .set({
       status: next.to,
       suspendedByAdmin: next.suspendedByAdmin,
+      /* Every decision ends a suspension pause: an admin hold now owns the listing. */
+      pausedBySuspension: false,
       rejectionNote: next.rejectionNote,
       publishedAt:
         next.to === ExperienceStatus.APPROVED

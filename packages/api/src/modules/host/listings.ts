@@ -16,13 +16,11 @@ import { and, count, desc, eq, gt, inArray, ne, sql } from "@workspace/db";
 import { availabilitySlot, experience } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import {
-  BookingStatus,
   CancellationPolicy,
   ExperienceStatus,
   SlotStatus,
 } from "@workspace/shared/constants";
 
-import { listHostBookings } from "../bookings/service";
 import { getCityTimeZone } from "../experiences/cities";
 import { removeUploadObjects, syncAttachedUploads } from "../uploads/service";
 import { hostError } from "./errors";
@@ -76,7 +74,7 @@ export const toListingFields = (row: Experience): ListingFields => ({
   images: row.images,
 });
 
-const toDto = (row: Experience) => ({
+export const toDto = (row: Experience) => ({
   id: row.id,
   slug: row.slug,
   status: row.status,
@@ -303,62 +301,6 @@ export const submitListing = async (
   if (!row) throw hostError("staleVersion");
   return toDto(row);
 };
-
-/**
- * Host pause / resume of a live listing. Never lifts an admin lock. The
- * listing row is locked for the whole decision: a checkout takes a shared
- * lock on it, so a guest either books before the pause (and blocks it) or
- * finds the listing paused.
- */
-export const setListingPaused = async (
-  hostId: string,
-  id: string,
-  input: { paused: boolean; version: number; now?: Date },
-) =>
-  db.transaction(async (tx) => {
-    const [current] = await tx
-      .select()
-      .from(experience)
-      .where(and(eq(experience.id, id), eq(experience.hostId, hostId)))
-      .for("update");
-    if (!current) throw hostError("notFound");
-    if (current.version !== input.version) throw hostError("staleVersion");
-
-    const from = input.paused
-      ? ExperienceStatus.APPROVED
-      : ExperienceStatus.PAUSED;
-    if (current.status !== from) throw hostError("listingNotPausable");
-
-    if (!input.paused) {
-      if (current.suspendedByAdmin || current.pausedBySuspension) {
-        throw hostError("listingLocked");
-      }
-    } else {
-      /* A hidden listing must not strand guests: confirmed bookings AND
-         seats being paid for right now, on THIS listing. */
-      const [live] = await listHostBookings({
-        hostId,
-        experienceId: id,
-        status: [BookingStatus.CONFIRMED, BookingStatus.PENDING_PAYMENT],
-        from: input.now ?? new Date(),
-        limit: 1,
-      });
-      if (live) throw hostError("listingHasBookings");
-    }
-
-    const [row] = await tx
-      .update(experience)
-      .set({
-        status: input.paused
-          ? ExperienceStatus.PAUSED
-          : ExperienceStatus.APPROVED,
-        version: current.version + 1,
-      })
-      .where(eq(experience.id, id))
-      .returning();
-    if (!row) throw hostError("staleVersion");
-    return toDto(row);
-  });
 
 /** A draft that never went to review can be thrown away (with its photos). */
 export const deleteDraftListing = async (hostId: string, id: string) => {

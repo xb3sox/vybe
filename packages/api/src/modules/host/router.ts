@@ -16,12 +16,12 @@ import {
   getBookingForHost,
   listBookingsForHost,
 } from "./bookings";
+import { setListingPaused } from "./listing-pause";
 import {
   createListing,
   deleteDraftListing,
   getHostListing,
   listHostListings,
-  setListingPaused,
   submitListing,
   updateListing,
 } from "./listings";
