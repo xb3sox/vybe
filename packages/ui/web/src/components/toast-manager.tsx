@@ -29,6 +29,8 @@ const createLightToastManager = () => {
 
   const manager: ToastManager & {
     onDemand: (callback: () => void) => () => void;
+    /** Hands over (and forgets) the queued toasts, e.g. to a fallback when the viewport cannot load. */
+    takePending: () => ToastEvent[];
   } = {
     " subscribe": (listener) => {
       listeners.add(listener);
@@ -69,9 +71,12 @@ const createLightToastManager = () => {
         demand.delete(callback);
       };
     },
+    takePending: () => pending.splice(0),
   };
 
   return manager;
 };
+
+export type { ToastEvent };
 
 export const toast = createLightToastManager();

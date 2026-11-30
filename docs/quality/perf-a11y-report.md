@@ -43,13 +43,21 @@ public page's first load, so Chrome's "CSP blocks eval" issue (zod's feature pro
 - Lazy `MotionConfig`, deferring more namespaces (`bookings`, `notifications` are read by the listing and the member bell),
   font changes (all 8 preloaded files are used; `display: optional` would change what users see).
 
-### Found, not fixed (outside this pass)
+### Found and fixed in the same PR (review follow-ups)
 
-- **Wishlist heart toggle returns 500 for signed-in users** (`PUT/DELETE /api/wishlist/:id`): Hono's `bodyLimit` rebuilds the
-  request with `new Request(c.req.raw, …)` for a body-less request and Node throws `Failed to parse URL from [object Request]`.
-  Seen on this branch; not reproduced on `v2` itself, but this branch does not touch that path (`git diff origin/v2 --
-  packages/api/src/index.ts` is empty; `bodyLimit` came in with a926db41). Needs its own fix + test. The member heart was
-  therefore checked only for its rendered state (saved / not saved), not for a successful toggle.
+- **Body-less and chunked API mutations answered 500** (wishlist heart, community join/leave/like/pin, block/unblock,
+  notification read, mark-all-read, booking pay/sync, payouts and moderation actions, every `DELETE`): Hono's `bodyLimit`
+  rebuilt the Next request with `new Request(c.req.raw, …)`, which Node rejects ("Failed to parse URL from [object Request]").
+  Reproduced on the production build (`PUT/DELETE/POST` without `Content-Length` and any chunked body → 500). Replaced by
+  `packages/api/src/body-limit.ts`: no body → pass, declared length checked up front, streamed bodies counted to 1 MB and rebuilt
+  from URL + init. After: those calls reach auth (401 signed out, 200 signed in), oversized declared or chunked bodies → translated
+  413. Unit tests (incl. a proxy that reproduces the Next request) and an E2E step (the guest journey saves a listing, reloads, still saved).
+- **Guest widgets could stay "guest" after signing in in another tab or by a soft sign-in**: the shell now refreshes when the
+  auth client reports a session change (sign-in, 2FA, sign-out; `modules/common/session-signal.ts`, cross-tab through
+  `localStorage`, no auth client in the guest bundle), and the soft sign-in forms call `router.refresh()`. Checked: guest tab
+  turned member after signing in from a second tab.
+- **A failed toast chunk load** no longer reaches the error boundary: the loader catches it, shows the queued toasts in a plain
+  `role="status"` line and retries on the next toast (unit test).
 
 ### Left for ≥ 90 everywhere
 

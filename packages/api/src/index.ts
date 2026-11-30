@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { bodyLimit } from "hono/body-limit";
 import { except, some } from "hono/combine";
 import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
@@ -10,6 +9,7 @@ import { HttpStatusCode, Platform } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 import { HttpException, matchesPattern } from "@workspace/shared/utils";
 
+import { bodyLimit } from "./body-limit";
 import { localize, delay } from "./middleware";
 import { adminRouter } from "./modules/admin/router";
 import { authRouter } from "./modules/auth/router";

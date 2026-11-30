@@ -40,6 +40,8 @@ const TotpForm = memo<FormProps>(({ redirectTo = pathsConfig.index }) => {
     ...auth.mutations.twoFactor.totp.verify,
     onSuccess: () => {
       router.replace(redirectTo);
+      /* Re-render the server shell (header, guest/member widgets) with the new session. */
+      router.refresh();
     },
   });
 
