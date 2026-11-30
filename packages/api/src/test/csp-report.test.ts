@@ -6,9 +6,7 @@
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const warn = vi.hoisted(() =>
-  vi.fn<(message: string, data: unknown) => void>(),
-);
+const warn = vi.hoisted(() => vi.fn<(message: string) => void>());
 
 vi.mock("@workspace/shared/logger", () => ({
   logger: {
@@ -70,6 +68,14 @@ const entry = (blockedURL: string) => ({
   },
 });
 
+/** The JSON of the n-th logged line (one line per violation, no newlines). */
+const logged = (n: number): unknown => {
+  const line = warn.mock.calls[n]?.[0] ?? "";
+  expect(line).toMatch(/^csp violation \{.*\}$/);
+  expect(line).not.toContain("\n");
+  return JSON.parse(line.slice("csp violation ".length));
+};
+
 beforeEach(() => {
   warn.mockClear();
   resetCspReportLimits();
@@ -83,7 +89,7 @@ describe("CSP report endpoint", () => {
     );
     expect(response.status).toBe(204);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith("csp violation", {
+    expect(logged(0)).toEqual({
       directive: "script-src-elem",
       blocked: "https://cdn.evil.example/x.js",
       document: "https://vybe.sa/ar/trips/abc",
@@ -93,7 +99,7 @@ describe("CSP report endpoint", () => {
       disposition: "enforce",
     });
 
-    const logged = JSON.stringify(warn.mock.calls);
+    const everything = JSON.stringify(warn.mock.calls);
     for (const secret of [
       "token=secret",
       "session=123",
@@ -102,7 +108,7 @@ describe("CSP report endpoint", () => {
       "document.cookie",
       "nonce-abc",
     ]) {
-      expect(logged).not.toContain(secret);
+      expect(everything).not.toContain(secret);
     }
   });
 
@@ -120,13 +126,13 @@ describe("CSP report endpoint", () => {
     );
     expect(response.status).toBe(204);
     expect(warn).toHaveBeenCalledTimes(10);
-    expect(warn.mock.calls[0]?.[1]).toMatchObject({
+    expect(logged(0)).toMatchObject({
       directive: "img-src",
       blocked: "inline",
       document: "https://vybe.sa/en/experiences",
       disposition: "report",
     });
-    expect(warn.mock.calls[1]?.[1]).toMatchObject({ blocked: "data" });
+    expect(logged(1)).toMatchObject({ blocked: "data" });
   });
 
   it("refuses other content types, malformed JSON and oversized bodies", async () => {

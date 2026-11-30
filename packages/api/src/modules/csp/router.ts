@@ -82,7 +82,8 @@ export const cspReportRouter = new Hono().post(
     }
 
     for (const violation of parseCspReports(contentType, payload)) {
-      logger.warn("csp violation", violation);
+      /* One compact line per violation (the logger would pretty-print an object). */
+      logger.warn(`csp violation ${JSON.stringify(violation)}`);
     }
     return c.body(null, HttpStatusCode.NO_CONTENT);
   },
