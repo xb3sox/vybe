@@ -125,7 +125,7 @@ const insertExperiences = async (tx: Tx, items: SeedExperience[]) => {
         maxGuests: e.maxGuests,
         featured: e.featured ?? false,
         popularity: items.length - index,
-        /* No remote image URLs: the UI renders a designed placeholder. */
+        /* Photos come from the second seed step (`@workspace/api` db:seed:photos), through the real upload path. */
         images: [],
         status: ExperienceStatus.APPROVED,
         publishedAt: now,
