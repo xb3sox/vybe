@@ -6,16 +6,23 @@ import { env } from "./env";
 
 import type { CaptureResult } from "posthog-js";
 
-/** No query strings or hashes leave the browser: they can hold free text (search, emails in links). */
-const stripUrls = (event: CaptureResult | null): CaptureResult | null =>
-  event && {
+/**
+ * No query strings, hashes or page titles leave the browser: they can hold free
+ * text (a search, an email in a link, a search title built from the URL).
+ */
+const stripUrls = (event: CaptureResult | null): CaptureResult | null => {
+  if (!event) return null;
+  /* PostHog adds `title: document.title` to page views. */
+  const { title: _title, ...properties } = event.properties;
+  return {
     ...event,
-    properties: stripUrlProperties(event.properties),
+    properties: stripUrlProperties(properties),
     ...(event.$set ? { $set: stripUrlProperties(event.$set) } : {}),
     ...(event.$set_once
       ? { $set_once: stripUrlProperties(event.$set_once) }
       : {}),
   };
+};
 
 let initScheduled = false;
 const pendingReadyCallbacks: Array<() => void> = [];
