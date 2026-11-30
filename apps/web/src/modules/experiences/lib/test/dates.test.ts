@@ -2,8 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { getGulfWeekend, toLocalDay } from "../dates";
 
-/* The i18n barrel pulls in React components; only formatNumber is used there. */
-vi.mock("@workspace/i18n", () => ({ formatNumber: String }));
+/* The i18n barrel pulls in React components; dates.ts needs only these. */
+vi.mock("@workspace/i18n", () => ({
+  formatNumber: String,
+  getDateTimeFormat: (locale: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, options),
+}));
 
 /* 2026-12-02 is a Wednesday. */
 describe("getGulfWeekend (#74)", () => {

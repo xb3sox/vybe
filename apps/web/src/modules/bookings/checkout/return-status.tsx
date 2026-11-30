@@ -10,6 +10,7 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { trackEvent } from "~/lib/analytics/events";
 import { EmptyState } from "~/modules/common/components/empty-state";
 import { LogoMark } from "~/modules/common/components/logo";
 import { TurboLink } from "~/modules/common/turbo-link";
@@ -42,6 +43,20 @@ export const ReturnStatus = ({
     onError: () => setView("pending"),
   });
   const { mutateAsync } = sync;
+  const tracked = useRef<View | null>(null);
+
+  /* Once per outcome: an amend is tracked as its own kind, never as a new booking. */
+  useEffect(() => {
+    if (tracked.current === view) return;
+    const kind = isAmend ? "amend" : "booking";
+    if (view === "confirmed" || view === "amended") {
+      tracked.current = view;
+      void trackEvent("payment_succeeded", { kind });
+    } else if (view === "failed") {
+      tracked.current = view;
+      void trackEvent("payment_failed", { kind });
+    }
+  }, [view, isAmend]);
 
   useEffect(() => {
     let cancelled = false;

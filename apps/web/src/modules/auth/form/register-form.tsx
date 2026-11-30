@@ -16,6 +16,7 @@ import { Input, PasswordInput } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { trackEvent } from "~/lib/analytics/events";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { onPromise } from "~/utils";
 
@@ -64,12 +65,14 @@ export const RegisterForm = memo<RegisterFormProps>(
             id="register-form"
             onSubmit={onPromise(
               form.handleSubmit((data) =>
-                signUp.mutateAsync({
-                  ...data,
-                  /* Never the email: the name is public. A neutral one until they pick their own. */
-                  name: tProfile("public.anonymous"),
-                  callbackURL: redirectTo,
-                }),
+                signUp
+                  .mutateAsync({
+                    ...data,
+                    /* Never the email: the name is public. A neutral one until they pick their own. */
+                    name: tProfile("public.anonymous"),
+                    callbackURL: redirectTo,
+                  })
+                  .then(() => trackEvent("sign_up", { method: "email" })),
               ),
             )}
             className="space-y-6"

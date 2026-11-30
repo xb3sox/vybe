@@ -3,6 +3,7 @@ import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
+import { TrackEvent } from "~/lib/analytics/track-event";
 import { getTranslation } from "~/lib/i18n";
 import {
   PageContainer,
@@ -68,6 +69,10 @@ export const ExperienceView = async ({
   return (
     <>
       <JsonLd data={getExperienceJsonLd(experience, locale, crumbs)} />
+      <TrackEvent
+        name="listing_view"
+        props={{ city: experience.city, category: experience.category }}
+      />
       <PageContainer className="gap-6 pb-28 md:gap-8 lg:pb-12">
         <nav aria-label={t("detail.breadcrumb.label")}>
           <ol className="type-small text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1">

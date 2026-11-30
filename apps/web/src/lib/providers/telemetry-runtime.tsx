@@ -8,6 +8,7 @@ import {
   initialize as initializeMonitoring,
 } from "@workspace/monitoring-web";
 
+import { pseudonymousId } from "~/lib/analytics/events";
 import { authClient } from "~/lib/auth/client";
 
 /**
@@ -31,13 +32,24 @@ export default function TelemetryRuntime({
     if (session.isPending || !enabled) return;
 
     const user = session.data?.user;
-    identifyMonitoring(user ?? null);
-
-    if (user) {
-      identify(user.id, { email: user.email, name: user.name });
-    } else {
+    if (!user) {
+      identifyMonitoring(null);
       reset();
+      return;
     }
+
+    /* No PII: a one-way pseudonym instead of the id, and no email or name (#48). */
+    let isCurrent = true;
+    const identifyPseudonymously = async () => {
+      const id = await pseudonymousId(user.id);
+      if (!isCurrent) return;
+      identifyMonitoring({ id });
+      identify(id, {});
+    };
+    void identifyPseudonymously();
+    return () => {
+      isCurrent = false;
+    };
   }, [session, enabled]);
 
   return <Provider enabled={enabled}>{null}</Provider>;

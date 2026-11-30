@@ -11,6 +11,7 @@ import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
+import { TrackEvent } from "~/lib/analytics/track-event";
 import { getTranslation } from "~/lib/i18n";
 import { EmptyState } from "~/modules/common/components/empty-state";
 import { PageHeader } from "~/modules/common/components/headings";
@@ -81,6 +82,14 @@ export const CheckoutView = async ({
 
   return (
     <div className="flex flex-col gap-8">
+      <TrackEvent
+        name="checkout_start"
+        props={{
+          guests: quote.guests,
+          totalHalalas: quote.totalHalalas,
+          currency: quote.currency,
+        }}
+      />
       <PageHeader
         before={
           <TurboLink
