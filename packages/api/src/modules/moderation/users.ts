@@ -1,4 +1,13 @@
-import { and, count, desc, eq, ilike, or, sql } from "@workspace/db";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  ilike,
+  or,
+  sql,
+  syncHostListings,
+} from "@workspace/db";
 import {
   booking,
   experience,
@@ -234,11 +243,20 @@ export const changeUserRole = ({
       throw notFound();
     }
 
+    /* A demoted host's live listings pause; a re-promotion restores only those. */
+    const { paused, restored } = await syncHostListings(tx, userId);
+
     await writeAudit(tx, actor, {
       action: "user.role.change",
       targetType: "user",
       targetId: userId,
-      metadata: { from: target.role, to: role, self: userId === actor.id },
+      metadata: {
+        from: target.role,
+        to: role,
+        self: userId === actor.id,
+        listingsPaused: paused,
+        listingsRestored: restored,
+      },
     });
 
     return { id: userId, role, changed: true };

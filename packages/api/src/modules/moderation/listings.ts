@@ -6,6 +6,7 @@ import {
   eq,
   ilike,
   inArray,
+  lockActiveHost,
   or,
   sql,
 } from "@workspace/db";
@@ -20,6 +21,7 @@ import { enqueueEmail } from "../jobs/enqueue";
 import {
   conflict,
   escapeLike,
+  hostInactive,
   invalid,
   notFound,
   notifyUser,
@@ -199,6 +201,7 @@ const decide = async (
 ) => {
   const [current] = await tx
     .select({
+      hostId: experience.hostId,
       status: experience.status,
       suspendedByAdmin: experience.suspendedByAdmin,
     })
@@ -212,6 +215,15 @@ const decide = async (
   const next = plan(decision, current, reason);
   if (!next) {
     throw conflict();
+  }
+
+  /* Never live for a suspended, deleted or demoted host. The host row is locked before the
+     listing (same order as a suspension), so an approval and a suspension serialise. */
+  if (
+    next.to === ExperienceStatus.APPROVED &&
+    !(await lockActiveHost(tx, current.hostId))
+  ) {
+    throw hostInactive();
   }
 
   /* Version AND status must still match: two admins cannot both decide. */

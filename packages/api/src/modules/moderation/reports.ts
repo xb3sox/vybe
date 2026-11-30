@@ -431,12 +431,12 @@ const suspendOwner = async (
     throw invalid("cannotSuspendSelf");
   }
 
-  await suspendNonAdmin(tx, { userId: ownerId, reason });
+  const suspended = await suspendNonAdmin(tx, { userId: ownerId, reason });
   await writeAudit(tx, actor, {
     action: "user.suspend",
     targetType: "user",
     targetId: ownerId,
-    metadata: { reason, expiresAt: null, via: "report" },
+    metadata: { reason, expiresAt: null, via: "report", ...suspended },
   });
 };
 

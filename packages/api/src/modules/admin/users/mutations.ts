@@ -1,4 +1,4 @@
-import { and, eq } from "@workspace/db";
+import { and, eq, syncHostListings } from "@workspace/db";
 import { account, adminAuditLog, user } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
@@ -94,18 +94,22 @@ export const banUser = async ({
     : null;
 
   return db.transaction(async (tx) => {
-    await suspendNonAdmin(tx, { userId, reason, banExpires });
+    const suspended = await suspendNonAdmin(tx, { userId, reason, banExpires });
     await audit(tx, actor, {
       action: "user.suspend",
       targetId: userId,
-      metadata: { reason, expiresAt: banExpires?.toISOString() ?? null },
+      metadata: {
+        reason,
+        expiresAt: banExpires?.toISOString() ?? null,
+        ...suspended,
+      },
     });
 
     return { success: true };
   });
 };
 
-/** Lifts a suspension. Audited in the same transaction. */
+/** Lifts a suspension (also one that already lapsed). Audited in the same transaction. */
 export const unbanUser = async ({
   userId,
   actor,
@@ -125,7 +129,13 @@ export const unbanUser = async ({
     }
 
     await refreshAuthorRatings(tx, userId);
-    await audit(tx, actor, { action: "user.unsuspend", targetId: userId });
+    /* Only the listings this suspension paused go live again (and only for an active host). */
+    const { restored } = await syncHostListings(tx, userId);
+    await audit(tx, actor, {
+      action: "user.unsuspend",
+      targetId: userId,
+      metadata: { listingsRestored: restored },
+    });
 
     return { success: true };
   });

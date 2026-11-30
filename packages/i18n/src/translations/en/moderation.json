@@ -24,6 +24,7 @@
   },
   "error": {
     "conflict": "Someone else already decided on this. Refresh the page to see the latest state.",
+    "hostInactive": "This host is suspended or no longer a host, so the listing cannot go live. Restore the host first.",
     "reasonRequired": "Add a reason for this decision.",
     "confirmAdmin": "Confirm that you want to give this person full admin access.",
     "lastAdmin": "This is the last active admin. Make someone else an admin first.",
