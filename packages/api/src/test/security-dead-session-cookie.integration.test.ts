@@ -90,9 +90,11 @@ const device = () => {
    * on the jar, like a server-rendered page: React Server Components cannot write
    * cookies, so the dead cookie stays in the browser until the next auth call.
    */
-  const sessionUser = async () => {
+  const sessionUser = async ({ cached = false } = {}) => {
     const response = await request(
-      "/auth/get-session?disableCookieCache=true",
+      cached
+        ? "/auth/get-session"
+        : "/auth/get-session?disableCookieCache=true",
       { readOnly: true },
     );
     const body = (await response.json()) as {
@@ -188,6 +190,35 @@ describe("sign-in with a dead session cookie", () => {
       expect(sessionCookie).toMatch(/SameSite=Lax/i);
 
       await expectNewSession(stale, email);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "expires a stale multi-chunk cookie cache while setting the new one",
+    async () => {
+      const email = "chunks@dead.local";
+      await register(email);
+      await verifyEmail(email);
+      const stale = await deadDevice(email);
+      const chunks = [0, 1, 2].map((index) => `${SESSION_DATA}.${index}`);
+      for (const name of chunks) stale.jar.set(name, "stale-chunk");
+
+      const response = await signIn(stale, email);
+      const setCookies = response.headers.getSetCookie();
+      for (const name of chunks) {
+        expect(
+          setCookies.some(
+            (entry) =>
+              entry.startsWith(`${name}=;`) && /max-age=0/i.test(entry),
+          ),
+        ).toBe(true);
+        expect(stale.jar.has(name)).toBe(false);
+      }
+      expect(stale.jar.get(SESSION_DATA)).toBeTruthy();
+
+      await expectNewSession(stale, email);
+      expect(await stale.sessionUser({ cached: true })).toBe(email);
     },
     TIMEOUT,
   );

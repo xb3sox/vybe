@@ -10,10 +10,19 @@
  * every session cookie and the user is a guest again (still true upstream,
  * better-auth 1.7.10 → main). The plugin has no option to skip that read.
  *
- * Fix: on those paths, before the handler runs, drop a session cookie that does
- * not resolve to a live session row from the REQUEST. The dead session stays
- * dead (nothing is restored or extended) and a live cookie is never touched, so
- * anonymous-account linking, 2FA, rate limits and cookie flags are unchanged.
+ * Fix: on those paths, before the handler runs, drop a session TOKEN that does
+ * not resolve to a live session row (DB read, never the cookie cache) from the
+ * REQUEST. Without the token `getSession` returns early and writes nothing. The
+ * cookie-cache (`session_data`, incl. `.N` chunks) stays in the request on
+ * purpose: Better Auth's cookie writer reads it there to expire stale chunks
+ * when it writes the new cache. The dead session stays dead and a live cookie
+ * is never touched, so 2FA, rate limits and cookie flags are unchanged.
+ *
+ * Known limit (not reachable in Vybe): Better Auth applies a before-hook's
+ * header override only after ALL before-hooks ran, so the anonymous plugin's own
+ * `/sign-in/social` before-hook still sees the original cookie. It only acts on
+ * an ANONYMOUS user's session, and Vybe never creates one: `/sign-in/anonymous`
+ * is refused (`DISABLED_PATH_PREFIXES`). Revisit if anonymous sign-in is enabled.
  */
 
 /** The anonymous plugin's after-hook matcher (better-auth `plugins/anonymous`). */
@@ -38,10 +47,7 @@ interface SignInContext {
   ) => Promise<string | null | false | undefined>;
   context: {
     secret: string;
-    authCookies: {
-      sessionToken: { name: string };
-      sessionData: { name: string };
-    };
+    authCookies: { sessionToken: { name: string } };
     internalAdapter: {
       findSession: (
         token: string,
@@ -51,8 +57,8 @@ interface SignInContext {
 }
 
 /**
- * Returns request headers without the dead session cookie (and its cookie
- * cache), or `undefined` when there is nothing to drop.
+ * Returns request headers without the dead session token, or `undefined` when
+ * there is nothing to drop.
  */
 export const withoutDeadSessionCookie = async (
   ctx: SignInContext,
@@ -63,7 +69,7 @@ export const withoutDeadSessionCookie = async (
   }
 
   const cookie = ctx.headers?.get("cookie");
-  const { sessionToken, sessionData } = ctx.context.authCookies;
+  const { sessionToken } = ctx.context.authCookies;
   if (!cookie?.includes(sessionToken.name)) return undefined;
 
   /* Signature checked first: an unsigned/forged value is already ignored by Better Auth. */
@@ -79,14 +85,7 @@ export const withoutDeadSessionCookie = async (
   const kept = cookie
     .split(";")
     .map((pair) => pair.trim())
-    .filter((pair) => {
-      const name = pair.slice(0, pair.indexOf("="));
-      return (
-        name !== sessionToken.name &&
-        name !== sessionData.name &&
-        !name.startsWith(`${sessionData.name}.`)
-      );
-    });
+    .filter((pair) => pair.slice(0, pair.indexOf("=")) !== sessionToken.name);
 
   return new Headers({ cookie: kept.join("; ") });
 };
