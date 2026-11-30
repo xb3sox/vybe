@@ -24,8 +24,20 @@ if (!process.env.UPLOADS_LOCAL_DIR?.trim()) {
 /* eslint-enable no-restricted-properties, turbo/no-undeclared-env-vars */
 
 const { seedListingPhotos } = await import("../modules/uploads/seed-photos");
+const { removeUploadObjects } = await import("../modules/uploads/service");
+const { db } = await import("@workspace/db/server");
+const { uploadObjectDeletion } = await import("@workspace/db/schema");
 
-seedListingPhotos()
+/** The previous seed's photos (queued by the data step's reset) leave storage first. */
+const removePreviousPhotos = async () => {
+  const queued = await db
+    .select({ key: uploadObjectDeletion.key })
+    .from(uploadObjectDeletion);
+  return removeUploadObjects(queued.map((row) => row.key));
+};
+
+removePreviousPhotos()
+  .then(async (removed) => ({ removed, ...(await seedListingPhotos()) }))
   .then((counts) => {
     logger.info("Vybe demo photos seeded", counts);
     process.exit(0);
