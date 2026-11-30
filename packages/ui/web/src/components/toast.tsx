@@ -8,8 +8,7 @@ import { cn } from "@workspace/ui";
 import { Button } from "#components/button";
 import { Icons } from "#components/icons";
 import { Spinner } from "#components/spinner";
-
-const toast = ToastPrimitive.createToastManager();
+import { toast } from "#components/toast-manager";
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider {...props} />;

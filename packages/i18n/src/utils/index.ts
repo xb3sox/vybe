@@ -1,6 +1,3 @@
-import ar from "zod/v4/locales/ar.js";
-import en from "zod/v4/locales/en.js";
-
 import { logger } from "@workspace/shared/logger";
 
 import { config } from "../config";
@@ -66,18 +63,6 @@ export const loadLocaleResources = async (
     [language]: Object.fromEntries(namespaces),
   };
 };
-
-/*
- * Only the validation messages we ship. `z.locales[...]` would pull every zod
- * locale (about 100 KB gzipped) into the browser bundle.
- */
-const VALIDATION_LOCALES = { ar, en } satisfies Record<
-  (typeof config.locales)[number],
-  typeof en
->;
-
-export const getValidationLocale = (locale?: string) =>
-  locale && isLocaleSupported(locale) ? VALIDATION_LOCALES[locale] : en;
 
 export const getPathname = ({
   locale,

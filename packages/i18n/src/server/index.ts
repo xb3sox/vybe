@@ -4,13 +4,13 @@ import { createInstance } from "i18next";
 import resourcesToBackend from "i18next-resources-to-backend";
 import Negotiator from "negotiator";
 import { initReactI18next } from "react-i18next/initReactI18next";
-import * as z from "zod";
 
 import { logger } from "@workspace/shared/logger";
 
 import { config, getInitOptions } from "../config";
 import { env } from "../env";
-import { getValidationLocale, loadTranslation } from "../utils";
+import { loadTranslation } from "../utils";
+import { applyValidationLocale } from "../validation";
 
 import type { i18n, Namespace, TFunction } from "i18next";
 
@@ -174,7 +174,7 @@ export const getTranslation = async <T extends Namespace>({
     ns,
   ) as TFunction<T>;
 
-  z.config(getValidationLocale(i18nextInstance.language)());
+  applyValidationLocale(i18nextInstance.language);
 
   return {
     t,

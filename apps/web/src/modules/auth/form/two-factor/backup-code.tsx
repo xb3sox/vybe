@@ -1,6 +1,5 @@
 "use client";
 
-import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { memo } from "react";
@@ -15,6 +14,8 @@ import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { standardSchemaResolver } from "~/lib/validation";
+import { announceSessionChange } from "~/modules/common/session-signal";
 
 import { auth } from "../../lib/api";
 
@@ -34,7 +35,11 @@ const BackupCodeForm = memo<FormProps>(({ redirectTo = pathsConfig.index }) => {
   const verifyBackupCode = useMutation({
     ...auth.mutations.twoFactor.backupCodes.verify,
     onSuccess: () => {
+      /* The 2FA step finished a sign-in: tell other tabs (the endpoint also serves enrolment). */
+      announceSessionChange();
       router.replace(redirectTo);
+      /* Re-render the server shell (header, guest/member widgets) with the new session. */
+      router.refresh();
     },
   });
 

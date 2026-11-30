@@ -1,9 +1,8 @@
 import dayjs from "dayjs";
-import * as z from "zod";
 
 import { initializeServerI18n } from ".";
 import { env } from "../env";
-import { getValidationLocale } from "../utils";
+import { applyValidationLocale } from "../validation";
 
 type LayoutOrPageComponent<Params> = React.ComponentType<Params>;
 
@@ -33,7 +32,7 @@ export function withI18n<Params extends object>(
       defaultLocale: env.DEFAULT_LOCALE,
     });
     dayjs.locale(i18n.language);
-    z.config(getValidationLocale(i18n.language)());
+    applyValidationLocale(i18n.language);
 
     return <Component {...props} />;
   };

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
-import { Icons } from "@workspace/ui-web/icons";
+import { MessageCircle } from "@workspace/ui-web/icon-set";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
@@ -61,7 +61,7 @@ export const MessageButton = ({
       {open.isPending ? (
         <Spinner className="size-4" aria-hidden />
       ) : (
-        <Icons.MessageCircle className="size-4" aria-hidden />
+        <MessageCircle className="size-4" aria-hidden />
       )}
       {open.isPending
         ? t("entry.opening")

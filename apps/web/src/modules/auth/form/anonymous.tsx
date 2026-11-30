@@ -26,6 +26,10 @@ export const AnonymousLogin = ({
     ...auth.mutations.signIn.anonymous,
     onSuccess: () => {
       router.replace(redirectTo);
+
+      /* Re-render the server shell (header, guest/member widgets) with the new session. */
+
+      router.refresh();
     },
   });
 

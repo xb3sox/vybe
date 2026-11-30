@@ -5,12 +5,12 @@ import { useSyncExternalStore } from "react";
 
 import { useTranslation } from "@workspace/i18n";
 import { cn, ThemeMode } from "@workspace/ui";
-import { Icons } from "@workspace/ui-web/icons";
+import { Moon, Sun, SunMoon } from "@workspace/ui-web/icon-set";
 
 const MODES = [
-  { mode: ThemeMode.LIGHT, icon: Icons.Sun },
-  { mode: ThemeMode.DARK, icon: Icons.Moon },
-  { mode: ThemeMode.SYSTEM, icon: Icons.SunMoon },
+  { mode: ThemeMode.LIGHT, icon: Sun },
+  { mode: ThemeMode.DARK, icon: Moon },
+  { mode: ThemeMode.SYSTEM, icon: SunMoon },
 ] as const;
 
 const subscribe = () => () => undefined;

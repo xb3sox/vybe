@@ -1,6 +1,6 @@
 import { formatNumber } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
-import { Icons } from "@workspace/ui-web/icons";
+import { Star } from "@workspace/ui-web/icon-set";
 
 import type { UiLabels } from "./ui-labels";
 
@@ -23,7 +23,7 @@ const FiveStars = ({ rating }: { rating: number }) => (
   <span aria-hidden className="relative inline-flex">
     <span className="text-muted-foreground flex">
       {STARS.map((i) => (
-        <Icons.Star key={i} className="size-4" />
+        <Star key={i} className="size-4" />
       ))}
     </span>
     <span
@@ -31,7 +31,7 @@ const FiveStars = ({ rating }: { rating: number }) => (
       style={{ width: `${(Math.min(5, Math.max(0, rating)) / 5) * 100}%` }}
     >
       {STARS.map((i) => (
-        <Icons.Star key={i} className="size-4 shrink-0 fill-current" />
+        <Star key={i} className="size-4 shrink-0 fill-current" />
       ))}
     </span>
   </span>
@@ -86,7 +86,7 @@ export const RatingStars = ({
       {variant === "full" ? (
         <FiveStars rating={rating} />
       ) : (
-        <Icons.Star aria-hidden className="size-3.5 fill-current" />
+        <Star aria-hidden className="size-3.5 fill-current" />
       )}
       <span aria-hidden>{value}</span>
       {showCount && (
