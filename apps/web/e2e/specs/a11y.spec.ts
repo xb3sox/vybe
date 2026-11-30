@@ -69,6 +69,8 @@ const ADMIN_PAGES = [
   ["admin payouts", "/admin/payouts"],
   ["admin content", "/admin/content"],
   ["admin audit", "/admin/audit"],
+  ["admin operations", "/admin/operations"],
+  ["admin operations emails", "/admin/operations?tab=emails"],
 ] as const;
 
 /** Alpha journey E: axe finds no serious or critical violation on the main pages, in both languages. */

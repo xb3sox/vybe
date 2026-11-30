@@ -17,11 +17,8 @@ import {
 } from "../../middleware";
 import { amendBooking, AmendOutcome } from "./amend";
 import { cancelBooking, cancelSlot, retryCancelledSlots } from "./cancel";
-import {
-  createCheckout,
-  ensureProviderPayment,
-  getCheckoutQuote,
-} from "./checkout";
+import { createCheckout, getCheckoutQuote } from "./checkout";
+import { ensureProviderPayment } from "./checkout-payment";
 import { completeDueBookings } from "./complete";
 import { requireCronSecret } from "./cron";
 import { bookingError } from "./errors";

@@ -40,11 +40,23 @@ export const emailOutbox = pgTable(
     nextAttemptAt: tstz().notNull().defaultNow(),
     sentAt: tstz(),
     lastError: text(),
+    /**
+     * Why the last failure happened, for a safe manual retry: NOT_SENT = the
+     * provider explicitly refused it or it never reached the provider;
+     * AMBIGUOUS = timeout / lost worker / unknown (the provider may have
+     * accepted it). Sticky: once AMBIGUOUS, it stays so. Null = no failure
+     * recorded (or a row from before this column: treated as AMBIGUOUS).
+     */
+    failureKind: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     uniqueIndex("email_outbox_dedupe_key").on(t.dedupeKey),
+    check(
+      "email_outbox_failure_kind_valid",
+      sql`${t.failureKind} IS NULL OR ${t.failureKind} IN ('NOT_SENT', 'AMBIGUOUS')`,
+    ),
     check(
       "email_outbox_status_valid",
       sql`${t.status} IN ('PENDING', 'SENDING', 'SENT', 'FAILED', 'SKIPPED')`,

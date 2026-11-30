@@ -99,3 +99,23 @@ export const payoutActions = {
       json: { reason },
     }),
 };
+
+/* Operations: re-check reads the provider; resolve only takes the item off the list. */
+export const opsActions = {
+  recheckRefund: (id: string) =>
+    handle(m.ops.refunds[":id"].recheck.$post)({ param: { id } }),
+  resolveRefund: (id: string, note: string) =>
+    handle(m.ops.refunds[":id"].resolve.$post)({
+      param: { id },
+      json: { note },
+    }),
+  recheckCharge: (id: string) =>
+    handle(m.ops.charges[":id"].recheck.$post)({ param: { id } }),
+  resolveCharge: (id: string, note: string) =>
+    handle(m.ops.charges[":id"].resolve.$post)({
+      param: { id },
+      json: { note },
+    }),
+  retryEmail: (id: string) =>
+    handle(m.ops.emails[":id"].retry.$post)({ param: { id } }),
+};

@@ -42,11 +42,13 @@ export const listBookingsForHost = async (
   const rows = await listHostBookings({
     hostId,
     status: TAB_STATUSES[tab],
-    /* Soonest first, sorted in SQL before the limit: the next session is never cut off. */
+    /* Upcoming includes a session in progress; soonest first, sorted in SQL
+       before the limit, so the next session is never cut off. */
     ...(tab === HostBookingsTab.UPCOMING
-      ? { from: now, order: "asc" as const }
+      ? { endsAfter: now, order: "asc" as const }
       : {}),
-    ...(tab === HostBookingsTab.TO_COMPLETE ? { to: now } : {}),
+    /* Only sessions that have ENDED can be marked attended. */
+    ...(tab === HostBookingsTab.TO_COMPLETE ? { endsBy: now } : {}),
     limit: 200,
   });
 
@@ -54,6 +56,10 @@ export const listBookingsForHost = async (
     ...row,
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
+    /** Started, not ended: listed under upcoming, cannot be marked attended yet. */
+    isInProgress:
+      row.startsAt.getTime() <= now.getTime() &&
+      row.endsAt.getTime() > now.getTime(),
     guestFirstName: firstNameOf(guestName),
   }));
 };

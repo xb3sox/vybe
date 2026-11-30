@@ -19,6 +19,7 @@ import {
   getListings,
   ListingDecision,
 } from "./listings";
+import { opsRouter } from "./ops-router";
 import { getOverview } from "./overview";
 import { revealPayout } from "./payout-reveal";
 import {
@@ -287,4 +288,7 @@ export const moderationRouter = new Hono<ModerationEnv>()
   /* Audit log (read-only) */
   .get("/audit", validate("query", auditQuerySchema), async (c) =>
     c.json(await getAuditLog(c.req.valid("query"))),
-  );
+  )
+
+  /* Operations: money needing review, job runs, email outbox (own guard chain). */
+  .route("/ops", opsRouter);
