@@ -56,7 +56,7 @@ export const RefundReviewList = async ({ data }: { data: OpsRefundsPage }) => {
             return (
               <Tr key={item.id}>
                 <Td sticky>
-                  <bdi dir="ltr" className="font-medium">
+                  <bdi dir="ltr" className="font-medium whitespace-nowrap">
                     {item.bookingCode}
                   </bdi>
                 </Td>
@@ -143,7 +143,7 @@ export const ChargeReviewList = async ({ data }: { data: OpsChargesPage }) => {
           {data.items.map((item) => (
             <Tr key={item.id}>
               <Td sticky>
-                <bdi dir="ltr" className="font-medium">
+                <bdi dir="ltr" className="font-medium whitespace-nowrap">
                   {item.bookingCode}
                 </bdi>
               </Td>
