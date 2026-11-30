@@ -78,6 +78,8 @@ export default async function AdminLayout({
     <NamespaceBundles
       namespaces={[
         "admin",
+        /* The sidebar account menu (sign out). */
+        "auth",
         "billing",
         "dashboard",
         "moderation",
