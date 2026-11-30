@@ -21,6 +21,9 @@ vi.mock("@workspace/db/server", () => {
   throw new Error("the CSP report endpoint must not touch the database");
 });
 
+/* CI has no .env: the client-IP helper reads the validated auth env. */
+process.env.SKIP_ENV_VALIDATION = "1";
+
 const { cspReportRouter, CSP_REPORT_LIMITS, resetCspReportLimits } =
   await import("../modules/csp/router");
 
