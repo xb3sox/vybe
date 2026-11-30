@@ -1,5 +1,5 @@
 /** Read models: guest trips, trip detail + receipt, host booking lists. */
-import { and, asc, desc, eq, gte, inArray, lt } from "@workspace/db";
+import { and, asc, desc, eq, gt, gte, inArray, lt, lte } from "@workspace/db";
 import {
   availabilitySlot,
   booking,
@@ -230,6 +230,10 @@ export const listHostBookings = async (input: {
   status?: (typeof BookingStatus)[keyof typeof BookingStatus][];
   from?: Date;
   to?: Date;
+  /** Session still running or ahead at this instant (endsAt > endsAfter). */
+  endsAfter?: Date;
+  /** Session over by this instant (endsAt <= endsBy). */
+  endsBy?: Date;
   limit?: number;
   /** "asc" = soonest first (applied before the limit). Default: latest first. */
   order?: "asc" | "desc";
@@ -270,6 +274,8 @@ export const listHostBookings = async (input: {
             ]),
         input.from ? gte(booking.startsAt, input.from) : undefined,
         input.to ? lt(booking.startsAt, input.to) : undefined,
+        input.endsAfter ? gt(booking.endsAt, input.endsAfter) : undefined,
+        input.endsBy ? lte(booking.endsAt, input.endsBy) : undefined,
       ),
     )
     .orderBy(

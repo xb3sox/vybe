@@ -271,6 +271,7 @@
     "guest": "Guest",
     "party": "{{name}} · Guests: {{count}}",
     "back": "All bookings",
+    "inProgress": "In progress",
     "empty": {
       "upcoming": {
         "title": "No upcoming bookings",
