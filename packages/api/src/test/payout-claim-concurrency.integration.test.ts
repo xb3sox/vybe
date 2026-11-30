@@ -127,4 +127,74 @@ describe("payout claim reconciliation", () => {
     },
     TIMEOUT,
   );
+
+  it(
+    "refuses the claim when an open refund's charge cannot be read at the provider",
+    async () => {
+      const host = await t.signIn({ role: "HOST" });
+      const booking = await t.startedBooking(host.id);
+      expect(
+        (
+          await t.hostCall(
+            `/host/bookings/${booking.bookingId}/complete`,
+            host,
+            {
+              method: "POST",
+            },
+          )
+        ).status,
+      ).toBe(200);
+      await t.db
+        .update(t.schema.hostEarning)
+        .set({ createdAt: new Date(Date.now() - 50 * DAY) })
+        .where(t.orm.eq(t.schema.hostEarning.bookingId, booking.bookingId));
+      await t.hostCall("/payouts/destination", host, {
+        method: "PUT",
+        json: { holderName: "Noura Al-Harbi", iban: VALID_IBAN },
+      });
+      const available = (await t.balanceOf(host.id))?.availableHalalas ?? 0;
+      const requested = await t.hostCall("/payouts", host, {
+        json: { amountHalalas: available, idempotencyKey: "claim-strict-read" },
+      });
+      expect(requested.status).toBe(201);
+      const { id } = (await requested.json()) as { id: string };
+
+      /* A refund for this charge was sent and is still open (outcome unknown)… */
+      const [charge] = await t.chargesOf(booking.bookingId);
+      await t.db.insert(t.schema.bookingRefund).values({
+        bookingId: booking.bookingId,
+        paymentId: charge?.paymentId ?? "",
+        chargeId: charge?.id ?? "",
+        kind: "LATE",
+        provider: charge?.provider ?? "",
+        providerChargeRef: charge?.providerChargeRef ?? "",
+        amountHalalas: 5_000,
+        baseRefundedHalalas: 0,
+        postedAt: new Date(),
+      });
+
+      /* …and the provider cannot be read right now. */
+      const base = t.providerModule.getPaymentProvider();
+      t.providerModule.setPaymentProviderForTests({
+        ...base,
+        fetchCharge: () => Promise.reject(new Error("provider down")),
+      });
+      try {
+        const admin = { id: (await t.createUser("ADMIN")).id, name: "Ops" };
+        await expect(claimPayout({ id, actor: admin })).rejects.toMatchObject({
+          status: 503,
+        });
+      } finally {
+        t.providerModule.setPaymentProviderForTests(null);
+      }
+
+      /* Not claimed: still waiting for an admin once the provider answers. */
+      const claims = await t.db
+        .select()
+        .from(t.schema.payoutClaim)
+        .where(t.orm.eq(t.schema.payoutClaim.payoutId, id));
+      expect(claims).toHaveLength(0);
+    },
+    TIMEOUT,
+  );
 });

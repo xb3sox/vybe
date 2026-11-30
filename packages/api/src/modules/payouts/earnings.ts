@@ -59,8 +59,9 @@ const RECONCILE_LIMIT = 25;
  * attempts) into the ledger. Runs outside any lock; throws when the provider
  * cannot be read, so nothing becomes withdrawable on stale numbers.
  */
-const reconcileBooking = async (bookingId: string) => {
-  await resolvePendingRefunds({ bookingId });
+const reconcileBooking = async (bookingId: string, strict = false) => {
+  /* Strict (claims): an open refund whose charge cannot be read fails too. */
+  await resolvePendingRefunds({ bookingId, strict });
   await reconcileExternalRefunds(bookingId);
 };
 
@@ -241,7 +242,7 @@ export const reconcileEarningsFundingPayout = async (
       .limit(FUNDING_PAGE);
 
     await forEachLimited(page, FUNDING_RECONCILE_CONCURRENCY, (row) =>
-      reconcileBooking(row.bookingId),
+      reconcileBooking(row.bookingId, true),
     );
     const last = page.at(-1);
     if (!last || page.length < FUNDING_PAGE) return;

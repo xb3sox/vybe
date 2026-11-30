@@ -9,6 +9,7 @@ import {
 } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
+import { bookingError } from "./errors";
 import { syncPaymentTotals } from "./ledger";
 import { getPaymentProvider } from "./provider";
 import {
@@ -201,8 +202,12 @@ const sendToReview = async (attemptId: string) => {
   }
 };
 
-/** Step 2 — no locks held. Returns what the provider confirmed for this attempt. */
-const processOne = async (attemptId: string, now: Date) => {
+/**
+ * Step 2 — no locks held. Returns what the provider confirmed for this attempt.
+ * `strict` (payout claims): a provider that cannot be READ is an error, not a
+ * "try later" — money must not leave on numbers nobody could check.
+ */
+const processOne = async (attemptId: string, now: Date, strict = false) => {
   const provider = getPaymentProvider();
   let [attempt] = await db
     .select()
@@ -221,6 +226,7 @@ const processOne = async (attemptId: string, now: Date) => {
     state = await provider.fetchCharge(attempt.providerChargeRef);
   } catch {
     await deferAttempt(attempt.id, now, isReview);
+    if (strict) throw bookingError("providerUnavailable");
     return 0; /* Unresolved: try again later. */
   }
 
@@ -306,11 +312,12 @@ export const processRefunds = async (
   attemptIds: string[],
   now = new Date(),
   deadline?: number,
+  strict = false,
 ) => {
   let confirmed = 0;
   for (const id of attemptIds) {
     if (deadline !== undefined && Date.now() >= deadline) break;
-    confirmed += await processOne(id, now);
+    confirmed += await processOne(id, now, strict);
   }
   return confirmed;
 };

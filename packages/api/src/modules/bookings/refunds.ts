@@ -185,6 +185,8 @@ export const resolvePendingRefunds = async (
     limit?: number;
     /** Epoch ms after which no further attempt is started (sweep budget). */
     deadline?: number;
+    /** Payout claims: throw `providerUnavailable` when the provider cannot be read. */
+    strict?: boolean;
   } = {},
 ) => {
   const now = options.now ?? new Date();
@@ -214,6 +216,7 @@ export const resolvePendingRefunds = async (
     open.map((row) => row.id),
     now,
     options.deadline,
+    options.strict,
   );
   return { attempted: open.length, confirmedHalalas: confirmed };
 };
