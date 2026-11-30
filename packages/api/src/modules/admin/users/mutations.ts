@@ -5,7 +5,10 @@ import { HttpStatusCode } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
 
 import { suspendNonAdmin } from "../../moderation/suspend";
-import { refreshAuthorRatings } from "../../reviews/aggregate";
+import {
+  lockReviewedAndHostedListings,
+  refreshAuthorRatings,
+} from "../../reviews/aggregate";
 
 import type { BanUserInput } from "../../../schema";
 
@@ -128,6 +131,7 @@ export const unbanUser = async ({
       throw notFound();
     }
 
+    await lockReviewedAndHostedListings(tx, userId);
     await refreshAuthorRatings(tx, userId);
     /* Only the listings this suspension paused go live again (and only for an active host). */
     const { restored } = await syncHostListings(tx, userId);

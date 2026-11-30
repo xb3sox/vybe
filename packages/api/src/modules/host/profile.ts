@@ -51,7 +51,8 @@ export const becomeHost = async (
       })
       .from(user)
       .where(eq(user.id, actor.id))
-      .for("update");
+      /* Not FOR UPDATE: notification FK checks (KEY SHARE) on this row must not block. */
+      .for("no key update");
     if (!account) throw hostError("notFound");
     if (account.hostRevokedByAdmin) throw hostError("hostRevoked");
     if (account.role !== UserRole.GUEST) throw hostError("alreadyHost");

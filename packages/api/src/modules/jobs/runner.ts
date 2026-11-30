@@ -13,6 +13,7 @@ import { retryCancelledSlots } from "../bookings/cancel";
 import { completeDueBookings } from "../bookings/complete";
 import { expireHolds, reconcileExpiredCharges } from "../bookings/holds";
 import { resolvePendingRefunds } from "../bookings/refunds";
+import { reconcileHostListings } from "../moderation/host-listings-reconcile";
 import { expirePendingUploads } from "../uploads/service";
 import { sendOutbox } from "./outbox";
 import { enqueueReminders, enqueueReviewRequests } from "./reminders";
@@ -46,6 +47,8 @@ export const JOBS = {
           deadline,
         })
       ).length,
+      /* Listings out of step with their host's suspension or role (see the auth hook). */
+      hostListings: await reconcileHostListings(),
     };
   },
   uploads: () => expirePendingUploads(),

@@ -124,6 +124,112 @@ describe("other ways back to live", () => {
   );
 });
 
+describe("admin hold during a host suspension", () => {
+  it(
+    "suspend decision and report removal turn a suspension pause into an admin hold that unban keeps",
+    async () => {
+      const { t } = s;
+      const { host, live } = await s.hostWithListings();
+      const second = await t.createListing({ hostId: host.id });
+      await s.moderation.banUser({
+        userId: host.id,
+        input: {},
+        actor: s.admin,
+      });
+
+      await s.moderation.decideListing({
+        id: live.experienceId,
+        decision: "suspend",
+        reason: "unsafe",
+        version: (await s.listingOf(live.experienceId))?.version ?? 0,
+        actor: s.admin,
+      });
+
+      const { resolveReport } = await import("../modules/moderation/reports");
+      const reporter = await t.createUser();
+      const [filed] = await t.db
+        .insert(t.schema.report)
+        .values({
+          reporterId: reporter.id,
+          targetType: "EXPERIENCE",
+          targetId: second.experienceId,
+          reason: "inappropriate",
+        })
+        .returning();
+      await resolveReport({
+        id: filed?.id ?? "",
+        action: "REMOVE_CONTENT",
+        reason: "unsafe",
+        actor: s.admin,
+      });
+
+      for (const id of [live.experienceId, second.experienceId]) {
+        expect(await s.listingOf(id)).toMatchObject({
+          status: "PAUSED",
+          suspendedByAdmin: true,
+          pausedBySuspension: false,
+        });
+        expect(await s.auditOf("experience.suspend", id)).toHaveLength(1);
+      }
+
+      await s.moderation.unbanUser({ userId: host.id, actor: s.admin });
+      for (const id of [live.experienceId, second.experienceId]) {
+        expect((await s.listingOf(id))?.status).toBe("PAUSED");
+      }
+    },
+    TIMEOUT,
+  );
+});
+
+describe("sweep job reconciliation", () => {
+  it(
+    "re-applies the rule when a listing is out of step with its host, and audits it",
+    async () => {
+      const { t } = s;
+      const { runJob } = await import("../modules/jobs/runner");
+      const lapsed = await t.createUser("HOST");
+      const lapsedLive = await t.createListing({ hostId: lapsed.id });
+      await s.moderation.banUser({
+        userId: lapsed.id,
+        input: {},
+        actor: s.admin,
+      });
+      /* A lapsed ban lifted by Better Auth whose listing sync failed. */
+      await t.db
+        .update(t.schema.user)
+        .set({ banned: false })
+        .where(t.orm.eq(t.schema.user.id, lapsed.id));
+      /* And the reverse: an inactive host whose listing is still live. */
+      const stale = await t.createListing();
+      await t.db
+        .update(t.schema.user)
+        .set({ banned: true })
+        .where(t.orm.eq(t.schema.user.id, stale.hostId));
+
+      const result = await runJob("sweep");
+      expect(result.ok).toBe(true);
+      expect((await s.listingOf(lapsedLive.experienceId))?.status).toBe(
+        "APPROVED",
+      );
+      expect(await s.listingOf(stale.experienceId)).toMatchObject({
+        status: "PAUSED",
+        pausedBySuspension: true,
+      });
+      const [audit] = await s.auditOf("user.listings.sync", lapsed.id);
+      expect(audit).toMatchObject({ actorId: "system" });
+      expect(audit?.metadata).toMatchObject({
+        listingsRestored: 1,
+        via: "job",
+      });
+
+      /* Idempotent: a second run finds nothing to do for these hosts. */
+      await runJob("sweep");
+      expect(await s.auditOf("user.listings.sync", lapsed.id)).toHaveLength(1);
+    },
+    TIMEOUT,
+  );
+});
+
 describe("0032 backfill", () => {
   it(
     "pauses live listings of hosts suspended or demoted before the rule, and unban restores them",
@@ -155,6 +261,10 @@ describe("0032 backfill", () => {
         "utf8",
       );
       await t.db.execute(t.orm.sql.raw(migration));
+      /* Idempotent: safe to re-run after the web cutover (docs/operations/deploy.md). */
+      const once = await s.listingOf(banned.live.experienceId);
+      await t.db.execute(t.orm.sql.raw(migration));
+      expect(await s.listingOf(banned.live.experienceId)).toEqual(once);
 
       for (const id of [banned.live.experienceId, demotedLive.experienceId]) {
         expect(await s.listingOf(id)).toMatchObject({

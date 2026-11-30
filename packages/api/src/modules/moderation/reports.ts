@@ -11,7 +11,6 @@ import {
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import {
-  ExperienceStatus,
   NotificationType,
   ReportStatus,
   ReportTargetType,
@@ -19,6 +18,7 @@ import {
 
 import { conflict, invalid, notFound, notifyUser, writeAudit } from "./audit";
 import { notifyContentChange, setHidden } from "./content";
+import { holdListingFromReport } from "./listing-hold";
 import { ContentKind, ReportAction } from "./schemas";
 import { suspendNonAdmin } from "./suspend";
 
@@ -374,51 +374,7 @@ const removeContent = async (
     throw invalid("notRemovable");
   }
 
-  const [paused] = await tx
-    .update(experience)
-    .set({
-      status: ExperienceStatus.PAUSED,
-      suspendedByAdmin: true,
-      rejectionNote: reason,
-      version: sql`${experience.version} + 1`,
-    })
-    .where(
-      and(
-        eq(experience.id, target.id),
-        eq(experience.status, ExperienceStatus.APPROVED),
-      ),
-    )
-    .returning({ hostId: experience.hostId, version: experience.version });
-
-  if (!paused) {
-    throw invalid("notRemovable");
-  }
-
-  await writeAudit(tx, actor, {
-    action: "experience.suspend",
-    targetType: "experience",
-    targetId: target.id,
-    metadata: {
-      reason,
-      from: ExperienceStatus.APPROVED,
-      to: ExperienceStatus.PAUSED,
-      version: paused.version,
-      via: "report",
-    },
-  });
-
-  await notifyUser(tx, {
-    userId: paused.hostId,
-    type: NotificationType.ADMIN,
-    data: {
-      event: "listing.suspend",
-      experienceId: target.id,
-      titleAr: target.titleAr,
-      titleEn: target.titleEn,
-      reason,
-    },
-    link: "/host/listings",
-  });
+  await holdListingFromReport(tx, target, reason, actor);
 };
 
 const suspendOwner = async (
