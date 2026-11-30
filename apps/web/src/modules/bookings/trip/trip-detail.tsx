@@ -298,7 +298,7 @@ export const TripDetail = async ({
               title={isAr ? booking.titleAr : booking.titleEn}
               date={formatDate(booking.startsAt, {
                 ...zone,
-                dateStyle: "medium",
+                dateStyle: "long",
               })}
               url={absoluteUrl(
                 localePath(
