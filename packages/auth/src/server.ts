@@ -30,6 +30,7 @@ import { logger } from "@workspace/shared/logger";
 import { env } from "./env";
 import { hooks } from "./hooks";
 import { trustedIpHeader } from "./lib/client-ip";
+import { withoutDeadSessionCookie } from "./lib/dead-session-cookie";
 import { DISABLED_PATH_PREFIXES } from "./lib/disabled-paths";
 import { recordSecondFactor, SECOND_FACTOR_PATHS } from "./lib/second-factor";
 import { syncSubscriptionSeats } from "./lib/server";
@@ -223,6 +224,10 @@ export const auth = betterAuth({
           context: { body: { ...ctx.body, revokeOtherSessions: true } },
         };
       }
+
+      /* A dead session cookie must not wipe the new one (lib/dead-session-cookie.ts). */
+      const headers = await withoutDeadSessionCookie(ctx);
+      if (headers) return { context: { headers } };
     }),
     after: createAuthMiddleware(async (ctx) => {
       const mfaMethod = SECOND_FACTOR_PATHS[ctx.path];
