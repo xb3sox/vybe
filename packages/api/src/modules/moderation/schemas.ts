@@ -116,3 +116,20 @@ export const contentParamSchema = z.object({
   kind: z.enum(["post", "review"]),
   id: z.string().min(1).max(64),
 });
+
+/* --- Operations (money needing review, job runs, email outbox) ------- */
+
+export const OpsEmailFilter = {
+  FAILED: "FAILED",
+  /** Queued or being sent. */
+  PENDING: "PENDING",
+} as const;
+export type OpsEmailFilter =
+  (typeof OpsEmailFilter)[keyof typeof OpsEmailFilter];
+
+export const emailsQuerySchema = pageSchema.extend({
+  status: z.enum(enumValues(OpsEmailFilter)).default(OpsEmailFilter.FAILED),
+});
+
+/** Why an item is considered handled: kept in the audit trail. */
+export const resolveOpsSchema = z.object({ note: reason });

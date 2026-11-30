@@ -29,6 +29,8 @@ afterAll(async () => {
 
 const json = async <T>(response: Response) => (await response.json()) as T;
 
+const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
+
 const saveIban = (host: SignedInUser, iban = VALID_IBAN) =>
   t.hostCall("/payouts/destination", host, {
     method: "PUT",
@@ -226,7 +228,6 @@ describe("host bookings", () => {
       .set({ endsAt: stillOn })
       .where(t.orm.eq(t.schema.booking.id, running.bookingId));
 
-    const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
     const upcoming = await json<{ id: string; isInProgress: boolean }[]>(
       await t.hostCall("/host/bookings?tab=upcoming", host),
     );

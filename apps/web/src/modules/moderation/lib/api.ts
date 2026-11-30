@@ -53,6 +53,27 @@ export const getPayouts = (
 export const getAudit = (query: Query<InferRequestType<typeof m.audit.$get>>) =>
   handle(m.audit.$get)({ query });
 
+/* Operations: money needing review, job runs, email outbox. */
+const ops = m.ops;
+
+export const getOpsSummary = () => handle(ops.summary.$get)();
+
+export const getOpsRefunds = (
+  query: Query<InferRequestType<typeof ops.refunds.$get>>,
+) => handle(ops.refunds.$get)({ query });
+
+export const getOpsCharges = (
+  query: Query<InferRequestType<typeof ops.charges.$get>>,
+) => handle(ops.charges.$get)({ query });
+
+export const getOpsJobs = (
+  query: Query<InferRequestType<typeof ops.jobs.$get>>,
+) => handle(ops.jobs.$get)({ query });
+
+export const getOpsEmails = (
+  query: Query<InferRequestType<typeof ops.emails.$get>>,
+) => handle(ops.emails.$get)({ query });
+
 export type Overview = InferResponseType<typeof m.overview.$get>;
 export type ListingsPage = InferResponseType<typeof m.listings.$get>;
 export type ListingDetail = InferResponseType<
@@ -65,3 +86,8 @@ export type ReportDetail = InferResponseType<(typeof m.reports)[":id"]["$get"]>;
 export type ContentPage = InferResponseType<typeof m.content.$get>;
 export type PayoutsPage = InferResponseType<typeof m.payouts.$get>;
 export type AuditPage = InferResponseType<typeof m.audit.$get>;
+export type OpsSummary = InferResponseType<typeof ops.summary.$get>;
+export type OpsRefundsPage = InferResponseType<typeof ops.refunds.$get>;
+export type OpsChargesPage = InferResponseType<typeof ops.charges.$get>;
+export type OpsJobsPage = InferResponseType<typeof ops.jobs.$get>;
+export type OpsEmailsPage = InferResponseType<typeof ops.emails.$get>;

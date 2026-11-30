@@ -1,6 +1,7 @@
 {
   "nav": {
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "operations": "Operations"
   },
   "common": {
     "all": "All",
@@ -33,7 +34,9 @@
     "balanceMismatch": "The host balance does not match this payout. Check it before deciding.",
     "notAdmin": "Your admin access changed. Sign in again.",
     "notClaimer": "Another admin has claimed this payout, or you have not claimed it. Claim it before sending the transfer.",
-    "referenceUsed": "This transfer reference already settled another payout."
+    "referenceUsed": "This transfer reference already settled another payout.",
+    "providerUnavailable": "The payment provider is not responding. Try again in a minute.",
+    "providerMismatch": "This payment was made with another provider. Check it in that provider's dashboard."
   },
   "labels": {
     "role": {
@@ -462,6 +465,122 @@
       "action": "Action",
       "target": "Target",
       "details": "Details"
+    }
+  },
+  "ops": {
+    "title": "Operations",
+    "description": "Money that needs a person, scheduled jobs, and emails that did not go out.",
+    "tabsLabel": "Operations lists",
+    "tabs": {
+      "refunds": "Refunds to review",
+      "charges": "Charges to review",
+      "jobs": "Job runs",
+      "emails": "Emails"
+    },
+    "age": {
+      "minutes": "{{value}} min",
+      "hours": "{{value}} h",
+      "days": "{{value}} d"
+    },
+    "columns": {
+      "booking": "Booking",
+      "amount": "Amount",
+      "providerRef": "Provider reference",
+      "age": "Waiting",
+      "status": "Status",
+      "job": "Job",
+      "started": "Started",
+      "duration": "Duration",
+      "result": "Result",
+      "error": "Error",
+      "template": "Email",
+      "recipient": "To",
+      "attempts": "Attempts",
+      "lastError": "Last error",
+      "created": "Queued"
+    },
+    "refunds": {
+      "empty": {
+        "title": "No refunds need review",
+        "description": "Refunds the provider has not confirmed after an hour show up here."
+      },
+      "refunded": "Refunded so far: {{amount}}",
+      "sent": "Sent {{date}}",
+      "notSent": "Not sent yet",
+      "status": {
+        "PENDING": "Not confirmed",
+        "REVIEW": "Needs review"
+      }
+    },
+    "charges": {
+      "empty": {
+        "title": "No charges need review",
+        "description": "Payments that do not match their booking (amount or currency) show up here."
+      },
+      "status": "Needs review",
+      "result": "Provider: {{status}} · captured {{captured}} · {{verdict}}",
+      "matches": "matches the booking",
+      "mismatch": "does not match the booking"
+    },
+    "jobs": {
+      "empty": {
+        "title": "No job runs yet",
+        "description": "Every scheduled run is listed here with how long it took."
+      },
+      "result": {
+        "running": "Running",
+        "ok": "Done",
+        "failed": "Failed"
+      }
+    },
+    "emails": {
+      "statusFilter": "Email status",
+      "status": {
+        "FAILED": "Failed",
+        "PENDING": "Queued"
+      },
+      "sending": "Sending",
+      "empty": {
+        "FAILED": {
+          "title": "No failed emails",
+          "description": "Emails that gave up after all retries show up here."
+        },
+        "PENDING": {
+          "title": "Nothing queued",
+          "description": "Emails waiting to be sent show up here."
+        }
+      }
+    },
+    "actions": {
+      "recheck": "Re-check with provider",
+      "resolve": "Mark resolved",
+      "retry": "Retry"
+    },
+    "dialogs": {
+      "recheckRefund": {
+        "title": "Re-check this refund?",
+        "description": "We read the charge at the provider and record what it shows. A refund that was already sent is only read again, never sent twice. One that was never sent is sent once."
+      },
+      "recheckCharge": {
+        "title": "Re-check this payment?",
+        "description": "We read the payment at the provider. Nothing is charged or refunded."
+      },
+      "resolve": {
+        "title": "Mark as resolved?",
+        "description": "Use this after you handled it yourself, for example in the provider dashboard. It only takes the item off this list. No money moves.",
+        "note": "Note",
+        "notePlaceholder": "What did you do?",
+        "noteHint": "Required. Saved in the audit log."
+      },
+      "retry": {
+        "title": "Retry this email?",
+        "description": "The email goes back into the queue and the next run sends it. The same email is never queued twice."
+      }
+    },
+    "toast": {
+      "rechecked": "Checked with the provider.",
+      "resolved": "Marked as resolved.",
+      "retried": "Email queued again."
     }
   }
 }

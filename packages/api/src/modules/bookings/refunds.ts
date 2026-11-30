@@ -279,20 +279,16 @@ export const reconcileExternalRefunds = async (bookingId: string) => {
   }
 };
 
+/** Open attempts that are stuck: in REVIEW, or PENDING and never sent / sent before `olderThan`. */
+export const stuckRefundWhere = (olderThan: Date) =>
+  or(
+    eq(bookingRefund.status, BookingRefundStatus.REVIEW),
+    and(
+      eq(bookingRefund.status, BookingRefundStatus.PENDING),
+      or(isNull(bookingRefund.postedAt), lt(bookingRefund.postedAt, olderThan)),
+    ),
+  );
+
 /** Open attempts that are stuck (for monitoring / admin). */
 export const listStuckRefunds = (olderThan: Date) =>
-  db
-    .select()
-    .from(bookingRefund)
-    .where(
-      or(
-        eq(bookingRefund.status, BookingRefundStatus.REVIEW),
-        and(
-          eq(bookingRefund.status, BookingRefundStatus.PENDING),
-          or(
-            isNull(bookingRefund.postedAt),
-            lt(bookingRefund.postedAt, olderThan),
-          ),
-        ),
-      ),
-    );
+  db.select().from(bookingRefund).where(stuckRefundWhere(olderThan));
