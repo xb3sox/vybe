@@ -23,6 +23,7 @@ import {
 } from "@workspace/shared/constants";
 
 import { listHostBookings } from "../bookings/service";
+import { getCityTimeZone } from "../experiences/cities";
 import { removeUploadObjects, syncAttachedUploads } from "../uploads/service";
 import { hostError } from "./errors";
 import { getListingIssues, MAX_LISTING_PHOTOS } from "./schema";
@@ -165,6 +166,8 @@ export const createListing = async (
       minGuests: 1,
       maxGuests: 8,
       ...fields,
+      /* Sessions are entered and shown in the venue's zone, not the host's device. */
+      timezone: getCityTimeZone(input.city),
       hostId,
       slug: `${DRAFT_SLUG_PREFIX}${randomBytes(8).toString("hex")}`,
       status: ExperienceStatus.DRAFT,
@@ -228,6 +231,7 @@ export const updateListing = async (
       .update(experience)
       .set({
         ...fields,
+        ...(fields.city ? { timezone: getCityTimeZone(fields.city) } : {}),
         ...(images ? { images } : {}),
         /* Edited content is reviewed again before guests can see it. */
         ...(isAutosave ? {} : { status: ExperienceStatus.PENDING }),
