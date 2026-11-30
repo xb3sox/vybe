@@ -3,58 +3,66 @@ import { describe, expect, it, vi } from "vitest";
 import { toast } from "@workspace/ui-web/toast-manager";
 
 import {
-  createViewportLoader,
+  createRetryingLoader,
+  onViewportFailure,
+  reportViewportFailure,
   toastTexts,
 } from "../../modules/common/toast-loader";
 
-/* What `<Toaster>` does when the toast viewport chunk fails to load. */
-describe("lazy toast viewport loader", () => {
-  it("shows queued toasts as text when the viewport fails to load, then retries on the next toast", async () => {
-    const load = vi
-      .fn<() => Promise<string>>()
-      .mockRejectedValueOnce(new Error("ChunkLoadError"))
-      .mockResolvedValueOnce("viewport");
-    const onLoaded = vi.fn<(viewport: string) => void>();
-    const onFailed = vi.fn<(texts: string[]) => void>();
-    const stop = toast.onDemand(
-      createViewportLoader({ load, onLoaded, onFailed }),
-    );
+import type { ComponentType } from "react";
 
+const Viewport: ComponentType = () => null;
+
+/* What `<Toaster>` relies on when the toast viewport chunk fails to load. */
+describe("lazy toast viewport", () => {
+  it("forgets a failed chunk load so the next attempt fetches again, and shares a running one", async () => {
+    const importer = vi
+      .fn<() => Promise<ComponentType>>()
+      .mockRejectedValueOnce(new Error("ChunkLoadError"))
+      .mockResolvedValue(Viewport);
+    const load = createRetryingLoader(importer);
+
+    await expect(load()).rejects.toThrow("ChunkLoadError");
+
+    const [first, second] = [load(), load()];
+    expect(first).toBe(second);
+    await expect(first).resolves.toEqual({ default: Viewport });
+    expect(importer).toHaveBeenCalledTimes(2);
+  });
+
+  it("hands the queued toasts to the fallback as text, and they are not replayed later", () => {
     toast.add({ title: "Report sent", description: "Thank you." });
     toast.add({ title: "Second" });
-    await vi.waitFor(() => expect(onFailed).toHaveBeenCalledTimes(1));
+    toast.close("some-id");
 
-    expect(onFailed).toHaveBeenCalledWith(["Report sent Thank you.", "Second"]);
-    expect(load).toHaveBeenCalledTimes(1);
-    expect(onLoaded).not.toHaveBeenCalled();
+    expect(toastTexts(toast.takePending())).toEqual([
+      "Report sent Thank you.",
+      "Second",
+    ]);
 
-    /* Handed to the fallback, so they are not shown twice once a viewport exists. */
     const replayed: string[] = [];
     const unsubscribe = toast[" subscribe"]((event) =>
       replayed.push(event.action),
     );
     expect(replayed).toEqual([]);
     unsubscribe();
-
-    toast.add({ title: "Third" });
-    await vi.waitFor(() => expect(onLoaded).toHaveBeenCalledWith("viewport"));
-    expect(load).toHaveBeenCalledTimes(2);
-
-    /* The toast that triggered the retry waits for the viewport. */
-    const later: string[] = [];
-    const unsubscribeLater = toast[" subscribe"]((event) =>
-      later.push(event.action),
-    );
-    expect(later).toEqual(["add"]);
-    unsubscribeLater();
-    stop();
   });
 
-  it("keeps only readable text for the fallback", () => {
+  it("tells the toaster when the chunk failed, until it stops listening", () => {
+    const listener = vi.fn<() => void>();
+    const stop = onViewportFailure(listener);
+
+    reportViewportFailure();
+    stop();
+    reportViewportFailure();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps only readable text", () => {
     expect(
       toastTexts([
         { action: "add", options: { title: "Saved" } },
-        { action: "close", options: { id: "x" } },
         { action: "add", options: { title: 42 } },
       ]),
     ).toEqual(["Saved"]);

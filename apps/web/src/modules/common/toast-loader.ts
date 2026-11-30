@@ -1,6 +1,5 @@
-import { toast } from "@workspace/ui-web/toast-manager";
-
 import type { ToastEvent } from "@workspace/ui-web/toast-manager";
+import type { ComponentType } from "react";
 
 /** The readable text of queued toasts (title, then description), for the plain fallback. */
 export const toastTexts = (events: readonly ToastEvent[]) =>
@@ -18,37 +17,40 @@ export const toastTexts = (events: readonly ToastEvent[]) =>
     .filter(Boolean);
 
 /**
- * Loads the toast viewport once, on demand. If the chunk fails to load (offline, a deploy
- * replaced it), the queued toasts go to `onFailed` as plain text instead of staying stuck,
- * and the next toast tries the load again.
+ * A `React.lazy` loader that shares one request while it runs and forgets a failed one, so a
+ * later attempt (a fresh `lazy()` after the next toast) really fetches the chunk again.
  */
-export const createViewportLoader = <T>({
-  load,
-  onLoaded,
-  onFailed,
-}: {
-  readonly load: () => Promise<T>;
-  readonly onLoaded: (viewport: T) => void;
-  readonly onFailed: (texts: string[]) => void;
-}) => {
-  let state: "idle" | "loading" | "ready" = "idle";
-
-  const attempt = async () => {
-    let viewport: T;
-    try {
-      viewport = await load();
-    } catch {
-      state = "idle";
-      onFailed(toastTexts(toast.takePending()));
-      return;
-    }
-    state = "ready";
-    onLoaded(viewport);
-  };
+export const createRetryingLoader = (
+  importer: () => Promise<ComponentType>,
+) => {
+  let inFlight: Promise<{ default: ComponentType }> | null = null;
 
   return () => {
-    if (state !== "idle") return;
-    state = "loading";
-    void attempt();
+    inFlight ??= importer().then(
+      (component) => ({ default: component }),
+      (error: unknown) => {
+        inFlight = null;
+        throw error;
+      },
+    );
+    return inFlight;
   };
+};
+
+export const loadViewport = createRetryingLoader(() =>
+  import("@workspace/ui-web/toast").then((mod) => mod.Toaster as ComponentType),
+);
+
+const failureListeners = new Set<() => void>();
+
+/** Subscribes to "the toast viewport chunk failed to load" (see `toast.tsx`). */
+export const onViewportFailure = (listener: () => void) => {
+  failureListeners.add(listener);
+  return () => {
+    failureListeners.delete(listener);
+  };
+};
+
+export const reportViewportFailure = () => {
+  failureListeners.forEach((listener) => listener());
 };

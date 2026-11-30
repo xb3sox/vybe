@@ -1,33 +1,69 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
 import { toast } from "@workspace/ui-web/toast-manager";
 
-import { createViewportLoader } from "./toast-loader";
+import {
+  loadViewport,
+  onViewportFailure,
+  reportViewportFailure,
+  toastTexts,
+} from "./toast-loader";
 
 import type { ComponentType } from "react";
 
 const FALLBACK_MS = 6000;
 
 /**
- * Mounts the toast viewport (base-ui toast, swipe and focus handling) on the first toast;
- * toasts raised meanwhile are replayed. If that chunk cannot load, the messages are still
- * announced in a plain status line, and the next toast retries the load.
+ * Stands in for the viewport when its chunk failed to load: reports the failure (the queued
+ * toasts go to the plain fallback) and loads the chunk again on the next toast.
  */
-export const Toaster = () => {
-  const [Viewport, setViewport] = useState<ComponentType | null>(null);
-  const [fallback, setFallback] = useState<string[]>([]);
+const RecoveringViewport = () => {
+  const [Loaded, setLoaded] = useState<ComponentType | null>(null);
 
   useEffect(() => {
-    const requestViewport = createViewportLoader({
-      load: () => import("@workspace/ui-web/toast").then((mod) => mod.Toaster),
-      onLoaded: (component) => setViewport(() => component),
-      onFailed: setFallback,
-    });
+    const retry = async () => {
+      try {
+        const { default: Viewport } = await loadViewport();
+        setLoaded(() => Viewport);
+      } catch {
+        reportViewportFailure();
+      }
+    };
 
-    return toast.onDemand(requestViewport);
+    reportViewportFailure();
+    return toast.onDemand(() => void retry());
   }, []);
+
+  return Loaded ? <Loaded /> : null;
+};
+
+/* The toast components (base-ui toast, swipe and focus handling) load with the first toast. */
+const ToastViewport = dynamic(
+  () =>
+    loadViewport().then(
+      (mod) => mod.default,
+      () => RecoveringViewport,
+    ),
+  { ssr: false },
+);
+
+/**
+ * Mounts the toast viewport on the first toast; toasts raised meanwhile are replayed. If the
+ * chunk cannot load, the messages still show in a plain status line instead of reaching the
+ * page's error boundary, and the next toast tries the load again.
+ */
+export const Toaster = () => {
+  const [needed, setNeeded] = useState(false);
+  const [fallback, setFallback] = useState<string[]>([]);
+
+  useEffect(() => toast.onDemand(() => setNeeded(true)), []);
+  useEffect(
+    () => onViewportFailure(() => setFallback(toastTexts(toast.takePending()))),
+    [],
+  );
 
   useEffect(() => {
     if (fallback.length === 0) return;
@@ -37,7 +73,7 @@ export const Toaster = () => {
 
   return (
     <>
-      {Viewport ? <Viewport /> : null}
+      {needed ? <ToastViewport /> : null}
       {fallback.length > 0 ? (
         <div
           role="status"

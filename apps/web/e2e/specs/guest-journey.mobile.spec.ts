@@ -117,10 +117,16 @@ test("guest signs up, verifies, books 2 guests, pays, then cancels with a refund
     .getByRole("button", { name: t(locale, "bookings:cancel.submit") })
     .click();
 
-  /* The refund is on the receipt and nothing is left paid. */
-  const payments = page.getByRole("list").filter({
-    has: page.getByText(t(locale, "bookings:receipt.refund")),
-  });
+  /*
+   * The refund is on the receipt and nothing is left paid. Scoped to the page body: the
+   * footer's "refunds" link also contains the word and used to satisfy this check on its own.
+   */
+  const payments = page
+    .getByRole("main")
+    .getByRole("list")
+    .filter({
+      has: page.getByText(t(locale, "bookings:receipt.refund")),
+    });
   await expect(
     payments.getByText(t(locale, "bookings:receipt.refund")),
   ).toBeVisible();

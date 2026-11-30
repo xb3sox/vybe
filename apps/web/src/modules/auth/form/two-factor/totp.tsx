@@ -19,6 +19,7 @@ import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
 import { standardSchemaResolver } from "~/lib/validation";
+import { announceSessionChange } from "~/modules/common/session-signal";
 
 import { auth } from "../../lib/api";
 
@@ -39,6 +40,8 @@ const TotpForm = memo<FormProps>(({ redirectTo = pathsConfig.index }) => {
   const verifyTotp = useMutation({
     ...auth.mutations.twoFactor.totp.verify,
     onSuccess: () => {
+      /* The 2FA step finished a sign-in: tell other tabs (the endpoint also serves enrolment). */
+      announceSessionChange();
       router.replace(redirectTo);
       /* Re-render the server shell (header, guest/member widgets) with the new session. */
       router.refresh();

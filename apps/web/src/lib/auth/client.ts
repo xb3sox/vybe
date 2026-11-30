@@ -20,9 +20,14 @@ import envConfig from "../../../env.config";
 
 import type { auth } from "@workspace/auth/server";
 
-/** Auth calls after which the server-rendered shell (guest or member) is out of date. */
-const SESSION_CHANGING_PATH =
-  /\/(sign-in|sign-up|sign-out|two-factor\/verify|verify-email|magic-link\/verify|email-otp\/verify|passkey\/verify-authentication|revoke-session|revoke-other-sessions|delete-user)/;
+/**
+ * Auth calls that switch the visitor between guest and member, after which the server-rendered
+ * shell is out of date. Only those: refreshing after in-session calls (2FA enrolment, session
+ * lists) would reset open dialogs on the account pages. The 2FA sign-in step announces itself
+ * (`form/two-factor/*`), since the same verify endpoints also serve enrolment.
+ */
+const SIGNED_IN_STATE_PATH =
+  /\/api\/auth\/(sign-in|sign-up|sign-out|delete-user|magic-link\/verify|passkey\/verify-authentication)/;
 
 export const authClient = createAuthClient({
   fetchOptions: {
@@ -32,7 +37,7 @@ export const authClient = createAuthClient({
     throw: true,
     /* Tells the shell (this tab and others) to re-read the session, see `session-signal.ts`. */
     onSuccess: (context) => {
-      if (SESSION_CHANGING_PATH.test(String(context.request.url))) {
+      if (SIGNED_IN_STATE_PATH.test(String(context.request.url))) {
         announceSessionChange();
       }
     },

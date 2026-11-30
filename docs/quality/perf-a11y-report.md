@@ -53,11 +53,16 @@ public page's first load, so Chrome's "CSP blocks eval" issue (zod's feature pro
   from URL + init. After: those calls reach auth (401 signed out, 200 signed in), oversized declared or chunked bodies → translated
   413. Unit tests (incl. a proxy that reproduces the Next request) and an E2E step (the guest journey saves a listing, reloads, still saved).
 - **Guest widgets could stay "guest" after signing in in another tab or by a soft sign-in**: the shell now refreshes when the
-  auth client reports a session change (sign-in, 2FA, sign-out; `modules/common/session-signal.ts`, cross-tab through
+  auth client reports a guest/member switch (sign-in, sign-up, sign-out, delete; the 2FA sign-in step announces itself, because
+  the same verify endpoints serve enrolment and a refresh there reset the enrolment dialog; `modules/common/session-signal.ts`, cross-tab through
   `localStorage`, no auth client in the guest bundle), and the soft sign-in forms call `router.refresh()`. Checked: guest tab
   turned member after signing in from a second tab.
-- **A failed toast chunk load** no longer reaches the error boundary: the loader catches it, shows the queued toasts in a plain
-  `role="status"` line and retries on the next toast (unit test).
+- **A failed toast chunk load** no longer reaches the error boundary: the `next/dynamic` loader resolves to a recovering stand-in,
+  the queued toasts show in a plain `role="status"` line and the next toast loads the chunk again (unit tests). (A first version
+  that mounted the viewport from component state lost the toast that comes right before `router.refresh()` in admin actions,
+  about 3 runs in 4; replaced.)
+- E2E: the guest journey's refund check is scoped to the page body; the footer's "refunds" link contains the same word and could
+  satisfy it before the refund appeared.
 
 ### Left for ≥ 90 everywhere
 
