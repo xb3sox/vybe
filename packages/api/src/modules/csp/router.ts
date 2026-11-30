@@ -8,13 +8,13 @@
  * noisy page or a flood never reaches Postgres or floods the logs.
  */
 import { Hono } from "hono";
-import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
 
 import { getClientIp } from "@workspace/auth/client-ip";
 import { HttpStatusCode } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
+import { bodyLimit } from "../../body-limit";
 import { parseCspReports } from "./report";
 
 /** Plenty for one legacy report or a small `reports+json` batch. */
