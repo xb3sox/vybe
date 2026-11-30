@@ -7,9 +7,10 @@ import {
   eq,
   gte,
   lte,
+  or,
   sql,
 } from "@workspace/db";
-import { availabilitySlot, experience } from "@workspace/db/schema";
+import { availabilitySlot, experience, slotPrice } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import {
   ExperienceStatus,
@@ -71,6 +72,24 @@ export const bookableSlot = (guests = 1) =>
     sql`${availabilitySlot.seatsLeft} >= greatest(${guests}, ${experience.minGuests})`,
   );
 
+/** Per-person price of the slot in scope: its own price (`slot_price`), else the listing's. */
+const sessionPriceSql = sql`coalesce((select ${slotPrice.priceHalalas} from ${slotPrice} where ${slotPrice.slotId} = ${availabilitySlot.id}), ${experience.priceHalalas})`;
+
+/**
+ * The "from" price on cards and for price sorting: the cheapest bookable
+ * session (each at its own price), or the listing price when none is open.
+ * A correlated subquery on the (experience_id, starts_at) index and the
+ * slot_price primary key. TODO(scale): store it on the listing if search
+ * volume needs it precomputed.
+ */
+export const fromPriceSql =
+  sql<number>`coalesce((select min(${sessionPriceSql}) from ${availabilitySlot} where ${bookableSlot()}), ${experience.priceHalalas})`.mapWith(
+    Number,
+  );
+
+/** The dearest bookable session (or the listing price): the price facet's upper end. */
+const toPriceSql = sql<number>`coalesce((select max(${sessionPriceSql}) from ${availabilitySlot} where ${bookableSlot()}), ${experience.priceHalalas})`;
+
 const nextSlotAt = isoUtc(
   sql`(select min(${availabilitySlot.startsAt}) from ${availabilitySlot} where ${bookableSlot()})`,
 );
@@ -87,7 +106,8 @@ export const cardColumns = {
   city: experience.city,
   country: experience.country,
   timezone: experience.timezone,
-  priceHalalas: experience.priceHalalas,
+  /** "From" price: the cheapest bookable session (sessions can have their own price). */
+  priceHalalas: fromPriceSql,
   currency: experience.currency,
   durationMinutes: experience.durationMinutes,
   maxGuests: experience.maxGuests,
@@ -138,9 +158,9 @@ const orderFor = (sort: ExperienceSort, rank?: SQL<number>): SQL[] => {
 
   switch (sort) {
     case ExperienceSort.PRICE_ASC:
-      return [asc(experience.priceHalalas), byId];
+      return [asc(fromPriceSql), byId];
     case ExperienceSort.PRICE_DESC:
-      return [desc(experience.priceHalalas), byId];
+      return [desc(fromPriceSql), byId];
     case ExperienceSort.RATING:
       return [
         /* A 5.0 from one review must not outrank a 4.8 from fifty. */
@@ -162,9 +182,65 @@ const orderFor = (sort: ExperienceSort, rank?: SQL<number>): SQL[] => {
   }
 };
 
-/** Slot on a calendar day (or day range) of the listing's own time zone. */
-const hasSlotBetween = (from: string, to: string, guests: number) =>
-  sql`exists (select 1 from ${availabilitySlot} where ${bookableSlot(guests)} and (${availabilitySlot.startsAt} AT TIME ZONE ${experience.timezone})::date between ${from}::date and ${to}::date)`;
+interface SessionFilter {
+  guests: number;
+  /** Calendar day range in the listing's own time zone. */
+  from?: string;
+  to?: string;
+  minPriceHalalas?: number;
+  maxPriceHalalas?: number;
+}
+
+/** ONE bookable session matches the party size, the dates AND the price bounds (at its own price). */
+const hasMatchingSession = (filter: SessionFilter) => {
+  const conditions: SQL[] = [sql`${bookableSlot(filter.guests)}`];
+  if (filter.from && filter.to) {
+    conditions.push(
+      sql`(${availabilitySlot.startsAt} AT TIME ZONE ${experience.timezone})::date between ${filter.from}::date and ${filter.to}::date`,
+    );
+  }
+  if (filter.minPriceHalalas !== undefined) {
+    conditions.push(sql`${sessionPriceSql} >= ${filter.minPriceHalalas}`);
+  }
+  if (filter.maxPriceHalalas !== undefined) {
+    conditions.push(sql`${sessionPriceSql} <= ${filter.maxPriceHalalas}`);
+  }
+  return sql`exists (select 1 from ${availabilitySlot} where ${sql.join(conditions, sql` and `)})`;
+};
+
+/**
+ * Date and price filters. With a date: a session on those days, for the
+ * party, inside the price bounds. Price only: such a session on any day — or,
+ * for a listing with no open session at all, its listing price (it still
+ * shows, as before).
+ */
+const sessionFilter = (input: ListExperiencesInput, guests: number) => {
+  const hasPrice =
+    input.minPriceHalalas !== undefined || input.maxPriceHalalas !== undefined;
+  if (!input.date && !hasPrice) return undefined;
+
+  const matching = hasMatchingSession({
+    guests,
+    from: input.date,
+    to: input.date ? (input.dateTo ?? input.date) : undefined,
+    minPriceHalalas: input.minPriceHalalas,
+    maxPriceHalalas: input.maxPriceHalalas,
+  });
+  if (input.date) return matching;
+
+  return or(
+    matching,
+    and(
+      sql`not exists (select 1 from ${availabilitySlot} where ${bookableSlot(guests)})`,
+      input.minPriceHalalas === undefined
+        ? undefined
+        : gte(experience.priceHalalas, input.minPriceHalalas),
+      input.maxPriceHalalas === undefined
+        ? undefined
+        : lte(experience.priceHalalas, input.maxPriceHalalas),
+    ),
+  );
+};
 
 /** A search may not hold a connection longer than this. */
 const SEARCH_TIMEOUT_MS = 4000;
@@ -199,15 +275,7 @@ export const listExperiences = async (
           lte(experience.minGuests, input.guests),
         )
       : undefined,
-    input.minPriceHalalas === undefined
-      ? undefined
-      : gte(experience.priceHalalas, input.minPriceHalalas),
-    input.maxPriceHalalas === undefined
-      ? undefined
-      : lte(experience.priceHalalas, input.maxPriceHalalas),
-    input.date
-      ? hasSlotBetween(input.date, input.dateTo ?? input.date, guests)
-      : undefined,
+    sessionFilter(input, guests),
   );
 
   const sort =
@@ -279,8 +347,9 @@ export const getFacets = async (locale: string): Promise<FacetsDto> => {
     db
       .select({
         total: count(),
-        min: sql<number | null>`min(${experience.priceHalalas})`,
-        max: sql<number | null>`max(${experience.priceHalalas})`,
+        /* Session prices count: the range a price filter can actually match. */
+        min: sql<number | null>`min(${fromPriceSql})`.mapWith(Number),
+        max: sql<number | null>`max(${toPriceSql})`.mapWith(Number),
       })
       .from(experience)
       .where(isPublic),
