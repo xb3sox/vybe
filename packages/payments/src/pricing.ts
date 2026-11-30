@@ -3,6 +3,7 @@
  * Pure integer arithmetic on halalas (1 SAR = 100). Safe to import on the client
  * for display, but the server always recomputes before charging.
  *
+ *   unitPrice = the session's own price, else the listing price (sessionUnitPrice)
  *   subtotal = unitPrice × guests
  *   fee      = round(subtotal × SERVICE_FEE_BPS / 10 000)          (12%)
  *   total    = subtotal + fee                                     (what the guest pays)
@@ -57,6 +58,16 @@ export const serviceFeeFor = (subtotalHalalas: number) =>
 
 export const vatIncludedIn = (totalHalalas: number) =>
   divideRounded(totalHalalas * VAT_BPS, BPS_DENOMINATOR + VAT_BPS);
+
+/**
+ * The per-person price of ONE session: the host's own price for that session
+ * when they set one (`slot_price`), otherwise the listing price. Every quote
+ * for a session (listing page, checkout, the expected-total check) starts here.
+ */
+export const sessionUnitPrice = (
+  listingPriceHalalas: number,
+  slotPriceHalalas: number | null | undefined,
+) => slotPriceHalalas ?? listingPriceHalalas;
 
 export const quoteFor = (
   unitPriceHalalas: number,

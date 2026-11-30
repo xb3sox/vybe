@@ -24,19 +24,27 @@ import { toast } from "@workspace/ui-web/toast";
 import { hostMutations } from "../lib/api";
 import { Field, TextInput, toInt } from "../lib/fields";
 import { ReasonDialog } from "../lib/reason-dialog";
+import { SlotPrice } from "./slot-price";
 
 interface SlotActionsProps {
   readonly slotId: string;
   readonly capacity: number;
   readonly booked: number;
+  /** The session's own price, or null = the listing price. */
+  readonly priceHalalas: number | null;
+  readonly listingPriceHalalas: number;
+  readonly currency: string;
   readonly locale: string;
 }
 
-/** Change the seats of a session, or cancel it (everyone is refunded in full). */
+/** Change the seats or the price of a session, or cancel it (everyone is refunded in full). */
 export const SlotActions = ({
   slotId,
   capacity,
   booked,
+  priceHalalas,
+  listingPriceHalalas,
+  currency,
   locale,
 }: SlotActionsProps) => {
   const { t } = useTranslation("host");
@@ -136,6 +144,14 @@ export const SlotActions = ({
           </ModalFooter>
         </ModalContent>
       </Modal>
+
+      <SlotPrice
+        slotId={slotId}
+        priceHalalas={priceHalalas}
+        listingPriceHalalas={listingPriceHalalas}
+        currency={currency}
+        locale={locale}
+      />
 
       <ReasonDialog
         id={`cancel-${slotId}`}

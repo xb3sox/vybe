@@ -35,6 +35,7 @@ import {
   listSlotsQuerySchema,
   reasonSchema,
   updateListingSchema,
+  updateSlotPriceSchema,
   updateSlotSchema,
   versionSchema,
 } from "./schema";
@@ -43,6 +44,7 @@ import {
   createSlots,
   listHostSlots,
   updateSlotCapacity,
+  updateSlotPrice,
 } from "./slots";
 
 const pauseSchema = versionSchema.extend({ paused: z.boolean() });
@@ -179,6 +181,21 @@ export const hostRouter = new Hono<{ Variables: { locale: string } }>()
           c.var.user.id,
           c.req.param("id"),
           c.req.valid("json").capacity,
+        ),
+      ),
+  )
+  .put(
+    "/slots/:id/price",
+    requireUser,
+    requireVerified,
+    requireRole("HOST"),
+    validate("json", updateSlotPriceSchema),
+    async (c) =>
+      c.json(
+        await updateSlotPrice(
+          c.var.user.id,
+          c.req.param("id"),
+          c.req.valid("json").priceHalalas,
         ),
       ),
   )

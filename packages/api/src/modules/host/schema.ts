@@ -179,6 +179,14 @@ export const getStepIssues = (step: WizardStep, values: unknown) => {
 
 const day = z.string().refine(isDay);
 
+/** A session's own price: same rules as the listing price (0 = free, else at least the minimum). */
+export const slotPriceSchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(MAX_PRICE_HALALAS)
+  .refine((v) => v === 0 || v >= MIN_PRICE_HALALAS);
+
 export const createSlotsSchema = z
   .object({
     experienceId: z.string().min(1).max(64),
@@ -187,6 +195,8 @@ export const createSlotsSchema = z
     /** Start time on the listing's wall clock, HH:mm. */
     time: z.string().refine(isClock),
     capacity: z.number().int().min(1).max(MAX_SLOT_CAPACITY),
+    /** Per person for these sessions; null / absent = the listing price. */
+    priceHalalas: slotPriceSchema.nullable().optional(),
     repeat: z
       .object({
         weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7),
@@ -211,6 +221,11 @@ export const listSlotsQuerySchema = z.object({
 
 export const updateSlotSchema = z.object({
   capacity: z.number().int().min(1).max(MAX_SLOT_CAPACITY),
+});
+
+export const updateSlotPriceSchema = z.object({
+  /** null = back to the listing price. */
+  priceHalalas: slotPriceSchema.nullable(),
 });
 
 export const reasonSchema = z.object({
