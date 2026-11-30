@@ -33,6 +33,10 @@ export const PasskeyLogin = ({
     ...auth.mutations.signIn.passkey,
     onSuccess: () => {
       router.replace(redirectTo);
+
+      /* Re-render the server shell (header, guest/member widgets) with the new session. */
+
+      router.refresh();
     },
   });
 
@@ -40,6 +44,10 @@ export const PasskeyLogin = ({
     ...auth.mutations.signIn.passkey,
     onSuccess: () => {
       router.replace(redirectTo);
+
+      /* Re-render the server shell (header, guest/member widgets) with the new session. */
+
+      router.refresh();
     },
     onError: (error, ...args) => {
       if (error.message === PASSKEY_ERROR_CODES.AUTH_CANCELLED.message) {

@@ -1,6 +1,5 @@
 "use client";
 
-import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useMutation } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
@@ -16,6 +15,7 @@ import { Input, PasswordInput } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { standardSchemaResolver } from "~/lib/validation";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { onPromise } from "~/utils";
 

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { getPathname, Locale, useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
-import { Icons } from "@workspace/ui-web/icons";
+import { Globe2 } from "@workspace/ui-web/icon-set";
 
 import { appConfig } from "~/config/app";
 import { setLocaleCookie } from "~/modules/common/i18n/actions";
@@ -35,7 +35,7 @@ export const LanguageSwitcher = ({ className }: { className?: string }) => {
       onClick={onSwitch}
       className={cn("rounded-full", className)}
     >
-      <Icons.Globe2 className="size-4" aria-hidden />
+      <Globe2 className="size-4" aria-hidden />
       {/* The label is written in the language it switches to. */}
       <span lang={next}>{t(`language.${next}`)}</span>
     </Button>

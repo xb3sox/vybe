@@ -1,5 +1,79 @@
 # Performance, accessibility and E2E report (2026-11-29)
 
+## 0. Update 2026-11-30: first-load JS pass (issue #46)
+
+Same method as below (production build, `NODE_ENV=test`, seeded DB, Lighthouse 13 mobile preset, headless Chrome), port
+3211 (3201 was held by an old server). **The machine was at 100% CPU the whole time** (other agents), so single runs of one
+build swing by 10+ points and many runs errored (`NO_NAVSTART`, dropped). "After" = every valid run on the final code (two
+sets, 6-11 runs per page). Medians are true medians (mean of the two middle runs for even n).
+
+| Page (mobile) | Perf before (median, range) | Perf after (median, range) | TBT median before → after | First-load JS gz | HTML | A11y | SEO | LCP after (median) | CLS |
+|---|---|---|---|---|---|---|---|---|---|
+| Home ar `/` | 85 (81-91, n=5) | 88.5 (81-93, n=8) | 563 → 451 ms | 384 → **233 KB** | 249 → 222 KB | 100 | 100 | 1.30 s | 0 |
+| Home en `/en` | 82 (80-90, n=5) | **91** (86-99, n=6) | 728 → 379 ms | 384 → **233 KB** | 265 → 236 KB | 100 | 100 | 1.23 s | 0 |
+| Listing ar | 82.5 (79-87, n=4) | 86 (80-97, n=11) | 677 → 457 ms | 409 → **252 KB** | 249 → 222 KB | 100 | 100 | 1.20 s | 0 |
+| Listing en | not measured | 87 (78-90, n=7) | → 488 ms | 409 → 252 KB | 265 → 236 KB | 100 | 100 | 1.09 s | 0 |
+
+JS = sum of the page's `<script src>` (no `nomodule` polyfills), gzipped at the default level. Listing = `/experiences/edge-of-the-world-sunset-hike`.
+**Target ≥ 90: not met** (only home en reaches it on the median). JS -40% and TBT about -35% are solid; the score medians are
+dominated by the load on this machine (best runs 93-99). A run on a quiet machine is the open item. Zod is no longer in any
+public page's first load, so Chrome's "CSP blocks eval" issue (zod's feature probe) is gone from home and listing.
+
+### What changed
+
+| Change | Why (evidence) |
+|---|---|
+| A route ships every client component its **server** tree imports, rendered or not. The header imported the member-only bell, inbox link and account menu (auth client, API client, base-ui menu + floating-ui). They now sit behind `next/dynamic` in `member-widgets.tsx` | Biggest single cut: home 384 → 255 KB gz. Chunk tags: better-auth + WebAuthn (35 KB), floating-ui (30 KB) gone for guests |
+| `ViewerProvider` in the site layout tells client widgets whether the server saw a session. Wishlist heart, report button and the tab-bar unread badge render a light guest version; the member version (auth client, `useSession`, API, dialog) loads with `next/dynamic` only for members | No `get-session` request and no auth client for guests; behaviour for members unchanged |
+| `appConfig` and the API base URL read `NEXT_PUBLIC_*` directly instead of importing `env.config` (zod + envin + every package env preset). `env.config` still validates at build and server start | zod/envin chunk (11 KB) and the whole `package.json` (was bundled for an unused `version`) out of the browser |
+| `@workspace/i18n` no longer imports zod in the browser: the zod error-message locale moved to `@workspace/i18n/validation`; the form resolver wrapper (`~/lib/validation`) sets it from `<html lang>` before validating; server i18n and the API keep setting it | Last zod in the first load (≈35 KB gz). Checked: an invalid email on `/account/security` still shows the Arabic zod message |
+| `isAPIError` is a plain type guard (zod is type-only in `@workspace/api/utils`) | Same result on the existing tests; zod not pulled by the API client |
+| Toasts: a light toast manager (`ui-web/toast-manager`, same contract as base-ui's) queues toasts until the viewport mounts; the viewport (base-ui toast) loads on the first toast | Toast + swipe/focus code out of every page; queued toasts are replayed (unit test). Checked: "report sent" toast shows |
+| Client components on public pages import single icons (`ui-web/icon-set`); `Icons.X` in a client component ships the whole icon map | Icon map (≈25 KB gz) out of home and listing; same lucide components, same markup |
+| Intl formatters (`formatMoney/Date/Time`, `toLocalDay`) are cached per locale + options | DevTools CPU profile (4x): building a time-zone `DateTimeFormat` per slot cost ≈130 ms during listing hydration |
+| Translation namespaces `auth`, `communities`, `home` no longer ship with every page; the auth, account and admin layouts and the communities layout add theirs (`NamespaceBundles`). Checked by hook usage (not by `"use client"`), including keys reached through `fallbackNS`: only `PasswordInput` and the admin sidebar sign-out read them outside those modules, both covered | Inline flight data 168 → 142 KB per page |
+| Tailwind sources: `packages/ui/web` + `packages/ui/shared` instead of all of `packages/ui` (React Native) and the unused `streamdown` renderer | CSS 279 → 267 KB raw |
+
+### Tried and dropped
+
+- `content-visibility: auto` on below-the-fold sections and the footer: cut first layout (Style & Layout 1065 → 634-844 ms) and
+  font re-layouts, but Chrome then leaves the skipped sections (footer links, lower bands) out of the accessibility tree until
+  they are scrolled near. Reverted: not worth an accessibility regression. Paint containment would also clip the rails that
+  bleed into the page padding (needs wrappers).
+- Lazy `MotionConfig`, deferring more namespaces (`bookings`, `notifications` are read by the listing and the member bell),
+  font changes (all 8 preloaded files are used; `display: optional` would change what users see).
+
+### Found and fixed in the same PR (review follow-ups)
+
+- **Body-less and chunked API mutations answered 500** (wishlist heart, community join/leave/like/pin, block/unblock,
+  notification read, mark-all-read, booking pay/sync, payouts and moderation actions, every `DELETE`): Hono's `bodyLimit`
+  rebuilt the Next request with `new Request(c.req.raw, …)`, which Node rejects ("Failed to parse URL from [object Request]").
+  Reproduced on the production build (`PUT/DELETE/POST` without `Content-Length` and any chunked body → 500). Replaced by
+  `packages/api/src/body-limit.ts`: no body → pass, declared length checked up front, streamed bodies counted to 1 MB and rebuilt
+  from URL + init. After: those calls reach auth (401 signed out, 200 signed in), oversized declared or chunked bodies → translated
+  413. Unit tests (incl. a proxy that reproduces the Next request) and an E2E step (the guest journey saves a listing, reloads, still saved).
+- **Guest widgets could stay "guest" after signing in in another tab or by a soft sign-in**: the shell now refreshes when the
+  auth client reports a guest/member switch (sign-in, sign-up, sign-out, delete; the 2FA sign-in step announces itself, because
+  the same verify endpoints serve enrolment and a refresh there reset the enrolment dialog; `modules/common/session-signal.ts`, cross-tab through
+  `localStorage`, no auth client in the guest bundle), and the soft sign-in forms call `router.refresh()`. Checked: guest tab
+  turned member after signing in from a second tab.
+- **A failed toast chunk load** no longer reaches the error boundary: the `next/dynamic` loader resolves to a recovering stand-in,
+  the queued toasts show in a plain `role="status"` line and the next toast loads the chunk again (unit tests). (A first version
+  that mounted the viewport from component state lost the toast that comes right before `router.refresh()` in admin actions,
+  about 3 runs in 4; replaced.)
+- E2E: the guest journey's refund check is scoped to the page body; the footer's "refunds" link contains the same word and could
+  satisfy it before the refund appeared.
+
+### Left for ≥ 90 everywhere
+
+Remaining main-thread cost is React hydration of the whole server tree (~720 DOM nodes, ~140 KB flight data), the first layout
+(~55-170 ms real, Arabic text shaping) and re-layouts when the 8 web fonts arrive. Next steps: re-measure on a quiet machine;
+lazy-hydrate the booking panel below the fold on mobile; fewer font files on first paint (one Plex weight preloaded).
+
+---
+
+_Original report (2026-11-29) below._
+
 Production build (`NODE_ENV=test`, port 3201, seeded DB), Lighthouse 13 mobile preset in headless Chrome, **median of 5 runs**
 (7 on the extra distribution check). Arabic = default locale (no prefix, `Accept-Language: ar`), English = `/en`.
 **Caveat:** the machine was shared and loaded (CPU 70-100% from other processes during every run, one runaway `find /` alone

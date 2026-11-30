@@ -1,6 +1,5 @@
 "use client";
 
-import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { Controller, useForm } from "react-hook-form";
 
 import { useTranslation } from "@workspace/i18n";
@@ -11,6 +10,8 @@ import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
+
+import { standardSchemaResolver } from "~/lib/validation";
 
 import { sendContactForm } from "./actions";
 import {

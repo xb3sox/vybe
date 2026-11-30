@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { cn } from "@workspace/ui";
 import { buttonVariants } from "@workspace/ui-web/button";
-import { Icons } from "@workspace/ui-web/icons";
+import { ArrowUpRight, Check } from "@workspace/ui-web/icon-set";
 
 interface ShareButtonProps {
   readonly url: string;
@@ -59,9 +59,9 @@ export const ShareButton = ({
       )}
     >
       {isCopied ? (
-        <Icons.Check aria-hidden className="size-4" />
+        <Check aria-hidden className="size-4" />
       ) : (
-        <Icons.ArrowUpRight aria-hidden className="size-4" />
+        <ArrowUpRight aria-hidden className="size-4" />
       )}
       <span aria-live="polite">{isCopied ? copiedLabel : label}</span>
     </button>

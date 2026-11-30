@@ -1,7 +1,8 @@
 @import "@workspace/ui-web/globals.css";
 
-@source "../../../../../packages/ui";
-@source "../../../../../node_modules/streamdown/dist/*.js";
+/* Web and shared UI only: the React Native package and the unused AI-chat renderer (streamdown) only added unused rules. */
+@source "../../../../../packages/ui/web";
+@source "../../../../../packages/ui/shared";
 
 @import "./type.css";
 @import "./components.css";

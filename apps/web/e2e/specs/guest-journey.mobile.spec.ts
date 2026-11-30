@@ -40,6 +40,29 @@ test("guest signs up, verifies, books 2 guests, pays, then cancels with a refund
   await expect(page).toHaveURL(/\/experiences\/[^/?]+$/);
   await page.waitForLoadState("networkidle");
 
+  /* Save it to the wishlist (a body-less PUT through the Next route): it stays saved after a reload. */
+  const title = (
+    await page.getByRole("heading", { level: 1 }).innerText()
+  ).trim();
+  const savedOnServer = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/wishlist/") &&
+      response.request().method() === "PUT",
+  );
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: t(locale, "wishlist:save.add", { title }) })
+    .first()
+    .click();
+  expect((await savedOnServer).status()).toBe(200);
+  const saved = page
+    .getByRole("main")
+    .getByRole("button", { name: t(locale, "wishlist:save.remove", { title }) })
+    .first();
+  await expect(saved).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(saved).toHaveAttribute("aria-pressed", "true");
+
   /* Two guests, then reserve. */
   const booking = page.getByRole("complementary", {
     name: t(locale, "experiences:detail.booking.title"),
@@ -94,10 +117,16 @@ test("guest signs up, verifies, books 2 guests, pays, then cancels with a refund
     .getByRole("button", { name: t(locale, "bookings:cancel.submit") })
     .click();
 
-  /* The refund is on the receipt and nothing is left paid. */
-  const payments = page.getByRole("list").filter({
-    has: page.getByText(t(locale, "bookings:receipt.refund")),
-  });
+  /*
+   * The refund is on the receipt and nothing is left paid. Scoped to the page body: the
+   * footer's "refunds" link also contains the word and used to satisfy this check on its own.
+   */
+  const payments = page
+    .getByRole("main")
+    .getByRole("list")
+    .filter({
+      has: page.getByText(t(locale, "bookings:receipt.refund")),
+    });
   await expect(
     payments.getByText(t(locale, "bookings:receipt.refund")),
   ).toBeVisible();

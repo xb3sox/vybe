@@ -4,7 +4,7 @@ import {
 } from "@tanstack/react-query";
 
 import { logger } from "@workspace/shared/logger";
-import { toast } from "@workspace/ui-web/toast";
+import { toast } from "@workspace/ui-web/toast-manager";
 
 export const createQueryClient = () =>
   new QueryClient({

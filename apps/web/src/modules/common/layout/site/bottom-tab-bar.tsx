@@ -1,21 +1,31 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useParams, usePathname } from "next/navigation";
 
 import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
-import { Icons } from "@workspace/ui-web/icons";
+import {
+  Compass,
+  Heart,
+  MessageCircle,
+  Ticket,
+  UserRound,
+} from "@workspace/ui-web/icon-set";
 
 import { pathsConfig } from "~/config/paths";
 import { TurboLink } from "~/modules/common/turbo-link";
-import { useUnreadLabel } from "~/modules/messages/unread-badge";
+import { useSignedInHint } from "~/modules/common/viewer";
+
+/* Members only: the unread count needs the session and polls the API. */
+const TabUnreadBadge = dynamic(() => import("./tab-unread-badge"));
 
 const tabs = [
-  { key: "explore", href: pathsConfig.index, icon: Icons.Compass },
-  { key: "wishlist", href: pathsConfig.wishlist, icon: Icons.Heart },
-  { key: "trips", href: pathsConfig.trips, icon: Icons.Ticket },
-  { key: "messages", href: pathsConfig.messages, icon: Icons.MessageCircle },
-  { key: "profile", href: pathsConfig.account.index, icon: Icons.UserRound },
+  { key: "explore", href: pathsConfig.index, icon: Compass },
+  { key: "wishlist", href: pathsConfig.wishlist, icon: Heart },
+  { key: "trips", href: pathsConfig.trips, icon: Ticket },
+  { key: "messages", href: pathsConfig.messages, icon: MessageCircle },
+  { key: "profile", href: pathsConfig.account.index, icon: UserRound },
 ] as const;
 
 /**
@@ -24,12 +34,11 @@ const tabs = [
  */
 export const BottomTabBar = () => {
   const { t } = useTranslation("shell");
-  const { t: tMessages } = useTranslation("messages");
   const pathname = usePathname();
   const params = useParams();
   const path = pathname.replace(`/${params.locale?.toString()}`, "") || "/";
 
-  const unread = useUnreadLabel();
+  const showUnread = useSignedInHint() !== false;
 
   /* An open conversation owns the bottom edge (the composer); the way out is its back arrow. */
   if (/^\/messages\/[^/]+/.test(path)) return null;
@@ -69,13 +78,8 @@ export const BottomTabBar = () => {
                     strokeWidth={active ? 2.25 : 1.75}
                     aria-hidden
                   />
-                  {key === "messages" && unread.count > 0 && (
-                    <span
-                      aria-hidden
-                      className="bg-primary text-primary-foreground type-numeric absolute start-1/2 -top-0.5 ms-1.5 grid min-w-4 place-items-center rounded-full px-1 text-[0.6875rem] leading-4 font-semibold"
-                    >
-                      {unread.shown}
-                    </span>
+                  {key === "messages" && showUnread && (
+                    <TabUnreadBadge part="dot" />
                   )}
                 </span>
                 <span
@@ -86,10 +90,8 @@ export const BottomTabBar = () => {
                 >
                   {t(`nav.${key}`)}
                 </span>
-                {key === "messages" && unread.count > 0 && (
-                  <span className="sr-only">
-                    {tMessages("badge.unread", { count: unread.shown })}
-                  </span>
+                {key === "messages" && showUnread && (
+                  <TabUnreadBadge part="label" />
                 )}
               </TurboLink>
             </li>

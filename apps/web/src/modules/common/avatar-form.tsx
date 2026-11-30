@@ -1,6 +1,5 @@
 "use client";
 
-import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useMutation, useMutationState } from "@tanstack/react-query";
 import { createContext, useContext, useMemo, useState } from "react";
 import {
@@ -27,6 +26,7 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
 import { api } from "~/lib/api/client";
+import { standardSchemaResolver } from "~/lib/validation";
 
 type AvatarFormScope = "user" | "organization";
 
