@@ -4,6 +4,8 @@ import { handle } from "@workspace/api/utils";
 
 import { api } from "~/lib/api/client";
 
+import type { RestrictedAudience } from "@workspace/api/lib/experiences";
+
 const KEY = "bookings";
 
 /** Client mutations. Errors arrive translated from the API and are toasted globally. */
@@ -17,6 +19,8 @@ export const bookingsMutations = {
       /** The total shown on the Pay button: the server refuses to charge anything else. */
       expectedTotalHalalas: number;
       currency: string;
+      /** Women/men-only restrictions the guest confirmed; the API checks them against the listing. */
+      acknowledgedAudience?: RestrictedAudience[];
     }) => handle(api.bookings.checkout.$post)({ json }),
   }),
   cancel: mutationOptions({

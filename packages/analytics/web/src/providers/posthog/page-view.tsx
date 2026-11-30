@@ -16,10 +16,8 @@ export const PageView = () => {
       return;
     }
 
-    let url = window.origin + pathname;
-    if (searchParams.toString()) {
-      url = url + `?${searchParams.toString()}`;
-    }
+    /* Origin + path only: the query string can carry free text. A query change still counts as a view. */
+    const url = window.origin + pathname;
 
     onPostHogReady(() => {
       posthog.capture("$pageview", {

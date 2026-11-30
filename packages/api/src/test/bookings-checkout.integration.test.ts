@@ -45,6 +45,25 @@ describe("quote", () => {
     });
   });
 
+  it("tells checkout who the session is for (#82)", async () => {
+    const guest = await t.signIn();
+    const { experienceId, slotId } = await t.createListing();
+    await t.db
+      .update(t.schema.experience)
+      .set({ audience: ["WOMEN_ONLY"] })
+      .where(t.orm.eq(t.schema.experience.id, experienceId));
+
+    const response = await t.call(
+      `/bookings/quote?slot=${slotId}&guests=1`,
+      guest,
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      experience: { audience: string[] };
+    };
+    expect(body.experience.audience).toEqual(["WOMEN_ONLY"]);
+  });
+
   it("refuses the host's own listing and out-of-range parties", async () => {
     const host = await t.signIn({ role: "HOST" });
     const { slotId } = await t.createListing({ hostId: host.id, maxGuests: 4 });
@@ -160,6 +179,45 @@ describe("checkout", () => {
       json: { ...json, guests: 3 },
     });
     expect(conflict.status).toBe(409);
+  });
+
+  it("refuses a women-only booking the guest did not confirm, or confirmed for another restriction (#82)", async () => {
+    const guest = await t.signIn();
+    /* The page was quoted while the listing had no restriction; the host adds one. */
+    const { experienceId, slotId } = await t.createListing({ capacity: 4 });
+    await t.db
+      .update(t.schema.experience)
+      .set({ audience: ["WOMEN_ONLY", "FAMILIES"] })
+      .where(t.orm.eq(t.schema.experience.id, experienceId));
+    const pay = (key: string, acknowledgedAudience?: string[]) =>
+      t.call("/bookings/checkout", guest, {
+        method: "POST",
+        json: {
+          slotId,
+          guests: 1,
+          idempotencyKey: key,
+          expectedTotalHalalas: 11_200,
+          currency: "SAR",
+          ...(acknowledgedAudience ? { acknowledgedAudience } : {}),
+        },
+      });
+
+    for (const [key, ack] of [
+      ["audience-missing", undefined],
+      ["audience-empty", []],
+      ["audience-other", ["MEN_ONLY"]],
+    ] as const) {
+      const refused = await pay(key, ack ? [...ack] : undefined);
+      expect(refused.status).toBe(409);
+      expect(await refused.json()).toMatchObject({
+        code: "bookings:error.audienceNotAcknowledged",
+      });
+    }
+    expect((await t.slotOf(slotId))?.seatsLeft).toBe(4);
+
+    /* The same key works once the restriction is confirmed: nothing was claimed. */
+    expect((await pay("audience-missing", ["WOMEN_ONLY"])).status).toBe(201);
+    expect((await t.slotOf(slotId))?.seatsLeft).toBe(3);
   });
 
   it("double submit with two keys creates one booking and one charge", async () => {

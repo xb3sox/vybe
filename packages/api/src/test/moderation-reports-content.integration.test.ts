@@ -153,6 +153,10 @@ describe("report resolution", () => {
         action: "DISMISS",
         subjectType: "POST",
       });
+      /* The reporter hears back (old suite: every reporter is told). */
+      expect(
+        (await notificationsFor(reporter.id)).map((notice) => notice.data),
+      ).toContainEqual(expect.objectContaining({ event: "report.dismissed" }));
       /* The post itself is untouched. */
       expect(
         (

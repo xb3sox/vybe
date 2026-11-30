@@ -23,9 +23,11 @@ import {
 } from "@workspace/shared/constants";
 
 import { listHostBookings } from "../bookings/service";
+import { getCityTimeZone } from "../experiences/cities";
 import { removeUploadObjects, syncAttachedUploads } from "../uploads/service";
 import { hostError } from "./errors";
 import { getListingIssues, MAX_LISTING_PHOTOS } from "./schema";
+import { hasUpcomingSlots } from "./slots";
 
 import type { ListingFields } from "./schema";
 import type { Experience } from "@workspace/db/schema";
@@ -165,6 +167,8 @@ export const createListing = async (
       minGuests: 1,
       maxGuests: 8,
       ...fields,
+      /* Sessions are entered and shown in the venue's zone, not the host's device. */
+      timezone: getCityTimeZone(input.city),
       hostId,
       slug: `${DRAFT_SLUG_PREFIX}${randomBytes(8).toString("hex")}`,
       status: ExperienceStatus.DRAFT,
@@ -209,6 +213,16 @@ export const updateListing = async (
       throw hostError("listingLocked");
     }
 
+    /* Zone follows a REAL city change only, and never under upcoming sessions
+       (they would show at another local time). Slot creation share-locks this row. */
+    const nextZone =
+      fields.city && fields.city !== current.city
+        ? getCityTimeZone(fields.city)
+        : current.timezone;
+    if (nextZone !== current.timezone && (await hasUpcomingSlots(tx, id))) {
+      throw hostError("zoneChangeHasSessions");
+    }
+
     const isAutosave = AUTOSAVE_STATUSES.has(current.status);
     const next = { ...current, ...fields, images: images ?? current.images };
     if (!isAutosave && getListingIssues(toListingFields(next)).length > 0) {
@@ -228,6 +242,7 @@ export const updateListing = async (
       .update(experience)
       .set({
         ...fields,
+        timezone: nextZone,
         ...(images ? { images } : {}),
         /* Edited content is reviewed again before guests can see it. */
         ...(isAutosave ? {} : { status: ExperienceStatus.PENDING }),

@@ -6,12 +6,16 @@ import { useState, useTransition } from "react";
 
 import { formatMoney, useTranslation } from "@workspace/i18n";
 import { Button } from "@workspace/ui-web/button";
+import { Checkbox } from "@workspace/ui-web/checkbox";
+import { Field, FieldLabel } from "@workspace/ui-web/field";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
 
 import { bookingsMutations } from "../lib/api";
 import { GuestStepper } from "../trip/guest-stepper";
+
+import type { RestrictedAudience } from "@workspace/api/lib/experiences";
 
 export interface CheckoutFormProps {
   readonly slotId: string;
@@ -22,6 +26,10 @@ export interface CheckoutFormProps {
   readonly currency: string;
   readonly locale: string;
   readonly canPay: boolean;
+  /** Who the session is for (women only, families…): the guest must confirm it before paying. */
+  readonly audienceNotice?: string;
+  /** The restrictions that notice covers; sent with the checkout so the API can check them. */
+  readonly restrictedAudience?: readonly RestrictedAudience[];
 }
 
 const newKey = () => crypto.randomUUID();
@@ -40,6 +48,7 @@ export const CheckoutForm = (props: CheckoutFormProps) => {
   const [isRequoting, startRequote] = useTransition();
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [hasAcknowledged, setHasAcknowledged] = useState(false);
   /** The total the guest tried to pay when the request failed (to spot a price change). */
   const [failedAt, setFailedAt] = useState<{
     guests: number;
@@ -82,6 +91,10 @@ export const CheckoutForm = (props: CheckoutFormProps) => {
         idempotencyKey: keyFor(sent.guests, sent.totalHalalas),
         expectedTotalHalalas: sent.totalHalalas,
         currency: props.currency,
+        acknowledgedAudience:
+          hasAcknowledged && props.restrictedAudience
+            ? [...props.restrictedAudience]
+            : [],
       },
       {
         /* Re-quote: a changed price shows up below, and Pay now shows the new total. */
@@ -127,10 +140,36 @@ export const CheckoutForm = (props: CheckoutFormProps) => {
         </p>
       )}
 
+      {props.audienceNotice && (
+        <Field
+          orientation="horizontal"
+          className="bg-accent/50 items-start gap-3 rounded-lg p-3"
+        >
+          <Checkbox
+            id="checkout-audience"
+            checked={hasAcknowledged}
+            onCheckedChange={setHasAcknowledged}
+            disabled={isBusy}
+            aria-required
+            className="mt-0.5"
+          />
+          <FieldLabel
+            htmlFor="checkout-audience"
+            className="type-small text-foreground font-normal"
+          >
+            {props.audienceNotice}
+          </FieldLabel>
+        </Field>
+      )}
+
       <Button
         size="lg"
         className="min-h-12 w-full"
-        disabled={!props.canPay || isBusy}
+        disabled={
+          !props.canPay ||
+          isBusy ||
+          (Boolean(props.audienceNotice) && !hasAcknowledged)
+        }
         onClick={pay}
       >
         {isBusy ? (

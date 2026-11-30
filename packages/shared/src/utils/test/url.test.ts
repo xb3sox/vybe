@@ -7,8 +7,50 @@ import {
   isExternal,
   matchesPattern,
   mergeSearchParams,
+  stripUrlProperties,
+  stripUrlQuery,
   toInternalPath,
 } from "../url";
+
+describe("stripUrlQuery", () => {
+  it.each([
+    [
+      "https://vybe.sa/en/experiences?city=me%40mail.com&q=Sara#top",
+      "https://vybe.sa/en/experiences",
+    ],
+    [
+      "http://localhost:3202/checkout?slot=abc",
+      "http://localhost:3202/checkout",
+    ],
+    ["https://vybe.sa/", "https://vybe.sa/"],
+    ["$direct", "$direct"],
+    ["", ""],
+  ])("%s → %s", (input, expected) => {
+    expect(stripUrlQuery(input)).toBe(expected);
+  });
+});
+
+describe("stripUrlProperties", () => {
+  it("strips every URL-like property and leaves the rest", () => {
+    expect(
+      stripUrlProperties({
+        $current_url: "https://vybe.sa/experiences?q=sara%40mail.com",
+        $referrer: "https://google.com/search?q=vybe",
+        $initial_current_url: "https://vybe.sa/?utm=x#h",
+        $pathname: "/experiences",
+        city: "Riyadh",
+        results: 3,
+      }),
+    ).toEqual({
+      $current_url: "https://vybe.sa/experiences",
+      $referrer: "https://google.com/search",
+      $initial_current_url: "https://vybe.sa/",
+      $pathname: "/experiences",
+      city: "Riyadh",
+      results: 3,
+    });
+  });
+});
 
 describe("toInternalPath", () => {
   it.each([

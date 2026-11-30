@@ -10,6 +10,8 @@ export const HostErrorKey = {
   listingIncomplete: HttpStatusCode.UNPROCESSABLE_ENTITY,
   listingLocked: HttpStatusCode.FORBIDDEN,
   listingArchived: HttpStatusCode.CONFLICT,
+  /** The new city is in another time zone and the listing still has upcoming sessions. */
+  zoneChangeHasSessions: HttpStatusCode.CONFLICT,
   listingNotPausable: HttpStatusCode.CONFLICT,
   listingHasBookings: HttpStatusCode.CONFLICT,
   listingNotDeletable: HttpStatusCode.CONFLICT,

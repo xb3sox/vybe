@@ -478,6 +478,7 @@
     "listingIncomplete": "Some required details are missing. Complete every step first.",
     "listingLocked": "This listing is locked by our team. Contact us for help.",
     "listingArchived": "This listing is archived and cannot be changed.",
+    "zoneChangeHasSessions": "This city is in another time zone. Cancel or finish your upcoming sessions first, then change the city.",
     "listingNotPausable": "Only a live listing can be paused, and only a paused one resumed.",
     "listingHasBookings": "This listing has upcoming bookings. Cancel those sessions first, then pause it.",
     "listingNotDeletable": "Only a draft that was never sent for review can be deleted.",

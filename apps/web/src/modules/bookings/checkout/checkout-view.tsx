@@ -1,4 +1,7 @@
-import { getCityLabel } from "@workspace/api/lib/experiences";
+import {
+  getCityLabel,
+  getRestrictedAudiences,
+} from "@workspace/api/lib/experiences";
 import {
   formatDate,
   formatDateTime,
@@ -10,6 +13,7 @@ import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
+import { TrackEvent } from "~/lib/analytics/track-event";
 import { getTranslation } from "~/lib/i18n";
 import { EmptyState } from "~/modules/common/components/empty-state";
 import { PageHeader } from "~/modules/common/components/headings";
@@ -61,6 +65,8 @@ export const CheckoutView = async ({
   const money = (halalas: number) =>
     formatMoney(halalas, { locale, currency: quote.currency });
   const title = locale === "ar" ? experience.titleAr : experience.titleEn;
+  /* Women/men only: confirmed by the guest, and checked again by the API (#82). */
+  const restricted = getRestrictedAudiences(experience.audience);
   const freeUntil = formatDateTime(
     new Date(new Date(slot.startsAt).getTime() - FULL_REFUND_WINDOW_MS),
     zone,
@@ -68,6 +74,14 @@ export const CheckoutView = async ({
 
   return (
     <div className="flex flex-col gap-8">
+      <TrackEvent
+        name="checkout_start"
+        props={{
+          guests: quote.guests,
+          totalHalalas: quote.totalHalalas,
+          currency: quote.currency,
+        }}
+      />
       <PageHeader
         before={
           <TurboLink
@@ -105,6 +119,7 @@ export const CheckoutView = async ({
           </div>
 
           <CheckoutForm
+            key={restricted.join(",")}
             slotId={slot.id}
             guests={quote.guests}
             minGuests={experience.minGuests}
@@ -113,6 +128,10 @@ export const CheckoutView = async ({
             currency={quote.currency}
             locale={locale}
             canPay={isVerified}
+            restrictedAudience={restricted}
+            audienceNotice={restricted
+              .map((tag) => t(`checkout.audience.${tag}`))
+              .join(" ")}
           />
 
           {!isVerified && (
