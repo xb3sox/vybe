@@ -13,7 +13,7 @@
 import { randomBytes } from "node:crypto";
 
 import { and, count, eq, inArray, lt, ne, sql } from "@workspace/db";
-import { upload, uploadObjectDeletion } from "@workspace/db/schema";
+import { upload, uploadObjectDeletion, user } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { HttpStatusCode, UploadStatus } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
@@ -53,6 +53,28 @@ const queueObjectDeletion = async (tx: Tx, keys: string[]) => {
 };
 
 /**
+ * A queued profile photo (`avatars/<owner>/<uuid>.<ext>`). The owner's row is
+ * locked first, so a profile change waits for this delete (or this delete sees
+ * the change): a key that is the CURRENT photo again is dropped from the queue
+ * and never deleted. The trigger of migration 0031 also un-queues a key put back.
+ */
+const removeAvatar = (key: string) =>
+  db.transaction(async (tx) => {
+    const ownerId = key.split("/")[1] ?? "";
+    const [owner] = await tx
+      .select({
+        isCurrent: sql<boolean>`coalesce(avatar_storage_key(${user.image}) = ${key}, false)`,
+      })
+      .from(user)
+      .where(eq(user.id, ownerId))
+      .for("update");
+    if (!owner?.isCurrent) await deleteAvatarObject(key);
+    await tx
+      .delete(uploadObjectDeletion)
+      .where(eq(uploadObjectDeletion.key, key));
+  });
+
+/**
  * Deletes the bytes of removed uploads and clears them from the outbox. Call
  * AFTER the transaction commits. A failure stays queued for the sweep.
  */
@@ -60,13 +82,15 @@ export const removeUploadObjects = async (keys: string[]) => {
   let removed = 0;
   for (const key of keys) {
     try {
-      /* Account deletion also queues the profile photo (kit bucket, own key shape). */
-      await (isAvatarKey(key)
-        ? deleteAvatarObject(key)
-        : getObjectStore().delete(key));
-      await db
-        .delete(uploadObjectDeletion)
-        .where(eq(uploadObjectDeletion.key, key));
+      /* Account deletion and profile changes also queue profile photos (kit bucket, own key shape). */
+      if (isAvatarKey(key)) {
+        await removeAvatar(key);
+      } else {
+        await getObjectStore().delete(key);
+        await db
+          .delete(uploadObjectDeletion)
+          .where(eq(uploadObjectDeletion.key, key));
+      }
       removed += 1;
     } catch {
       /* The row is already DELETED (never served again); the sweep retries the bytes. */

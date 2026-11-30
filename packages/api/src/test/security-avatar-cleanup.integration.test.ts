@@ -138,4 +138,56 @@ describe("replaced avatars", () => {
     },
     TIMEOUT,
   );
+
+  it(
+    "compares keys, not URLs: a new query string queues nothing, a key put back leaves the queue (review P1)",
+    async () => {
+      const user = await t.signIn();
+      const first = avatarKey(user.id, 7);
+      const second = avatarKey(user.id, 8);
+
+      await updateImage(user, publicUrl(first));
+      await updateImage(user, `https://vybe.s3.example.com/${first}?v=2`);
+      expect(await queued()).not.toContain(first);
+
+      await updateImage(user, publicUrl(second));
+      expect(await queued()).toContain(first);
+      /* Put back before the sweep ran: it must not be deleted any more. */
+      await updateImage(user, publicUrl(first));
+      expect(await queued()).not.toContain(first);
+      expect(await queued()).toContain(second);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "never deletes a queued key that is the current photo when the sweep runs (review P1)",
+    async () => {
+      const user = await t.signIn();
+      const current = avatarKey(user.id, 9);
+      await updateImage(user, publicUrl(current));
+      /* However it got there (an old queue entry, a race), it is in the queue now. */
+      await t.db
+        .insert(t.schema.uploadObjectDeletion)
+        .values({ key: current, updatedAt: new Date(Date.now() - 10 * 60_000) })
+        .onConflictDoNothing();
+
+      const deleted: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string | URL, init?: RequestInit) => {
+          if (init?.method === "DELETE") deleted.push(String(url));
+          return Promise.resolve(new Response(null, { status: 204 }));
+        }),
+      );
+      const { retryObjectDeletions } =
+        await import("../modules/uploads/service");
+      await retryObjectDeletions(new Date(Date.now() + 5 * 60_000));
+      vi.unstubAllGlobals();
+
+      expect(deleted.some((url) => url.includes(current))).toBe(false);
+      expect(await queued()).not.toContain(current);
+    },
+    TIMEOUT,
+  );
 });
