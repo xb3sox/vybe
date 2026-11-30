@@ -31,7 +31,7 @@ first load, so Chrome's "CSP blocks eval" issue (zod's feature probe) is gone fr
 | Toasts: a light toast manager (`ui-web/toast-manager`, same contract as base-ui's) queues toasts until the viewport mounts; the viewport (base-ui toast) loads on the first toast | Toast + swipe/focus code out of every page; queued toasts are replayed (unit test). Checked: "report sent" toast shows |
 | Client components on public pages import single icons (`ui-web/icon-set`); `Icons.X` in a client component ships the whole icon map | Icon map (≈25 KB gz) out of home and listing; same lucide components, same markup |
 | Intl formatters (`formatMoney/Date/Time`, `toLocalDay`) are cached per locale + options | DevTools CPU profile (4x): building a time-zone `DateTimeFormat` per slot cost ≈130 ms during listing hydration |
-| Translation namespaces `auth`, `communities`, `home` no longer ship with every page; auth + account layouts and the communities layout add theirs (`NamespaceBundles`) | Inline flight data 168 → 142 KB per page |
+| Translation namespaces `auth`, `communities`, `home` no longer ship with every page; the auth, account and admin layouts and the communities layout add theirs (`NamespaceBundles`). Checked by hook usage (not by `"use client"`), including keys reached through `fallbackNS`: only `PasswordInput` and the admin sidebar sign-out read them outside those modules, both covered | Inline flight data 168 → 142 KB per page |
 | Tailwind sources: `packages/ui/web` + `packages/ui/shared` instead of all of `packages/ui` (React Native) and the unused `streamdown` renderer | CSS 279 → 267 KB raw |
 
 ### Tried and dropped
@@ -47,13 +47,19 @@ first load, so Chrome's "CSP blocks eval" issue (zod's feature probe) is gone fr
 
 - **Wishlist heart toggle returns 500 for signed-in users** (`PUT/DELETE /api/wishlist/:id`): Hono's `bodyLimit` rebuilds the
   request with `new Request(c.req.raw, …)` for a body-less request and Node throws `Failed to parse URL from [object Request]`.
-  Seen on this branch and in code that predates it (`packages/api/src/index.ts`, commit a926db41). Needs its own fix + test.
+  Seen on this branch; not reproduced on `v2` itself, but this branch does not touch that path (`git diff origin/v2 --
+  packages/api/src/index.ts` is empty; `bodyLimit` came in with a926db41). Needs its own fix + test. The member heart was
+  therefore checked only for its rendered state (saved / not saved), not for a successful toggle.
 
 ### Left for ≥ 90 everywhere
 
 Remaining main-thread cost is React hydration of the whole server tree (~720 DOM nodes, ~140 KB flight data), the first layout
 (~55-170 ms real, Arabic text shaping) and re-layouts when the 8 web fonts arrive. Next steps: re-measure on a quiet machine;
 lazy-hydrate the booking panel below the fold on mobile; fewer font files on first paint (one Plex weight preloaded).
+
+---
+
+_Original report (2026-11-29) below._
 
 Production build (`NODE_ENV=test`, port 3201, seeded DB), Lighthouse 13 mobile preset in headless Chrome, **median of 5 runs**
 (7 on the extra distribution check). Arabic = default locale (no prefix, `Accept-Language: ar`), English = `/en`.
