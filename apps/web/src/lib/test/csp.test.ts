@@ -4,6 +4,9 @@ import {
   analyticsOrigins,
   buildCsp,
   createNonce,
+  CSP_REPORT_GROUP,
+  CSP_REPORT_PATH,
+  reportingEndpoints,
   storageOrigins,
 } from "../csp";
 import { securityHeaders } from "../security-headers";
@@ -31,6 +34,19 @@ describe("content security policy", () => {
     const csp = directives(buildCsp({ nonce: "n", isDev: true }));
 
     expect(csp.get("script-src")).toContain("'unsafe-eval'");
+  });
+
+  it("sends violation reports to the CSP report endpoint (report-uri and report-to)", () => {
+    const csp = directives(buildCsp({ nonce: "n", isDev: false }));
+
+    expect(csp.get("report-uri")).toEqual([CSP_REPORT_PATH]);
+    expect(csp.get("report-to")).toEqual([CSP_REPORT_GROUP]);
+    expect(reportingEndpoints("https://vybe.sa")).toBe(
+      `${CSP_REPORT_GROUP}="https://vybe.sa/api/csp-report"`,
+    );
+    expect(reportingEndpoints("http://localhost:3202/")).toBe(
+      `${CSP_REPORT_GROUP}="http://localhost:3202/api/csp-report"`,
+    );
   });
 
   it("locks framing, base, forms and plugins", () => {

@@ -9,6 +9,7 @@ import {
   analyticsOrigins,
   buildCsp,
   createNonce,
+  reportingEndpoints,
   storageOrigins,
 } from "~/lib/csp";
 
@@ -53,6 +54,11 @@ export const proxy = (request: NextRequest) => {
   response.headers.set(
     env.CSP_REPORT_ONLY ? CSP_REPORT_ONLY_HEADER : CSP_HEADER,
     csp,
+  );
+  /* The `report-to` group in the policy (violations → POST /api/csp-report). */
+  response.headers.set(
+    "Reporting-Endpoints",
+    reportingEndpoints(env.NEXT_PUBLIC_URL),
   );
   return response;
 };

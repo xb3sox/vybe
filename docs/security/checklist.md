@@ -23,7 +23,8 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 | `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`, `font-src 'self'` | `lib/csp.ts` | csp.test › "locks framing, base, forms and plugins" | ✅ |
 | `img-src` / `connect-src` only self (+ storage origin / PostHog only when configured) | `lib/csp.ts`, `proxy.ts` | csp.test › "never allows any https image or connect host by default", "adds the storage and analytics origins only when configured" | ✅ |
 | Nonce reaches the inline theme scripts; pages render dynamically (nonces need it) | `[locale]/layout.tsx`, `global-not-found.tsx`, `modules/common/layout/base.tsx`, `lib/providers/theme.tsx` | Browser walk on a production build (below): no CSP violations | ✅ (manual artefact) |
-| CSP report-only switch | `CSP_REPORT_ONLY` in `apps/web/env.config.ts` | — (env switch, read in `proxy.ts`) | 🟡 no automated test; no `report-uri` endpoint yet |
+| CSP report-only switch | `CSP_REPORT_ONLY` in `apps/web/env.config.ts` | — (env switch, read in `proxy.ts`) | 🟡 no automated test for the switch itself |
+| CSP violation reports: `report-uri` + `report-to` (`Reporting-Endpoints` header) → `POST /api/csp-report`; both `application/csp-report` and `application/reports+json`; 16 KB body cap; in-memory limits (20/min per client, 300/min per instance; no database write per report); one sanitized log line per violation (directive, origin + path only, line/column; no query strings, samples, referrers or policies); no auth, nothing stored | `apps/web/src/lib/csp.ts`, `proxy.ts`, `packages/api/src/modules/csp/{router,report}.ts` | csp.test › "sends violation reports to the CSP report endpoint (report-uri and report-to)"; csp-report.test.ts (4 tests: both formats, sanitizing, 415/400/413, 429, no DB import) | ✅ |
 | HSTS (production), nosniff, Referrer-Policy, X-Frame-Options DENY, Permissions-Policy, COOP, no `X-Powered-By` | `apps/web/src/lib/security-headers.ts`, `next.config.ts` | csp.test › "sends nosniff, referrer, frame and permissions policies everywhere", "sends HSTS in production only"; header check on a production build (below) | ✅ |
 | CSRF: Origin check on cookie writes (Hono `csrf`), cron exemption only for cookie-less Bearer calls | `packages/api/src/index.ts` | security-rate-limit › "rejects a cross-origin form post (CSRF origin check, #69)" | ✅ |
 | Better Auth origin + callbackURL / redirectTo checks on in every environment | `packages/auth/src/server.ts` (`disableOriginCheck: false`) | security-auth › "refuses a foreign callback URL (open redirect)" | ✅ |
@@ -125,7 +126,6 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
   suspend decision): nothing cancels or refunds those bookings today. Not built in this pass — owner to decide the
   policy (auto-cancel + full refund, or keep and contact guests).
 - ❌ Backoff / CAPTCHA for repeated sign-in failures (fixed windows only).
-- 🟡 CSP violation reporting endpoint (`report-uri` / `report-to`) not wired; report-only mode has nowhere to send reports yet.
 - 🟡 A trusted device (7 days) skips the TOTP prompt and still counts as a second factor for the admin area.
 - ❌ Realtime revocation: v2 messages are HTTP (no sockets), so the old socket-revocation finding does not apply; if a
   realtime channel is added it must re-check the session on every event.

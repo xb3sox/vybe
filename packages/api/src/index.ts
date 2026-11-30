@@ -15,6 +15,7 @@ import { adminRouter } from "./modules/admin/router";
 import { authRouter } from "./modules/auth/router";
 import { bookingsRouter } from "./modules/bookings/router";
 import { communitiesRouter } from "./modules/communities/router";
+import { cspReportRouter } from "./modules/csp/router";
 import { experiencesRouter } from "./modules/experiences/router";
 import { hostRouter } from "./modules/host/router";
 import { jobsRouter } from "./modules/jobs/router";
@@ -85,6 +86,8 @@ const appRouter = new Hono()
   .use(rateLimiter)
   .use(monitor.middleware)
   .route("/status", monitor.routes)
+  /* Browser CSP violation reports: no auth, own body cap and in-memory limits. */
+  .route("/csp-report", cspReportRouter)
   .route("/admin", adminRouter)
   .route("/auth", authRouter)
   .route("/organizations", organizationRouter)

@@ -14,7 +14,19 @@
  *   configured.
  * - font-src 'self': next/font self-hosts every font at build time.
  * - frame-ancestors 'none', form-action 'self', base-uri 'self', object-src 'none'.
+ * - report-uri + report-to: violations go to `POST /api/csp-report` (logged,
+ *   sanitized, never stored). `report-to` names the `Reporting-Endpoints` group
+ *   set by `proxy.ts`; `report-uri` covers browsers without the Reporting API.
  */
+
+/** Where browsers send CSP violation reports (`packages/api/src/modules/csp`). */
+export const CSP_REPORT_PATH = "/api/csp-report";
+/** `Reporting-Endpoints` group name used by `report-to`. */
+export const CSP_REPORT_GROUP = "csp-endpoint";
+
+/** `Reporting-Endpoints` header value for a site origin (absolute URL, as browsers require). */
+export const reportingEndpoints = (siteUrl: string) =>
+  `${CSP_REPORT_GROUP}="${new URL(CSP_REPORT_PATH, siteUrl).toString()}"`;
 export interface CspOptions {
   readonly nonce: string;
   readonly isDev: boolean;
@@ -59,6 +71,8 @@ export const buildCsp = ({
     "form-action 'self'",
     "frame-ancestors 'none'",
     ...(upgradeInsecureRequests ? ["upgrade-insecure-requests"] : []),
+    `report-uri ${CSP_REPORT_PATH}`,
+    `report-to ${CSP_REPORT_GROUP}`,
   ].join("; ");
 
 /** `https://bucket.s3.host` (virtual-hosted S3) and `https://host` (Supabase-style) for an endpoint. */

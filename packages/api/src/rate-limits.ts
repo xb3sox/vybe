@@ -76,11 +76,13 @@ const PUBLIC_READ_PREFIXES = [
   "/api/reviews",
   "/api/profile",
 ];
-/* Callers with their own authentication and no user behind them. */
+/* Callers with their own authentication and no user behind them; CSP reports
+   have their own in-memory limits (no database write per report). */
 const EXEMPT_PREFIXES = [
   "/api/jobs/",
   "/api/payments/webhooks/",
   "/api/status",
+  "/api/csp-report",
 ];
 
 const isMutation = (method: string) =>
