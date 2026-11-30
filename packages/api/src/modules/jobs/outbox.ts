@@ -59,6 +59,29 @@ const withTimeout = async <T>(work: Promise<T>, ms: number) => {
   }
 };
 
+/** Email addresses inside provider error text are replaced: the admin UI and the audit trail show it. */
+export const redactEmails = (text: string) =>
+  text.replaceAll(/[^\s@<>"'(),;:]+@[^\s@<>"'(),;:]+/g, "[email]");
+
+export const OutboxFailureKind = {
+  /** Explicitly refused by the provider, or never handed to it: nothing was delivered. */
+  NOT_SENT: "NOT_SENT",
+  /** Timeout, lost worker or unknown error: the provider may have accepted it. */
+  AMBIGUOUS: "AMBIGUOUS",
+} as const;
+export type OutboxFailureKind =
+  (typeof OutboxFailureKind)[keyof typeof OutboxFailureKind];
+
+/** An SMTP reply code (4xx/5xx) means the server refused the message. */
+const isExplicitRefusal = (error: unknown) => {
+  const code = (error as { responseCode?: unknown } | null)?.responseCode;
+  return typeof code === "number" && code >= 400 && code < 600;
+};
+
+/** Once a try was ambiguous the row stays ambiguous (that try may have been delivered). */
+const stickyKind = (kind: OutboxFailureKind) =>
+  sql`CASE WHEN ${emailOutbox.failureKind} = 'AMBIGUOUS' THEN 'AMBIGUOUS' ELSE ${kind} END`;
+
 const claim = (now: Date, limit: number) =>
   db.transaction(async (tx) => {
     const due = tx
@@ -94,7 +117,7 @@ const claim = (now: Date, limit: number) =>
 /** Settles a claimed row, but only while this worker still holds the lease. */
 const settle = (
   row: EmailOutbox,
-  patch: Partial<typeof emailOutbox.$inferInsert>,
+  patch: Parameters<ReturnType<typeof db.update<typeof emailOutbox>>["set"]>[0],
 ) =>
   db
     .update(emailOutbox)
@@ -141,6 +164,7 @@ export const sendOutbox = async (
     .set({
       status: "FAILED",
       lastError: "gave up: worker lost on last attempt",
+      failureKind: OutboxFailureKind.AMBIGUOUS,
     })
     .where(
       and(
@@ -162,6 +186,8 @@ export const sendOutbox = async (
     if (!row) break;
     result.claimed += 1;
 
+    /* Until the provider is called, a failure means nothing was sent. */
+    let isHandedOver = false;
     try {
       const message = await buildMessage(row, now);
       if (!message) {
@@ -169,6 +195,7 @@ export const sendOutbox = async (
         result.skipped += 1;
         continue;
       }
+      isHandedOver = true;
       await withTimeout(deliver(message), timeoutMs);
       await settle(row, {
         status: "SENT",
@@ -177,17 +204,23 @@ export const sendOutbox = async (
       });
       result.sent += 1;
     } catch (error) {
-      const text = (
-        error instanceof Error ? error.message : String(error)
+      const text = redactEmails(
+        error instanceof Error ? error.message : String(error),
       ).slice(0, 500);
+      const failureKind = stickyKind(
+        !isHandedOver || isExplicitRefusal(error)
+          ? OutboxFailureKind.NOT_SENT
+          : OutboxFailureKind.AMBIGUOUS,
+      );
       logger.error(error, `email outbox ${row.template} failed`);
       if (row.attempts >= MAX_ATTEMPTS) {
-        await settle(row, { status: "FAILED", lastError: text });
+        await settle(row, { status: "FAILED", lastError: text, failureKind });
         result.failed += 1;
       } else {
         await settle(row, {
           status: "PENDING",
           lastError: text,
+          failureKind,
           nextAttemptAt: new Date(now.getTime() + backoffMs(row.attempts)),
         });
         result.retried += 1;

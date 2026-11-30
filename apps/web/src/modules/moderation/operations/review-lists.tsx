@@ -28,10 +28,21 @@ export const RefundReviewList = async ({ data }: { data: OpsRefundsPage }) => {
 
   if (data.items.length === 0) {
     return (
-      <EmptyState
-        title={t("ops.refunds.empty.title")}
-        description={t("ops.refunds.empty.description")}
-      />
+      <>
+        <EmptyState
+          title={t("ops.refunds.empty.title")}
+          description={t("ops.refunds.empty.description")}
+        />
+        {/* Past the last page (e.g. its last row was resolved): a way back. */}
+        {data.page > 1 && (
+          <OpsPagination
+            t={t}
+            locale={locale}
+            data={data}
+            hrefFor={(page) => hrefWith(base, { tab: "refunds", page })}
+          />
+        )}
+      </>
     );
   }
 
@@ -119,10 +130,21 @@ export const ChargeReviewList = async ({ data }: { data: OpsChargesPage }) => {
 
   if (data.items.length === 0) {
     return (
-      <EmptyState
-        title={t("ops.charges.empty.title")}
-        description={t("ops.charges.empty.description")}
-      />
+      <>
+        <EmptyState
+          title={t("ops.charges.empty.title")}
+          description={t("ops.charges.empty.description")}
+        />
+        {/* Past the last page (e.g. its last row was resolved): a way back. */}
+        {data.page > 1 && (
+          <OpsPagination
+            t={t}
+            locale={locale}
+            data={data}
+            hrefFor={(page) => hrefWith(base, { tab: "charges", page })}
+          />
+        )}
+      </>
     );
   }
 

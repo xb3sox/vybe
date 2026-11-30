@@ -41,6 +41,56 @@ afterAll(async () => {
   await ctx?.close();
 });
 
+/** An SMTP server refusing the message (it carries a reply code). */
+const refused = () =>
+  Promise.reject(
+    Object.assign(new Error("550 5.1.1 <sara.guest@ops.local>: no such user"), {
+      responseCode: 550,
+    }),
+  );
+
+/** No answer in time: the provider may or may not have taken it. */
+const timedOut = () => Promise.reject(new Error("delivery timed out"));
+
+describe("outbox failure kinds (worker)", () => {
+  it(
+    "records an explicit refusal as NOT_SENT, a timeout as AMBIGUOUS (sticky), redacted",
+    async () => {
+      const { sendOutbox } = await import("../modules/jobs/outbox");
+      const { enqueueEmail } = await import("../modules/jobs/enqueue");
+      const dedupeKey = `kind-${Date.now()}`;
+      await enqueueEmail(ctx.db, {
+        userId: guest.id,
+        template: "welcome",
+        data: {},
+        dedupeKey,
+      });
+      const rowOf = async () => {
+        const [row] = await ctx.db
+          .select()
+          .from(ctx.schema.emailOutbox)
+          .where(ctx.eq(ctx.schema.emailOutbox.dedupeKey, dedupeKey));
+        return row;
+      };
+      let now = Date.now() + HOUR;
+      const run = async (deliver: () => Promise<never>) => {
+        now += 7 * HOUR;
+        await sendOutbox({ now: new Date(now), limit: 1000, deliver });
+        return rowOf();
+      };
+
+      expect(await run(refused)).toMatchObject({
+        failureKind: "NOT_SENT",
+        lastError: "550 5.1.1 <[email]>: no such user",
+      });
+      expect((await run(timedOut))?.failureKind).toBe("AMBIGUOUS");
+      /* A later clean refusal does not undo it: that earlier try may have been delivered. */
+      expect((await run(refused))?.failureKind).toBe("AMBIGUOUS");
+    },
+    TIMEOUT,
+  );
+});
+
 describe("job runs and email outbox", () => {
   it(
     "lists job runs newest first with duration and result",
@@ -76,19 +126,31 @@ describe("job runs and email outbox", () => {
   );
 
   it(
-    "masks recipients and retries a FAILED email once, audited",
+    "retries only a FAILED email known to be unsent; errors are redacted",
     async () => {
-      const [failed] = await ctx.db
-        .insert(ctx.schema.emailOutbox)
-        .values({
-          userId: guest.id,
-          template: "refund-issued",
-          dedupeKey: `test-failed-${Date.now()}`,
-          status: "FAILED",
-          attempts: 6,
-          lastError: "smtp 550",
-        })
-        .returning();
+      const insertFailed = async (
+        tag: string,
+        failureKind: "NOT_SENT" | "AMBIGUOUS" | null,
+      ) => {
+        const [row] = await ctx.db
+          .insert(ctx.schema.emailOutbox)
+          .values({
+            userId: guest.id,
+            template: "refund-issued",
+            dedupeKey: `test-${tag}-${Date.now()}`,
+            status: "FAILED",
+            attempts: 6,
+            /* Older rows hold the raw provider text, address included. */
+            lastError: "550 5.1.1 <sara.guest@ops.local>: mailbox unavailable",
+            failureKind,
+          })
+          .returning();
+        if (!row) throw new Error("outbox row not created");
+        return row;
+      };
+      const unsent = await insertFailed("unsent", "NOT_SENT");
+      const ambiguous = await insertFailed("ambiguous", "AMBIGUOUS");
+      const legacy = await insertFailed("legacy", null);
       const [sent] = await ctx.db
         .insert(ctx.schema.emailOutbox)
         .values({
@@ -99,7 +161,7 @@ describe("job runs and email outbox", () => {
           attempts: 1,
         })
         .returning();
-      if (!failed || !sent) throw new Error("outbox rows not created");
+      if (!sent) throw new Error("outbox row not created");
 
       const list = await ctx.call(
         "/moderation/ops/emails?status=FAILED",
@@ -107,33 +169,52 @@ describe("job runs and email outbox", () => {
       );
       const text = await list.text();
       expect(text).not.toContain("sara.guest@ops.local");
-      expect(
-        (JSON.parse(text) as { items: { id: string; recipient: string }[] })
-          .items,
-      ).toEqual([
-        expect.objectContaining({
-          id: failed.id,
-          recipient: "s***@o***.local",
-        }),
-      ]);
+      const items = (
+        JSON.parse(text) as {
+          items: {
+            id: string;
+            recipient: string;
+            lastError: string;
+            canRetry: boolean;
+          }[];
+        }
+      ).items;
+      const byId = new Map(items.map((item) => [item.id, item]));
+      expect(byId.get(unsent.id)).toMatchObject({
+        recipient: "s***@o***.local",
+        lastError: "550 5.1.1 <[email]>: mailbox unavailable",
+        canRetry: true,
+      });
+      expect(byId.get(ambiguous.id)?.canRetry).toBe(false);
+      expect(byId.get(legacy.id)?.canRetry).toBe(false);
+
+      /* The provider may have accepted these: never re-sent from here. */
+      for (const row of [ambiguous, legacy]) {
+        expect(
+          (await post(`/moderation/ops/emails/${row.id}/retry`, admin)).status,
+        ).toBe(409);
+        expect(await auditOf(row.id)).toHaveLength(0);
+      }
 
       const retried = await post(
-        `/moderation/ops/emails/${failed.id}/retry`,
+        `/moderation/ops/emails/${unsent.id}/retry`,
         admin,
       );
       expect(retried.status).toBe(200);
       const [row] = await ctx.db
         .select()
         .from(ctx.schema.emailOutbox)
-        .where(ctx.eq(ctx.schema.emailOutbox.id, failed.id));
+        .where(ctx.eq(ctx.schema.emailOutbox.id, unsent.id));
       expect(row).toMatchObject({ status: "PENDING", attempts: 0 });
-      expect((await auditOf(failed.id)).map((entry) => entry.action)).toEqual([
-        "ops.email.retry",
-      ]);
+      const audit = await auditOf(unsent.id);
+      expect(audit.map((entry) => entry.action)).toEqual(["ops.email.retry"]);
+      expect(JSON.stringify(audit[0]?.metadata)).not.toContain(
+        "sara.guest@ops.local",
+      );
 
       /* Already queued, or already sent: nothing to retry. */
       expect(
-        (await post(`/moderation/ops/emails/${failed.id}/retry`, admin)).status,
+        (await post(`/moderation/ops/emails/${unsent.id}/retry`, admin)).status,
       ).toBe(409);
       expect(
         (await post(`/moderation/ops/emails/${sent.id}/retry`, admin)).status,

@@ -6,7 +6,10 @@
 import { and, count, desc, eq, inArray } from "@workspace/db";
 import { emailOutbox, jobRun, user } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
+import { HttpStatusCode } from "@workspace/shared/constants";
+import { HttpException } from "@workspace/shared/utils";
 
+import { OutboxFailureKind, redactEmails } from "../jobs/outbox";
 import { conflict, notFound, writeAudit } from "./audit";
 import { OpsEmailFilter } from "./schemas";
 
@@ -92,6 +95,14 @@ export const countOpsEmails = async () => {
   return { failed: failed?.value ?? 0, pending: pending?.value ?? 0 };
 };
 
+/**
+ * A manual retry is safe only when no try could have been delivered: FAILED
+ * and every failure known to be before provider acceptance. Unknown (rows from
+ * before `failureKind` existed) counts as ambiguous.
+ */
+const isRetryable = (row: { status: string; failureKind: string | null }) =>
+  row.status === "FAILED" && row.failureKind === OutboxFailureKind.NOT_SENT;
+
 /** Newest first. */
 export const listOpsEmails = async ({ page, perPage, status }: EmailsQuery) => {
   const where = emailWhere(status);
@@ -103,6 +114,7 @@ export const listOpsEmails = async ({ page, perPage, status }: EmailsQuery) => {
         status: emailOutbox.status,
         attempts: emailOutbox.attempts,
         lastError: emailOutbox.lastError,
+        failureKind: emailOutbox.failureKind,
         nextAttemptAt: emailOutbox.nextAttemptAt,
         createdAt: emailOutbox.createdAt,
         email: user.email,
@@ -116,9 +128,13 @@ export const listOpsEmails = async ({ page, perPage, status }: EmailsQuery) => {
     db.select({ value: count() }).from(emailOutbox).where(where),
   ]);
 
-  const items = rows.map(({ email, ...row }) => ({
+  const items = rows.map(({ email, lastError, failureKind, ...row }) => ({
     ...row,
     recipient: maskEmail(email),
+    /* Older rows were stored raw: redact on the way out too. */
+    lastError: lastError ? redactEmails(lastError) : null,
+    /* Only a failure known to have sent nothing may be sent again. */
+    canRetry: isRetryable({ status: row.status, failureKind }),
   }));
 
   return { items, total: total[0]?.value ?? 0, page, perPage };
@@ -126,7 +142,9 @@ export const listOpsEmails = async ({ page, perPage, status }: EmailsQuery) => {
 
 /**
  * Puts a FAILED row back in the queue (the same row: its unique `dedupeKey`
- * still stops a second email for the event). Only FAILED rows qualify, so a
+ * still stops a second email for the event). Only FAILED rows whose failures
+ * all happened before the provider accepted anything qualify (an ambiguous
+ * one stays for a human: re-sending could deliver it twice), so a
  * row a worker holds (SENDING) or already SENT is never touched. `attempts`
  * restarts at 0: a late settle from a lost worker matches on its own attempt
  * number and can no longer touch the row.
@@ -140,6 +158,11 @@ export const retryEmail = ({ id, actor }: { id: string; actor: AuditActor }) =>
       .for("update");
     if (!row) throw notFound();
     if (row.status !== "FAILED") throw conflict();
+    if (!isRetryable(row)) {
+      throw new HttpException(HttpStatusCode.CONFLICT, {
+        code: "moderation:error.emailMaybeDelivered",
+      });
+    }
 
     const [queued] = await tx
       .update(emailOutbox)
@@ -155,7 +178,8 @@ export const retryEmail = ({ id, actor }: { id: string; actor: AuditActor }) =>
       metadata: {
         template: row.template,
         previousAttempts: row.attempts,
-        lastError: row.lastError,
+        lastError: row.lastError ? redactEmails(row.lastError) : null,
+        failureKind: row.failureKind,
       },
     });
 

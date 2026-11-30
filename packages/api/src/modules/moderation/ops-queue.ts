@@ -7,7 +7,7 @@
  * REVIEW attempt). "Resolve" records that a human handled it, with a note:
  * it takes the item off this queue and never changes money state.
  */
-import { and, asc, count, eq, lt, notExists, sql } from "@workspace/db";
+import { and, asc, count, eq, lt, notExists, or, sql } from "@workspace/db";
 import {
   booking,
   bookingCharge,
@@ -82,7 +82,11 @@ const refundQueueWhere = (now: Date) => {
 
   return and(
     stuckRefundWhere(olderThan),
-    lt(bookingRefund.createdAt, olderThan),
+    /* The age bar is for PENDING only: a REVIEW attempt needs a human now. */
+    or(
+      eq(bookingRefund.status, BookingRefundStatus.REVIEW),
+      lt(bookingRefund.createdAt, olderThan),
+    ),
     unresolved(OpsTarget.REFUND, bookingRefund.id),
   );
 };
@@ -181,6 +185,10 @@ export const listOpsCharges = async (
   };
 };
 
+/** One audit row in its own committed transaction (around a provider call). */
+const auditNow = (actor: AuditActor, entry: Parameters<typeof writeAudit>[2]) =>
+  db.transaction((tx) => writeAudit(tx, actor, entry));
+
 const refundRow = async (id: string) => {
   const [row] = await db
     .select()
@@ -205,24 +213,48 @@ export const recheckRefund = async ({
   if (!before) throw notFound();
   if (!OPEN_REFUND.has(before.status)) throw conflict();
 
-  const confirmedHalalas = await processRefunds([id]);
-  const after = (await refundRow(id)) ?? before;
+  /*
+   * The provider call cannot share a transaction, and it may move money: the
+   * request is on the trail (committed) BEFORE it runs, the outcome after.
+   */
+  const trail = {
+    targetType: OpsTarget.REFUND,
+    targetId: id,
+  };
+  await auditNow(actor, {
+    ...trail,
+    action: "ops.refund.recheck",
+    metadata: {
+      bookingId: before.bookingId,
+      statusBefore: before.status,
+      wasSent: before.postedAt !== null,
+      amountHalalas: before.amountHalalas,
+      currency: before.currency,
+    },
+  });
 
-  /* The provider read cannot share a transaction; the trail row records its outcome. */
-  await db.transaction((tx) =>
-    writeAudit(tx, actor, {
-      action: "ops.refund.recheck",
-      targetType: OpsTarget.REFUND,
-      targetId: id,
-      metadata: {
-        bookingId: before.bookingId,
-        statusBefore: before.status,
-        statusAfter: after.status,
-        confirmedHalalas,
-        currency: before.currency,
-      },
-    }),
-  );
+  let confirmedHalalas;
+  try {
+    confirmedHalalas = await processRefunds([id]);
+  } catch (error) {
+    await auditNow(actor, {
+      ...trail,
+      action: "ops.refund.recheck.result",
+      metadata: { bookingId: before.bookingId, failed: true },
+    });
+    throw error;
+  }
+  const after = (await refundRow(id)) ?? before;
+  await auditNow(actor, {
+    ...trail,
+    action: "ops.refund.recheck.result",
+    metadata: {
+      bookingId: before.bookingId,
+      statusAfter: after.status,
+      confirmedHalalas,
+      currency: before.currency,
+    },
+  });
 
   return { id, status: after.status, confirmedHalalas };
 };
@@ -251,10 +283,22 @@ export const recheckCharge = async ({
     throw invalid("providerMismatch");
   }
 
+  const trail = { targetType: OpsTarget.CHARGE, targetId: id };
+  await auditNow(actor, {
+    ...trail,
+    action: "ops.charge.recheck",
+    metadata: { bookingId: charge.bookingId },
+  });
+
   let remote;
   try {
     remote = await provider.fetchPayment(charge.providerRef);
   } catch {
+    await auditNow(actor, {
+      ...trail,
+      action: "ops.charge.recheck.result",
+      metadata: { bookingId: charge.bookingId, failed: true },
+    });
     throw providerUnavailable();
   }
 
@@ -275,14 +319,11 @@ export const recheckCharge = async ({
       remote.chargeCurrency === charge.currency,
   };
 
-  await db.transaction((tx) =>
-    writeAudit(tx, actor, {
-      action: "ops.charge.recheck",
-      targetType: OpsTarget.CHARGE,
-      targetId: id,
-      metadata: { bookingId: charge.bookingId, ...reading },
-    }),
-  );
+  await auditNow(actor, {
+    ...trail,
+    action: "ops.charge.recheck.result",
+    metadata: { bookingId: charge.bookingId, ...reading },
+  });
 
   return { id, ...reading };
 };

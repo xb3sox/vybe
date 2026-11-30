@@ -6,12 +6,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import {
-  makeBooking,
-  makeExperience,
-  setupModeration,
-  TIMEOUT,
-} from "./helpers/moderation";
+import { setupModeration, TIMEOUT } from "./helpers/moderation";
+import { makeCharge, makeReviewRefund } from "./helpers/ops";
 
 import type { ModerationContext, SignedInUser } from "./helpers/moderation";
 import type { PaymentProvider } from "@workspace/payments";
@@ -19,8 +15,6 @@ import type { PaymentProvider } from "@workspace/payments";
 vi.mock("@workspace/email/server", () => ({
   sendEmail: vi.fn<() => Promise<void>>(() => Promise.resolve()),
 }));
-
-const HOUR = 3_600_000;
 
 let ctx: ModerationContext;
 let admin: SignedInUser;
@@ -60,66 +54,7 @@ const body = async <T>(response: Response) => (await response.json()) as T;
 const post = (path: string, user: SignedInUser, json?: unknown) =>
   ctx.call(path, user, { method: "POST", json });
 
-/** A booking with one paid provider charge (status as given). */
-const makeCharge = async (status: "PAID" | "REVIEW") => {
-  const experience = await makeExperience(ctx, host.id, {
-    status: "APPROVED",
-  });
-  const row = await makeBooking(ctx, { guestId: guest.id, experience });
-  const ref = Math.random().toString(36).slice(2, 10);
-  const [pay] = await ctx.db
-    .insert(ctx.schema.payment)
-    .values({
-      bookingId: row.id,
-      userId: guest.id,
-      amountHalalas: row.totalHalalas,
-      provider: real.name,
-      status: "PAID",
-    })
-    .returning();
-  const [charge] = await ctx.db
-    .insert(ctx.schema.bookingCharge)
-    .values({
-      bookingId: row.id,
-      paymentId: pay?.id ?? "",
-      userId: guest.id,
-      kind: "INITIAL",
-      status,
-      amountHalalas: row.totalHalalas,
-      provider: real.name,
-      providerRef: `inv_${ref}`,
-      providerChargeRef: `ch_${ref}`,
-      guests: row.guests,
-      holdExpiresAt: new Date(Date.now() - 2 * HOUR),
-      settledAt: new Date(Date.now() - 30 * HOUR),
-    })
-    .returning();
-  if (!charge || !pay) throw new Error("charge not created");
-  return { booking: row, payment: pay, charge };
-};
-
-/** A refund attempt that was SENT a day ago and never seen at the provider. */
-const makeReviewRefund = async () => {
-  const { booking, payment, charge } = await makeCharge("PAID");
-  const [refund] = await ctx.db
-    .insert(ctx.schema.bookingRefund)
-    .values({
-      bookingId: booking.id,
-      paymentId: payment.id,
-      chargeId: charge.id,
-      kind: "CANCEL",
-      status: "REVIEW",
-      provider: charge.provider,
-      providerChargeRef: charge.providerChargeRef ?? "",
-      amountHalalas: 10_000,
-      baseRefundedHalalas: 0,
-      postedAt: new Date(Date.now() - 26 * HOUR),
-      createdAt: new Date(Date.now() - 26 * HOUR),
-    })
-    .returning();
-  if (!refund) throw new Error("refund not created");
-  return { booking, charge, refund };
-};
+const people = () => ({ host, guest, provider: real.name });
 
 /** Swaps the provider's read calls (and watches `refund`) for one test. */
 const stubProvider = (patch: Partial<PaymentProvider>) => {
@@ -193,21 +128,25 @@ describe("refunds needing review", () => {
   it(
     "re-check only re-reads an ambiguous refund (never re-sends it) and is audited",
     async () => {
-      const { refund } = await makeReviewRefund();
+      const { refund } = await makeReviewRefund(ctx, people());
       const list = await body<{ items: { id: string; bookingCode: string }[] }>(
         await ctx.call("/moderation/ops/refunds", admin),
       );
       expect(list.items.map((item) => item.id)).toContain(refund.id);
 
       /* The provider still shows nothing refunded. */
+      let trailDuringCall: string[] = [];
       const spy = stubProvider({
-        fetchCharge: (chargeRef) =>
-          Promise.resolve({
+        fetchCharge: async (chargeRef) => {
+          /* The request must already be on the (committed) trail. */
+          trailDuringCall = (await auditOf(refund.id)).map((row) => row.action);
+          return {
             chargeRef,
             amountHalalas: 22_400,
             currency: "SAR",
             refundedHalalas: 0,
-          }),
+          };
+        },
       });
       const response = await post(
         `/moderation/ops/refunds/${refund.id}/recheck`,
@@ -220,8 +159,28 @@ describe("refunds needing review", () => {
       });
       expect(spy.refund).not.toHaveBeenCalled();
       const audit = await auditOf(refund.id);
-      expect(audit.map((row) => row.action)).toEqual(["ops.refund.recheck"]);
+      expect(trailDuringCall).toEqual(["ops.refund.recheck"]);
+      expect(audit.map((row) => row.action).sort()).toEqual([
+        "ops.refund.recheck",
+        "ops.refund.recheck.result",
+      ]);
       expect(audit[0]).toMatchObject({ actorId: admin.id });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "lists a refund that went to REVIEW minutes ago (no age bar for REVIEW)",
+    async () => {
+      const { refund } = await makeReviewRefund(ctx, people(), 5 * 60_000);
+      const list = await body<{ items: { id: string }[] }>(
+        await ctx.call("/moderation/ops/refunds?perPage=50", admin),
+      );
+      expect(list.items.map((item) => item.id)).toContain(refund.id);
+      const summary = await body<{ refunds: number }>(
+        await ctx.call("/moderation/ops/summary", admin),
+      );
+      expect(summary.refunds).toBe(list.items.length);
     },
     TIMEOUT,
   );
@@ -229,7 +188,7 @@ describe("refunds needing review", () => {
   it(
     "re-check ledgers a refund that landed late at the provider",
     async () => {
-      const { refund, booking } = await makeReviewRefund();
+      const { refund, booking } = await makeReviewRefund(ctx, people());
       const spy = stubProvider({
         fetchCharge: (chargeRef) =>
           Promise.resolve({
@@ -267,7 +226,7 @@ describe("refunds needing review", () => {
   it(
     "resolve needs a note, leaves money untouched, is audited once",
     async () => {
-      const { refund, booking } = await makeReviewRefund();
+      const { refund, booking } = await makeReviewRefund(ctx, people());
       const path = `/moderation/ops/refunds/${refund.id}/resolve`;
       expect((await post(path, admin, { note: "" })).status).toBe(422);
 
@@ -310,7 +269,7 @@ describe("charges in review", () => {
   it(
     "lists, re-checks (read-only) and resolves a REVIEW charge",
     async () => {
-      const { charge } = await makeCharge("REVIEW");
+      const { charge } = await makeCharge(ctx, people(), "REVIEW");
       const list = await body<{
         items: { id: string; providerRef: string; amountHalalas: number }[];
       }>(await ctx.call("/moderation/ops/charges", admin));
@@ -319,9 +278,11 @@ describe("charges in review", () => {
         amountHalalas: 22_400,
       });
 
+      let trailDuringCall: string[] = [];
       stubProvider({
-        fetchPayment: (providerRef) =>
-          Promise.resolve({
+        fetchPayment: async (providerRef) => {
+          trailDuringCall = (await auditOf(charge.id)).map((row) => row.action);
+          return {
             providerRef,
             status: "PAID",
             amountHalalas: 22_400,
@@ -332,7 +293,8 @@ describe("charges in review", () => {
             chargeRef: charge.providerChargeRef,
             method: "mada",
             metadata: {},
-          }),
+          };
+        },
       });
       const checked = await post(
         `/moderation/ops/charges/${charge.id}/recheck`,
@@ -344,6 +306,7 @@ describe("charges in review", () => {
         capturedHalalas: 20_000,
         matches: false,
       });
+      expect(trailDuringCall).toEqual(["ops.charge.recheck"]);
 
       const resolved = await post(
         `/moderation/ops/charges/${charge.id}/resolve`,
@@ -357,7 +320,11 @@ describe("charges in review", () => {
         .where(ctx.eq(ctx.schema.bookingCharge.id, charge.id));
       expect(row?.status).toBe("REVIEW");
       expect((await auditOf(charge.id)).map((entry) => entry.action)).toEqual(
-        expect.arrayContaining(["ops.charge.recheck", "ops.charge.resolve"]),
+        expect.arrayContaining([
+          "ops.charge.recheck",
+          "ops.charge.recheck.result",
+          "ops.charge.resolve",
+        ]),
       );
     },
     TIMEOUT,
@@ -366,7 +333,7 @@ describe("charges in review", () => {
   it(
     "refuses a charge that is not in REVIEW",
     async () => {
-      const { charge } = await makeCharge("PAID");
+      const { charge } = await makeCharge(ctx, people(), "PAID");
       expect(
         (
           await post(`/moderation/ops/charges/${charge.id}/resolve`, admin, {

@@ -36,7 +36,8 @@
     "notClaimer": "Another admin has claimed this payout, or you have not claimed it. Claim it before sending the transfer.",
     "referenceUsed": "This transfer reference already settled another payout.",
     "providerUnavailable": "The payment provider is not responding. Try again in a minute.",
-    "providerMismatch": "This payment was made with another provider. Check it in that provider's dashboard."
+    "providerMismatch": "This payment was made with another provider. Check it in that provider's dashboard.",
+    "emailMaybeDelivered": "This email may already have been delivered (the provider did not clearly refuse it). It cannot be sent again from here."
   },
   "labels": {
     "role": {
@@ -549,7 +550,9 @@
           "title": "Nothing queued",
           "description": "Emails waiting to be sent show up here."
         }
-      }
+      },
+      "maybeDelivered": "May be delivered",
+      "maybeDeliveredHint": "The provider may have accepted it. Not retried, to avoid a duplicate."
     },
     "actions": {
       "recheck": "Re-check with provider",

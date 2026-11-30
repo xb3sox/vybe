@@ -39,10 +39,21 @@ export const JobRunList = async ({ data }: { data: OpsJobsPage }) => {
 
   if (data.items.length === 0) {
     return (
-      <EmptyState
-        title={t("ops.jobs.empty.title")}
-        description={t("ops.jobs.empty.description")}
-      />
+      <>
+        <EmptyState
+          title={t("ops.jobs.empty.title")}
+          description={t("ops.jobs.empty.description")}
+        />
+        {/* Past the last page (e.g. its last row was resolved): a way back. */}
+        {data.page > 1 && (
+          <OpsPagination
+            t={t}
+            locale={locale}
+            data={data}
+            hrefFor={(page) => hrefWith(base, { tab: "jobs", page })}
+          />
+        )}
+      </>
     );
   }
 
@@ -165,7 +176,16 @@ export const EmailOutboxList = async ({
                 </Td>
                 {isFailed && (
                   <Td>
-                    <RetryEmailAction id={item.id} />
+                    {item.canRetry ? (
+                      <RetryEmailAction id={item.id} />
+                    ) : (
+                      <span className="type-caption text-muted-foreground flex max-w-48 flex-col gap-0.5">
+                        <span className="text-foreground font-medium">
+                          {t("ops.emails.maybeDelivered")}
+                        </span>
+                        {t("ops.emails.maybeDeliveredHint")}
+                      </span>
+                    )}
                   </Td>
                 )}
               </Tr>
