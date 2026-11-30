@@ -137,7 +137,7 @@ export const ListingDecision = {
 export type ListingDecision =
   (typeof ListingDecision)[keyof typeof ListingDecision];
 
-interface DecisionInput {
+export interface DecisionInput {
   readonly id: string;
   readonly decision: ListingDecision;
   readonly version: number;

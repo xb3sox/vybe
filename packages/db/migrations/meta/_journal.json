@@ -225,6 +225,13 @@
       "when": 1796010551973,
       "tag": "0031_user_avatar_replaced",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796022124614,
+      "tag": "0032_host_suspension_backfill",
+      "breakpoints": true
     }
   ]
 }
