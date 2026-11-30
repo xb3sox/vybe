@@ -48,7 +48,7 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 | Data export 3/day per account | `modules/user/router.ts` | security-account-admin › "returns only the caller's own data, after the password, three times a day" | ✅ |
 | 429 with `Retry-After` and translated message | `rate-limits.ts` (`tooManyRequests`, `rateLimited`) | security-rate-limit › "answers 429 with Retry-After and a translated message" | ✅ |
 | No double limiting: Better Auth's own limiter is off | `packages/auth/src/server.ts` (`rateLimit.enabled: false`) | covered by the sign-in tests (only our buckets answer 429) | ✅ |
-| Exponential backoff / CAPTCHA after repeated failures | — | — | ❌ fixed windows only; a targeted attacker can keep ONE account cooling down (15 min windows) |
+| Exponential backoff after repeated failures (on top of the fixed windows): from the 10th consecutive failure per email the lock grows 15 min → 30 min → 1 h … 24 h; a success resets it; forgotten after 48 h quiet; keyed on the email only (same 429 for known and unknown emails) | `packages/api/src/lib/sign-in-backoff.ts` (reuses the `rate_limit` table), `rate-limits.ts` | security-sign-in-backoff (4 tests: lock schedule, growth after the fixed window with identical answers for known/unknown emails, reset on success, 48 h memory) | ✅ backoff. CAPTCHA not built; a targeted attacker can still keep ONE account locked (now for longer) — the account owner can reset the password |
 
 ## Authentication and sessions
 
@@ -95,7 +95,7 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 | Image optimizer refuses foreign hosts; patched Next.js (#63) | `next.config.ts` (`remotePatterns: []`), next 16.4.6 | Production smoke: `/_next/image?url=https://example.com/a.png&w=64&q=75` → 400 (below); `pnpm audit:prod` | ✅ |
 | Per-user API responses `Cache-Control: no-store` | `requireUser` | — | 🟡 set centrally, no dedicated test |
 | Cron / jobs secret, fails closed | `modules/jobs/auth.ts` | jobs-auth.test.ts (4 tests); bookings-lifecycle › "is reachable only with the cron secret" | ✅ |
-| Seed refuses production / non-`vybe*` / non-localhost | `packages/db/src/scripts/seed/guard.ts` | — | ❌ no automated test (guard exists) |
+| Seed refuses production / non-`vybe*` / non-localhost (both seed steps: data and photos) | `packages/db/src/scripts/seed/guard.ts` (`@workspace/db/seed-guard`) | seed-guard.test.ts (7 tests: opt-in, production, missing URL, names, hosts, the CI override) | ✅ |
 
 ## Privacy (#51, PDPL basics)
 
@@ -125,11 +125,10 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 - 📝 **Suspending a listing with upcoming CONFIRMED bookings** (`packages/api/src/modules/moderation/listings.ts`, the
   suspend decision): nothing cancels or refunds those bookings today. Not built in this pass — owner to decide the
   policy (auto-cancel + full refund, or keep and contact guests).
-- ❌ Backoff / CAPTCHA for repeated sign-in failures (fixed windows only).
+- 🟡 CAPTCHA for repeated sign-in failures not built (exponential backoff is, see Rate limiting).
 - 🟡 A trusted device (7 days) skips the TOTP prompt and still counts as a second factor for the admin area.
 - ❌ Realtime revocation: v2 messages are HTTP (no sockets), so the old socket-revocation finding does not apply; if a
   realtime channel is added it must re-check the session on every event.
-- ❌ Seed guard has no automated test.
 - 🟡 Session cookie cache (5 min) means a revoked session can still *display* as signed in for up to 5 minutes; every
   access decision reads the database, so it cannot act.
 

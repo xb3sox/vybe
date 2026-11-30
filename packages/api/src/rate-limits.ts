@@ -8,6 +8,11 @@ import { logger } from "@workspace/shared/logger";
 
 import { env } from "./env";
 import { consumeRateLimit, refundRateLimit } from "./lib/rate-limit";
+import {
+  clearSignInFailures,
+  recordSignInFailure,
+  signInLockSeconds,
+} from "./lib/sign-in-backoff";
 import { verifiedCookie } from "./lib/signed-cookie";
 
 import type { RateLimitResult, RateLimitRule } from "./lib/rate-limit";
@@ -275,6 +280,10 @@ export const rateLimiter = createMiddleware(async (c, next) => {
       const email = await emailOf(c);
       if (!email) return next();
 
+      /* Growing lock after repeated failures (`lib/sign-in-backoff.ts`); same 429 for any email. */
+      const locked = await signInLockSeconds(email);
+      if (locked > 0) return tooManyRequests(c, locked);
+
       /* Count first (atomic, so a parallel burst cannot slip through)… */
       const account = await consumeRateLimit(RateLimits.signInAccount, email);
       if (!account.allowed) return tooManyRequests(c, account.retryAfter);
@@ -284,6 +293,10 @@ export const rateLimiter = createMiddleware(async (c, next) => {
       /* …and give it back when the sign-in worked: only FAILURES lock the account. */
       if (c.res.status < 400) {
         await refundRateLimit(RateLimits.signInAccount, email);
+        await clearSignInFailures(email);
+      } else if (c.res.status === HttpStatusCode.UNAUTHORIZED) {
+        /* Wrong password or unknown email (Better Auth answers both with 401). */
+        await recordSignInFailure(email);
       }
       return;
     }
