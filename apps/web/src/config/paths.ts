@@ -60,6 +60,7 @@ const pathsConfig = {
     payouts: `${ADMIN_PREFIX}/payouts`,
     content: `${ADMIN_PREFIX}/content`,
     audit: `${ADMIN_PREFIX}/audit`,
+    operations: `${ADMIN_PREFIX}/operations`,
   },
   marketing: {
     becomeAHost: "/become-a-host",

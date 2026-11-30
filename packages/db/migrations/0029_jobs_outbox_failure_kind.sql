@@ -1,0 +1,2 @@
+ALTER TABLE "email_outbox" ADD COLUMN "failure_kind" text;--> statement-breakpoint
+ALTER TABLE "email_outbox" ADD CONSTRAINT "email_outbox_failure_kind_valid" CHECK ("email_outbox"."failure_kind" IS NULL OR "email_outbox"."failure_kind" IN ('NOT_SENT', 'AMBIGUOUS'));

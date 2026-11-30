@@ -29,6 +29,8 @@ afterAll(async () => {
 
 const json = async <T>(response: Response) => (await response.json()) as T;
 
+const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
+
 const saveIban = (host: SignedInUser, iban = VALID_IBAN) =>
   t.hostCall("/payouts/destination", host, {
     method: "PUT",
@@ -209,5 +211,38 @@ describe("host bookings", () => {
       "Sandstorm warning",
     );
     expect((await t.slotOf(slotId))?.seatsLeft).toBe(10);
+  });
+
+  it("lists a session in progress under upcoming, not under to confirm", async () => {
+    const host = await t.signIn({ role: "HOST" });
+    const running = await t.startedBooking(host.id);
+    const ended = await t.startedBooking(host.id);
+    /* `startedBooking` ends the session an hour ago: make one still running. */
+    const stillOn = new Date(Date.now() + HOUR);
+    await t.db
+      .update(t.schema.availabilitySlot)
+      .set({ endsAt: stillOn })
+      .where(t.orm.eq(t.schema.availabilitySlot.id, running.slotId));
+    await t.db
+      .update(t.schema.booking)
+      .set({ endsAt: stillOn })
+      .where(t.orm.eq(t.schema.booking.id, running.bookingId));
+
+    const upcoming = await json<{ id: string; isInProgress: boolean }[]>(
+      await t.hostCall("/host/bookings?tab=upcoming", host),
+    );
+    const toConfirm = await json<{ id: string; isInProgress: boolean }[]>(
+      await t.hostCall("/host/bookings?tab=toComplete", host),
+    );
+    expect(ids(upcoming)).toEqual([running.bookingId]);
+    expect(upcoming[0]?.isInProgress).toBe(true);
+    expect(ids(toConfirm)).toEqual([ended.bookingId]);
+    expect(toConfirm[0]?.isInProgress).toBe(false);
+
+    /* Still running: the detail page does not offer "attended" yet. */
+    const detail = await json<{ canComplete: boolean }>(
+      await t.hostCall(`/host/bookings/${running.bookingId}`, host),
+    );
+    expect(detail.canComplete).toBe(false);
   });
 });

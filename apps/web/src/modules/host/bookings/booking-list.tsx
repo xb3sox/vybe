@@ -101,8 +101,13 @@ export const BookingList = async ({
                       })}
                     </span>
                   </p>
-                  <p className="type-caption text-muted-foreground">
+                  <p className="type-caption text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
                     <bdi dir="ltr">{booking.code}</bdi>
+                    {booking.isInProgress && (
+                      <span className="text-primary font-medium">
+                        {t("bookings.inProgress")}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <Icons.ChevronRight

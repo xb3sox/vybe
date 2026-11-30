@@ -65,6 +65,12 @@ export default async function AdminLayout({
           icon: <Icons.MessageCircle />,
         },
         {
+          title: tm("nav.operations"),
+          href: pathsConfig.admin.operations,
+          exact: false,
+          icon: <Icons.Settings2 />,
+        },
+        {
           title: tm("nav.audit"),
           href: pathsConfig.admin.audit,
           exact: false,

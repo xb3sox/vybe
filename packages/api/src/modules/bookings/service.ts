@@ -12,11 +12,8 @@ export {
   CancelActor,
 } from "./cancel";
 export type { Actor, CancelResult, SlotCancelResult } from "./cancel";
-export {
-  createCheckout,
-  ensureProviderPayment,
-  getCheckoutQuote,
-} from "./checkout";
+export { createCheckout, getCheckoutQuote } from "./checkout";
+export { ensureProviderPayment } from "./checkout-payment";
 export { completeBooking, completeDueBookings } from "./complete";
 export { expireHolds, reconcileExpiredCharges } from "./holds";
 export { settledTotals, derivePaymentStatus } from "./ledger";
