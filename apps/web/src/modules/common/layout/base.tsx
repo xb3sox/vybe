@@ -14,7 +14,7 @@ import { appConfig } from "~/config/app";
  * `subsets` only picks what is PRELOADED: every subset stays in the CSS and loads when text
  * needs it. Preloads are per layout, not per locale, so only the Arabic faces are preloaded:
  * Arabic is the default locale and Arabic text reflows when it swaps in late (layout shift),
- * while Latin swaps in place (metric-matched fallback). Preloading all 8 files starved the
+ * while the Latin fallback is metric-matched (measured shift 0.0005 at most). Preloading all 8 files starved the
  * CSS and the hero photo on slow networks (docs/quality/perf-a11y-report.md).
  */
 const heading = Readex_Pro({

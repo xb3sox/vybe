@@ -25,15 +25,18 @@ two runs at full load (TBT 1349 and 2709 ms). The good runs are the same as befo
 the change does not touch what home paints first (its LCP is the Arabic/English `h1`, with the same faces preloaded
 for ar). Re-run of home on the final build (7 runs each, CPU at 99-100 % the whole time): **home ar 90 (83-97)**, LCP
 1.27 s (0.94-1.43), no artifact run; **home en 83.5 (80-91)**, LCP 0.95 s (0.94-1.33), TBT 631 ms median from the load.
-LCP/FCP did not get worse on home; the lower scores are TBT from the load.
+LCP/FCP did not get worse on home; the lower scores are TBT from the load. The cleanest home pair I have is two
+earlier sets at ~30 % load (builds before #105/#106; the after build is this branch's final code): **home ar 96 → 93,
+home en 94 → 94** (median of 5). **Home ≥ 90 is therefore likely but not demonstrated on a quiet machine.**
 
-CLS: 0 on every simulated run except one home en run at 0.001. Under devtools throttling home en shows 0.001 (one
-`type-small text-pretty` paragraph re-wraps when the Latin Plex 400 face swaps in, 0.0005) where it was 0 before, while
-home ar goes from 0.006/0.033 (before) to 0/0 and listing stays 0.
+**CLS 0 is not fully met on home en.** It is 0.001 in all 4 devtools runs (0 in both before runs) and in 2 of 16
+simulated runs (0 of 10 before): one `type-small text-pretty` paragraph re-wraps when the Latin Plex 400 face swaps in
+(0.0005). Home ar improves under devtools from 0.006 / 0.033 / 0.005 (before) to 0 / 0; listing is 0 everywhere.
+Reverting the font commit (`perf(web): preload only the Arabic font faces`) is the one-commit way back.
 
 Devtools throttling (real 1.6 Mbps / 562 ms RTT / 4x CPU), listing, 2 runs each. The final "after" devtools runs were
-taken at 100 % CPU (TBT 1.8-2.4 s, CSS delayed to 3.9 s in one run) and are not usable; the comparable runs are the same
-font change measured earlier at ~30-60 % load:
+taken at 100 % CPU (TBT 1.8-2.4 s, CSS delayed to 3.9 s in one run) and are not usable. The only valid "after" devtools runs
+are the same font change measured earlier at ~30-60 % load, on a build **before #106 and without the i18n change**:
 
 | Listing (devtools) | CSS done | Hero photo done | FCP | LCP | CLS |
 |---|---|---|---|---|---|
@@ -45,8 +48,7 @@ font change measured earlier at ~30-60 % load:
 On en the CSS and hero arrive earlier but first paint still waits for the first layout and the Latin faces now arrive
 later (they load on use), so en LCP is flat under real throttling.
 
-**Target (listing ≥ 90): not met.** Listing ar 75 → 77, en 69 → 75 (median). Home stays ≥ 90 on its good runs; its
-median is set by a Lighthouse artifact (below).
+**Target (listing ≥ 90): not met.** Listing ar 75 → 77, en 69 → 75 (median). Home: see above.
 
 ### Root cause (evidence)
 
@@ -64,12 +66,13 @@ median is set by a Lighthouse artifact (below).
 4. **Cold DB pool (local + real users after idle):** `postgres` closes idle connections after 20 s
    (`packages/db/src/server.ts`), and every Lighthouse run is more than 20 s after the previous one, so the first request
    pays new connections: TTFB 750-790 ms instead of ~70 ms warm. A new connection to `localhost` costs 388 ms here
-   against 25 ms on `127.0.0.1` (the `::1` attempt fails first), so most of it is local. A warm pool did **not** move the
+   against 25 ms on `127.0.0.1` (probably the `::1` attempt failing first; not verified), so most of it is local. A warm pool did **not** move the
    simulated LCP (4.91-4.95 s cold vs warm), so it was not changed.
-5. **Home's range (seen as 84-93 before) is a Lighthouse artifact**: in about 3 runs out of 10 (before and after) the
-   FCP and LCP trace events of the same frame differ by 1 µs, Lantern's `fcp === lcp` check fails, and the home LCP is
-   simulated on the full graph (4.5-5 s instead of ~1.2 s). Visible in `metrics.observedFirstContentfulPaintTs -
-   observedLargestContentfulPaintTs = -1` on exactly the bad runs.
+5. **Home has a Lighthouse artifact that makes single runs drop to 73-79**: sometimes the FCP and LCP trace events of the
+   same frame differ by 1 µs, Lantern's `fcp === lcp` check fails, and the home LCP is simulated on the full graph
+   (4.5-5 s instead of ~1.2 s). Visible as `metrics.observedFirstContentfulPaintTs - observedLargestContentfulPaintTs = -1`
+   on exactly those runs. Rate: 3 of 27 home runs before, 5 of 33 after (no sign it changed). It does not explain the
+   earlier 84-93 range (none of those runs had it).
 
 ### What changed
 
@@ -95,8 +98,8 @@ median is set by a Lighthouse artifact (below).
 
 90 needs a simulated LCP of about 2.8-2.9 s at this TBT. With an image LCP Lantern sums everything that loads before
 first paint, so it needs either a text LCP (a design change) or roughly half of the ~600 KB loaded before first paint gone:
-shared first-load JS is ~265 KB gz (react-dom ~73, Next runtime ~45, i18next + resources ~27, base-ui pieces ~40,
-query/zustand ~19, the rest app code), fonts 128 KB preloaded (+76 KB Latin on use), CSS 40 KB. The next real steps are
+shared first-load JS is ~265 KB gz (chunk attribution estimated from strings in the minified chunks: react-dom ~73,
+Next runtime ~45, i18next + resources ~27, base-ui pieces ~40, query/zustand ~19, the rest app code), fonts 128 KB preloaded (+76 KB Latin on use), CSS 40 KB. The next real steps are
 fewer/lighter web-font files (one variable Plex-like body face, or `font-display: optional` for the bold weights: a visible
 change, so an owner call) and cutting shared client JS (lazy booking panel, fewer base-ui primitives in the shell).
 HTTP/2 in production would change the throttled picture (6-connection queueing is an `next start` HTTP/1.1 effect).
