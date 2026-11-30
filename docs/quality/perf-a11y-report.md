@@ -4,20 +4,20 @@
 
 Same method as below (production build, `NODE_ENV=test`, seeded DB, Lighthouse 13 mobile preset, headless Chrome), port
 3211 (3201 was held by an old server). **The machine was at 100% CPU the whole time** (other agents), so single runs of one
-build swing by 10+ points. "After" pools the two 5-run sets of the final code (the second set only adds the translation
-change below, which only removes work); errored runs (`NO_NAVSTART`) are dropped. Medians are true medians (mean of the two middle runs for even n).
+build swing by 10+ points and many runs errored (`NO_NAVSTART`, dropped). "After" = every valid run on the final code (two
+sets, 6-11 runs per page). Medians are true medians (mean of the two middle runs for even n).
 
-| Page (mobile) | Perf before (median, range) | Perf after (median, range) | TBT before → after (median) | First-load JS gz | HTML | A11y | SEO | LCP after | CLS |
+| Page (mobile) | Perf before (median, range) | Perf after (median, range) | TBT median before → after | First-load JS gz | HTML | A11y | SEO | LCP after (median) | CLS |
 |---|---|---|---|---|---|---|---|---|---|
-| Home ar `/` | 85 (81-91) | **90** (84-95, n=9) | 563 → 382 ms | 384 → **233 KB** | 249 → 222 KB | 100 | 100 | 1.35-1.5 s | 0 |
-| Home en `/en` | 82 (80-90) | **90** (85-99, n=10) | 728 → 410 ms | 384 → **233 KB** | 265 → 236 KB | 100 | 100 | 1.1-1.2 s | 0 |
-| Listing ar | 82.5 (79-87, n=4) | **89** (80-98, n=10) | 677 → 418 ms | 409 → **252 KB** | 249 → 222 KB | 100 | 100 | 1.1-1.3 s | 0 |
-| Listing en | not measured | 86 (78-91, n=9) | → 526 ms | 409 → 252 KB | 265 → 236 KB | 100 | 100 | 1.0-1.2 s | 0 |
+| Home ar `/` | 85 (81-91, n=5) | 88.5 (81-93, n=8) | 563 → 451 ms | 384 → **233 KB** | 249 → 222 KB | 100 | 100 | 1.30 s | 0 |
+| Home en `/en` | 82 (80-90, n=5) | **91** (86-99, n=6) | 728 → 379 ms | 384 → **233 KB** | 265 → 236 KB | 100 | 100 | 1.23 s | 0 |
+| Listing ar | 82.5 (79-87, n=4) | 86 (80-97, n=11) | 677 → 457 ms | 409 → **252 KB** | 249 → 222 KB | 100 | 100 | 1.20 s | 0 |
+| Listing en | not measured | 87 (78-90, n=7) | → 488 ms | 409 → 252 KB | 265 → 236 KB | 100 | 100 | 1.09 s | 0 |
 
 JS = sum of the page's `<script src>` (no `nomodule` polyfills), gzipped at the default level. Listing = `/experiences/edge-of-the-world-sunset-hike`.
-**Target: met on the home median (90, ar and en), not reliably on the listing (89 ar, 86 en).** Under this load the medians
-are pessimistic (best runs 95-99); a re-run on a quiet machine is still the open item. Zod is no longer in any public page's
-first load, so Chrome's "CSP blocks eval" issue (zod's feature probe) is gone from home and listing.
+**Target ≥ 90: not met** (only home en reaches it on the median). JS -40% and TBT about -35% are solid; the score medians are
+dominated by the load on this machine (best runs 93-99). A run on a quiet machine is the open item. Zod is no longer in any
+public page's first load, so Chrome's "CSP blocks eval" issue (zod's feature probe) is gone from home and listing.
 
 ### What changed
 
