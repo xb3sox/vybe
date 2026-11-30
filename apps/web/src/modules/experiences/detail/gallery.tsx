@@ -70,7 +70,8 @@ export const Gallery = ({
               src={getExperienceImageUrl(key)}
               alt={altFor(index + 1, tiles.length)}
               fill
-              priority={index === 0}
+              loading={index === 0 ? "eager" : "lazy"}
+              fetchPriority={index === 0 ? "high" : "auto"}
               sizes={
                 index === 0
                   ? "(min-width: 1280px) 608px, (min-width: 1024px) 50vw, 88vw"
