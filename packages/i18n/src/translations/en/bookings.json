@@ -190,6 +190,7 @@
     "amountMismatch": "The payment didn't match the booking. Our team will check it.",
     "notComplete": "This booking can't be completed.",
     "belowMinimum": "The amount is below the minimum card payment (SAR 1). Add a guest or choose another experience.",
-    "priceChanged": "The price of this session changed. Check the new total, then pay again to confirm."
+    "priceChanged": "The price of this session changed. Check the new total, then pay again to confirm.",
+    "audienceNotAcknowledged": "Please confirm who this session is for before you pay."
   }
 }

@@ -23,6 +23,8 @@ export const BookingErrorKey = {
   belowMinimum: HttpStatusCode.UNPROCESSABLE_ENTITY,
   /** The price moved since the guest saw it: show the new total, ask again. */
   priceChanged: HttpStatusCode.CONFLICT,
+  /** The listing is women/men only and the guest did not confirm it (or it changed): re-quote. */
+  audienceNotAcknowledged: HttpStatusCode.CONFLICT,
 } as const;
 export type BookingErrorKey = keyof typeof BookingErrorKey;
 

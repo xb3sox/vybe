@@ -15,6 +15,8 @@ import { pathsConfig } from "~/config/paths";
 import { bookingsMutations } from "../lib/api";
 import { GuestStepper } from "../trip/guest-stepper";
 
+import type { RestrictedAudience } from "@workspace/api/lib/experiences";
+
 export interface CheckoutFormProps {
   readonly slotId: string;
   readonly guests: number;
@@ -26,6 +28,8 @@ export interface CheckoutFormProps {
   readonly canPay: boolean;
   /** Who the session is for (women only, families…): the guest must confirm it before paying. */
   readonly audienceNotice?: string;
+  /** The restrictions that notice covers; sent with the checkout so the API can check them. */
+  readonly restrictedAudience?: readonly RestrictedAudience[];
 }
 
 const newKey = () => crypto.randomUUID();
@@ -87,6 +91,10 @@ export const CheckoutForm = (props: CheckoutFormProps) => {
         idempotencyKey: keyFor(sent.guests, sent.totalHalalas),
         expectedTotalHalalas: sent.totalHalalas,
         currency: props.currency,
+        acknowledgedAudience:
+          hasAcknowledged && props.restrictedAudience
+            ? [...props.restrictedAudience]
+            : [],
       },
       {
         /* Re-quote: a changed price shows up below, and Pay now shows the new total. */

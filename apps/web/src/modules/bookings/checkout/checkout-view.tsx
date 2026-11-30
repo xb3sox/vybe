@@ -1,4 +1,7 @@
-import { getCityLabel } from "@workspace/api/lib/experiences";
+import {
+  getCityLabel,
+  getRestrictedAudiences,
+} from "@workspace/api/lib/experiences";
 import {
   formatDate,
   formatDateTime,
@@ -6,7 +9,6 @@ import {
   formatTime,
 } from "@workspace/i18n";
 import { FULL_REFUND_WINDOW_MS } from "@workspace/payments/pricing";
-import { AudienceTag } from "@workspace/shared/constants";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -45,15 +47,6 @@ export const CheckoutUnavailable = async ({ locale }: { locale: string }) => {
   );
 };
 
-/**
- * Audiences that limit who may attend: the guest confirms before paying.
- * (FAMILIES means family-friendly, not families only, so it needs no confirmation.)
- */
-const RESTRICTED_AUDIENCES = [
-  AudienceTag.WOMEN_ONLY,
-  AudienceTag.MEN_ONLY,
-] as const;
-
 /** One screen: details + pay on one side, order summary on the other (stacked on mobile). */
 export const CheckoutView = async ({
   data,
@@ -72,9 +65,8 @@ export const CheckoutView = async ({
   const money = (halalas: number) =>
     formatMoney(halalas, { locale, currency: quote.currency });
   const title = locale === "ar" ? experience.titleAr : experience.titleEn;
-  const audience = RESTRICTED_AUDIENCES.find((tag) =>
-    experience.audience.includes(tag),
-  );
+  /* Women/men only: confirmed by the guest, and checked again by the API (#82). */
+  const restricted = getRestrictedAudiences(experience.audience);
   const freeUntil = formatDateTime(
     new Date(new Date(slot.startsAt).getTime() - FULL_REFUND_WINDOW_MS),
     zone,
@@ -127,6 +119,7 @@ export const CheckoutView = async ({
           </div>
 
           <CheckoutForm
+            key={restricted.join(",")}
             slotId={slot.id}
             guests={quote.guests}
             minGuests={experience.minGuests}
@@ -135,9 +128,10 @@ export const CheckoutView = async ({
             currency={quote.currency}
             locale={locale}
             canPay={isVerified}
-            audienceNotice={
-              audience ? t(`checkout.audience.${audience}`) : undefined
-            }
+            restrictedAudience={restricted}
+            audienceNotice={restricted
+              .map((tag) => t(`checkout.audience.${tag}`))
+              .join(" ")}
           />
 
           {!isVerified && (
