@@ -3,7 +3,7 @@
  * promoted to HOST in one transaction that also writes an audit row. An
  * account an admin demoted cannot promote itself again.
  */
-import { eq } from "@workspace/db";
+import { eq, syncHostListings } from "@workspace/db";
 import { adminAuditLog, hostProfile, user } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { UserRole } from "@workspace/shared/constants";
@@ -51,7 +51,8 @@ export const becomeHost = async (
       })
       .from(user)
       .where(eq(user.id, actor.id))
-      .for("update");
+      /* Not FOR UPDATE: notification FK checks (KEY SHARE) on this row must not block. */
+      .for("no key update");
     if (!account) throw hostError("notFound");
     if (account.hostRevokedByAdmin) throw hostError("hostRevoked");
     if (account.role !== UserRole.GUEST) throw hostError("alreadyHost");
@@ -71,6 +72,8 @@ export const becomeHost = async (
         bio: input.bioAr || input.bioEn || null,
       })
       .where(eq(user.id, actor.id));
+    /* An ex-admin demoted to guest gets back the listings that demotion paused. */
+    const { restored } = await syncHostListings(tx, actor.id);
 
     await tx.insert(adminAuditLog).values({
       actorId: actor.id,
@@ -78,7 +81,12 @@ export const becomeHost = async (
       action: "host.become",
       targetType: "user",
       targetId: actor.id,
-      metadata: { from: account.role, to: UserRole.HOST, city: input.city },
+      metadata: {
+        from: account.role,
+        to: UserRole.HOST,
+        city: input.city,
+        listingsRestored: restored,
+      },
       ipAddress: ipAddress ?? null,
     });
 

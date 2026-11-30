@@ -1,4 +1,13 @@
-import { and, count, desc, eq, ilike, or, sql } from "@workspace/db";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  ilike,
+  or,
+  sql,
+  syncHostListings,
+} from "@workspace/db";
 import {
   booking,
   experience,
@@ -157,6 +166,9 @@ export const getUserDetail = async (id: string) => {
  * Role change (guest <-> host; ADMIN only with explicit confirmation).
  * Every admin row is locked first (always in the same order) so two admins
  * cannot demote each other at the same time and leave the platform without one.
+ * Rows are locked FOR NO KEY UPDATE, not FOR UPDATE: a listing writer that inserts a
+ * notification (FK check = KEY SHARE on the host) must not wait on this lock while this
+ * transaction waits on its listing (deadlock).
  */
 export const changeUserRole = ({
   userId,
@@ -179,7 +191,7 @@ export const changeUserRole = ({
       .from(user)
       .where(eq(user.role, UserRole.ADMIN))
       .orderBy(user.id)
-      .for("update");
+      .for("no key update");
 
     /* The caller may have been demoted or suspended after the middleware ran. */
     const caller = admins.find((admin) => admin.id === actor.id);
@@ -191,7 +203,7 @@ export const changeUserRole = ({
       .select({ id: user.id, role: user.role })
       .from(user)
       .where(eq(user.id, userId))
-      .for("update");
+      .for("no key update");
 
     if (!target) {
       throw notFound();
@@ -234,11 +246,20 @@ export const changeUserRole = ({
       throw notFound();
     }
 
+    /* A demoted host's live listings pause; a re-promotion restores only those. */
+    const { paused, restored } = await syncHostListings(tx, userId);
+
     await writeAudit(tx, actor, {
       action: "user.role.change",
       targetType: "user",
       targetId: userId,
-      metadata: { from: target.role, to: role, self: userId === actor.id },
+      metadata: {
+        from: target.role,
+        to: role,
+        self: userId === actor.id,
+        listingsPaused: paused,
+        listingsRestored: restored,
+      },
     });
 
     return { id: userId, role, changed: true };

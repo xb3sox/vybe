@@ -1,4 +1,4 @@
-import { and, asc, count, eq, sql } from "@workspace/db";
+import { and, asc, count, eq, inArray, or, sql } from "@workspace/db";
 import { experience, review, user } from "@workspace/db/schema";
 
 import type { Tx } from "../notifications/notify";
@@ -59,4 +59,30 @@ export const refreshAuthorRatings = async (tx: Tx, authorId: string) => {
     await lockExperience(tx, id);
     await refreshRating(tx, id);
   }
+};
+
+/**
+ * Suspend / unsuspend touch two sets of listings: the ones the account reviewed (rating
+ * refresh) and the ones it hosts (pause / restore). Lock their union up front, in id
+ * order, so two of these running at once (hosts who reviewed each other) cannot deadlock.
+ * Call after the account row is locked (user → listing order).
+ */
+export const lockReviewedAndHostedListings = async (tx: Tx, userId: string) => {
+  await tx
+    .select({ id: experience.id })
+    .from(experience)
+    .where(
+      or(
+        eq(experience.hostId, userId),
+        inArray(
+          experience.id,
+          tx
+            .select({ id: review.experienceId })
+            .from(review)
+            .where(eq(review.authorId, userId)),
+        ),
+      ),
+    )
+    .orderBy(asc(experience.id))
+    .for("update");
 };

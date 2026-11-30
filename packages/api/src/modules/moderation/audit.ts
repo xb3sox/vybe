@@ -80,6 +80,10 @@ export const notFound = () => fail(HttpStatusCode.NOT_FOUND, "error.notFound");
 export const conflict = () =>
   fail(HttpStatusCode.CONFLICT, "moderation:error.conflict");
 
+/** The listing cannot go live: its host is suspended, deleted or no longer a host. */
+export const hostInactive = () =>
+  fail(HttpStatusCode.CONFLICT, "moderation:error.hostInactive");
+
 /** The payout is claimed by another operator (or by nobody): only the claimer settles it. */
 export const notClaimer = () =>
   fail(HttpStatusCode.CONFLICT, "moderation:error.notClaimer");

@@ -201,18 +201,18 @@ E2E specs are in `apps/web/e2e/specs/`.
 | host gating | T/host-listings "keeps guests, unverified hosts and strangers out" |
 | payouts | T/host-payouts; T/moderation-payouts |
 | suspend: user locked out | T/admin-guards "ban: suspends, revokes every session…" |
-| suspend: listings paused | **GAP A1** |
+| suspend: listings paused | **NEW** T/host-suspension "hides their live listings everywhere and refuses checkout; existing bookings are kept", "unsuspending restores only the listings the suspension paused" (A1, closed in `fix/host-suspension-rules`) |
 | overview counts | T/moderation-access |
 | reports | T/engagement-reports-profile; T/moderation-reports-content |
 | report resolve notifies reporter | **NEW** assertion in T/moderation-reports-content "dismiss: closes the report…" |
 | demote: access revoked | T/moderation-listings-users "guest to host and back…" |
-| demote: listings paused | **GAP A2** |
+| demote: listings paused | **NEW** T/host-suspension "pauses their live listings (checkout refused), and re-promotion restores only those" (A2) |
 | reject: locked | T/moderation-listings-users; T/host-listings "never lifts an admin lock" |
-| reject: booked guests auto-cancelled | **GAP A4** |
-| approve with host suspended | **GAP A3** |
+| reject: booked guests auto-cancelled | **GAP A4** (still open, owner decision) |
+| approve with host suspended | **NEW** T/host-suspension-approval "refuses to approve, or restore into live, a listing of a suspended or demoted host" (A3) |
 | feature/unfeature | N/A: no admin setter, `featured` is seed-only |
 | admin pause/approve lock | T/moderation-listings-users "suspend then restore…" |
-| reject → suspend → activate (no resurrection) | N/A: suspension never touches listings (see A1) |
+| reject → suspend → activate (no resurrection) | **NEW** T/host-suspension "unsuspending restores only…" (rejected, host-paused and admin-locked listings stay as they were) and "ban → demote → unban keeps the listings hidden…" |
 | demote blocks becomeHost | T/host-account; T/moderation-listings-users |
 | admin delete post/review | T/moderation-reports-content (hide, recount) |
 
@@ -262,10 +262,11 @@ v2 has no socket layer; messaging is HTTP with polling.
 
 These are behaviour differences from the old app, not just missing tests. Each one needs an owner decision first.
 
-- **A1.** Suspending a host leaves their listings public (`M/moderation/suspend.ts`). The `paused_by_suspension` column exists, but nothing sets it. Checkout already refuses a banned host.
-- **A2.** Demoting a host leaves their listings live and bookable (`M/moderation/users.ts` `changeUserRole`).
-- **A3.** An admin can approve a pending listing whose host is suspended (`M/moderation/listings.ts`).
-- **A4.** Rejecting or suspending a listing does not cancel or refund its existing bookings. This touches money, so it was deliberately left out of this branch.
+- **A1. Closed** (`fix/host-suspension-rules`). Suspending a host (ban route or report action) pauses their live listings in the same transaction (`status = PAUSED`, `paused_by_suspension = true`), so they leave search, the listing page (404), rails, similar listings, the sitemap, community experience tabs and wishlist cards, and checkout refuses them. Unsuspending restores only the listings with that flag. Listings the host paused, or an admin rejected, paused or archived, are not touched. The rule is one helper, `syncHostListings` (`packages/db/src/utils/host-listings.ts`). It reads the account's current state, so ban → demote → unban restores nothing. The audit row records `listingsPaused` / `listingsRestored`. A timed ban that Better Auth lifts on the next sign-in is re-synced by a `user.update.after` hook (`packages/auth/src/hooks/user/update.ts`, audited as `user.listings.sync`). If that hook fails, the `sweep` job re-applies the rule (`M/moderation/host-listings-reconcile.ts`, at most 50 hosts per run). An admin can also put a listing on hold (suspend decision or report removal) while the host is suspended. That clears the suspension flag, so unban keeps the listing paused. Migration `0032_host_suspension_backfill` pauses and flags the live listings of hosts who were already suspended, deleted or demoted before this rule existed, so a later unban or re-promotion restores them. Deploy order for 0032 (web first): `docs/operations/deploy.md`. Tests: T/host-suspension, T/host-suspension-approval, T/host-suspension-races (concurrent ban/ban and demote/suspend never deadlock).
+- **A2. Closed.** Demoting a host (or an admin) to guest pauses the same way. Re-promotion, by an admin or by an ex-admin's own "become a host", restores only those listings.
+- **A3. Closed.** Approving a pending listing, or restoring an admin-paused one into live, is refused with a translated 409 `moderation:error.hostInactive` (ar + en) when the host is suspended, deleted or no longer a host. The host row is locked first, so an approval and a suspension cannot interleave. A suspended host also cannot resume a listing they paused themselves.
+- **Bookings on paused listings (current behaviour, pending A4).** Existing confirmed bookings are left as they are. The guest keeps the trip and can still open it, and the host-side booking views do not change. No booking is cancelled or refunded. A payment hold made before the suspension or demotion that is paid afterwards still confirms. The guest gets a normal booking for a session that still takes place, and the test pins this. Checkout already locks the guest and host rows and refuses a suspended account (`M/bookings/accounts.ts`). A demoted host is not refused there, but the pause commits under the host row lock that checkout waits for, so a checkout either commits first (the booking stays, as above) or finds the listing paused.
+- **A4. Open (owner decision).** Rejecting or suspending a listing, or suspending or demoting its host, does not cancel or refund its existing bookings. This touches money, so it was deliberately left out.
 - Low priority, untested:
   - the `/api/status` DB probe
   - `robots.txt`

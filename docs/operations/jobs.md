@@ -25,7 +25,7 @@ run). The response has counts only. The reason for a failure is in the `job_run`
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
 | `expire-holds`      | Releases seats of unpaid bookings after the 15 minute hold                                                |
 | `complete-bookings` | Marks finished sessions `COMPLETED` (never on cancelled slots or unpaid bookings)                         |
-| `sweep`             | Finishes due refunds (an unresolved one is retried 10 minutes later, so stuck ones never starve newer ones) and refunds owed on cancelled slots, at most 40 bookings and 45 s per run |
+| `sweep`             | Finishes due refunds (an unresolved one is retried 10 minutes later, so stuck ones never starve newer ones) and refunds owed on cancelled slots, at most 40 bookings and 45 s per run; then re-applies the host-listings rule for up to 50 hosts whose listings disagree with their suspension or role (audited as `user.listings.sync`) |
 | `reminders`         | Queues one reminder email per confirmed booking that starts within 24 hours                               |
 | `review-requests`   | Queues one review request 2 hours after the session ended and it was completed (up to 14 days), never if a review exists or the booking was fully refunded              |
 | `uploads`           | Deletes photos that were never attached (24 hours) and retries failed deletions of the stored bytes       |
