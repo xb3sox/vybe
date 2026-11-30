@@ -1,7 +1,21 @@
 /**
  * Low-level, transaction-scoped helpers shared by checkout, settlement,
- * cancellation, amendment and expiry. Lock order everywhere:
- * slot → booking → charge (listing rows are only read).
+ * cancellation, amendment and expiry.
+ *
+ * CANONICAL LOCK ORDER (every money path; a later lock only after the earlier ones):
+ *   user → slot → listing → booking → charge / refund attempt → payment
+ *        → host_balance → payout / host_earning_adjustment
+ * - user: account rows (checkout `lockActiveAccounts`, suspension, role change).
+ * - listing: checkout takes it FOR SHARE after the slot; listing writers lock the
+ *   listing alone (never a slot); moderation locks listings in ascending id.
+ * - booking is the serialisation point: completion, cancel, amend, settle and expiry
+ *   lock it FOR UPDATE; refund-ledger transactions FOR NO KEY UPDATE
+ *   (`lockBookingForRefund`) BEFORE the payment, because a REFUND row touches the
+ *   booking. Under the booking lock, charge and payment may come in either order.
+ * - host_balance (`lockHostBalance`) comes after the payment (refund → host debit);
+ *   payout and adjustment rows only under it. A host credit takes host_balance and
+ *   then only the booking's KEY SHARE (FK check), which no refund-path lock blocks.
+ * - Known, safe exception: `ensureProviderPayment` locks one charge, nothing else.
  */
 import { and, eq, sql } from "@workspace/db";
 import {

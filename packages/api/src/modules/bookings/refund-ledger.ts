@@ -76,6 +76,23 @@ export const lockPaymentRow = async (tx: Tx, paymentId: string) => {
   return row ?? null;
 };
 
+/**
+ * Every refund-ledger transaction starts here: booking, THEN payment (the
+ * lock order in `ledger.ts`). Writing a REFUND row touches the booking (FK
+ * check, `refundedHalalas`), so taking the payment first could deadlock with
+ * completion / cancellation, which hold the booking and wait for the payment.
+ * FOR NO KEY UPDATE, not FOR UPDATE: it still queues behind (and blocks) those
+ * writers, but not a host credit holding `host_balance` that only needs the
+ * booking's KEY SHARE (the `host_earning` FK check).
+ */
+export const lockBookingForRefund = async (tx: Tx, bookingId: string) => {
+  await tx
+    .select({ id: booking.id })
+    .from(booking)
+    .where(eq(booking.id, bookingId))
+    .for("no key update");
+};
+
 /** Writes a REFUND row for money the provider already returned (once per state). */
 export const recordRefund = async (
   tx: Tx,

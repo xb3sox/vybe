@@ -45,6 +45,7 @@ import { getPaymentProvider } from "./provider";
 import { processRefunds } from "./refund-attempts";
 import {
   ledgerRefundedOn,
+  lockBookingForRefund,
   lockPaymentRow,
   recordRefund,
   UNSETTLED,
@@ -263,7 +264,22 @@ export const reconcileExternalRefunds = async (bookingId: string) => {
     }
     const chargeRef = charge.providerChargeRef;
     await db.transaction(async (tx) => {
+      /* Lock order: booking → payment (see `ledger.ts`). */
+      await lockBookingForRefund(tx, charge.bookingId);
       const paymentRow = await lockPaymentRow(tx, charge.paymentId);
+      /* An attempt planned and sent after the snapshot above shows in the provider's
+         total too: its own path ledgers it (re-read after the locks, fresh snapshot). */
+      const [opened] = await tx
+        .select({ id: bookingRefund.id })
+        .from(bookingRefund)
+        .where(
+          and(
+            eq(bookingRefund.chargeId, charge.id),
+            inArray(bookingRefund.status, UNSETTLED),
+          ),
+        )
+        .limit(1);
+      if (opened) return;
       const ledger = await ledgerRefundedOn(tx, charge.provider, chargeRef);
       const external =
         Math.min(state.refundedHalalas, charge.amountHalalas) - ledger;

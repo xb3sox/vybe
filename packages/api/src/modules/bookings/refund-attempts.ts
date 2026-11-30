@@ -13,6 +13,7 @@ import { bookingError } from "./errors";
 import { syncPaymentTotals } from "./ledger";
 import { getPaymentProvider } from "./provider";
 import {
+  lockBookingForRefund,
   lockPaymentRow,
   recordRefund,
   REFUND_RETRY_GRACE_MS,
@@ -29,11 +30,13 @@ import type { BookingRefund } from "@workspace/db/schema";
  * (SUCCEEDED); otherwise it stays in REVIEW with the rest still owed.
  */
 const recordAttempt = async (
-  attemptId: string,
+  { id: attemptId, bookingId }: Pick<BookingRefund, "id" | "bookingId">,
   confirmedHalalas: number,
   final: boolean,
 ) =>
   db.transaction(async (tx) => {
+    /* Lock order: booking → attempt → payment (see `ledger.ts`). */
+    await lockBookingForRefund(tx, bookingId);
     const [attempt] = await tx
       .select()
       .from(bookingRefund)
@@ -91,8 +94,10 @@ const recordAttempt = async (
     return added;
   });
 
-const finalize = (attemptId: string, confirmedHalalas: number) =>
-  recordAttempt(attemptId, confirmedHalalas, true);
+const finalize = (
+  attempt: Pick<BookingRefund, "id" | "bookingId">,
+  confirmedHalalas: number,
+) => recordAttempt(attempt, confirmedHalalas, true);
 
 /**
  * Money the provider shows as refunded beyond `base` before we ever sent this
@@ -103,6 +108,7 @@ const absorbExternal = async (
   providerRefunded: number,
 ) =>
   db.transaction(async (tx) => {
+    await lockBookingForRefund(tx, attempt.bookingId);
     const [locked] = await tx
       .select()
       .from(bookingRefund)
@@ -234,7 +240,7 @@ const processOne = async (attemptId: string, now: Date, strict = false) => {
   /* REVIEW is only ever re-read: a late or manual refund lands, nothing is re-sent. */
   if (attempt.postedAt || isReview) {
     if (state.refundedHalalas >= target) {
-      return finalize(attempt.id, attempt.amountHalalas);
+      return finalize(attempt, attempt.amountHalalas);
     }
     if (state.refundedHalalas > attempt.baseRefundedHalalas) {
       /* Only part is visible: ledger that part, keep the rest owed, for a human. */
@@ -242,7 +248,7 @@ const processOne = async (attemptId: string, now: Date, strict = false) => {
         attemptId: attempt.id,
       });
       return recordAttempt(
-        attempt.id,
+        attempt,
         state.refundedHalalas - attempt.baseRefundedHalalas,
         false,
       );
@@ -285,7 +291,7 @@ const processOne = async (attemptId: string, now: Date, strict = false) => {
       amountHalalas: attempt.amountHalalas,
     });
     return finalize(
-      attempt.id,
+      attempt,
       result.refundedTotalHalalas - attempt.baseRefundedHalalas,
     );
   } catch (error) {

@@ -279,6 +279,12 @@ export const requestPayout = async (
         currency: DEFAULT_CURRENCY,
         destinationLabel: maskIban(destination.ibanLast4),
         operationKey: input.idempotencyKey,
+        /* The claim reconciles every earning created up to this time. now() is the
+           transaction START (before the balance lock): a credit committed while this
+           waited would fund the payout yet look newer. clock_timestamp() is read now,
+           after the lock: every earning in the balance read above was committed by a
+           credit that held the lock first, and stamped with its own (earlier) start. */
+        createdAt: sql`clock_timestamp()`,
       })
       .returning();
     if (!created) throw new Error("payout row was not written");
