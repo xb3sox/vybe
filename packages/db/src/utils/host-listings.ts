@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 import { ExperienceStatus, UserRole } from "@workspace/shared/constants";
 
@@ -47,8 +47,37 @@ export const lockActiveHost = async (tx: Executor, hostId: string) => {
  */
 export const syncHostListings = async (tx: Executor, hostId: string) => {
   const bump = sql`${experience.version} + 1`;
+  const active = await lockActiveHost(tx, hostId);
+  const eligible = active
+    ? and(
+        eq(experience.hostId, hostId),
+        eq(experience.status, ExperienceStatus.PAUSED),
+        eq(experience.pausedBySuspension, true),
+        eq(experience.suspendedByAdmin, false),
+      )
+    : and(
+        eq(experience.hostId, hostId),
+        eq(experience.status, ExperienceStatus.APPROVED),
+        eq(experience.suspendedByAdmin, false),
+      );
 
-  if (!(await lockActiveHost(tx, hostId))) {
+  /* Listings in ascending id, like every other multi-listing lock (a suspension locks the
+     reviewed + hosted listings that way): an unordered bulk UPDATE could take them in heap
+     order and deadlock with it. Only the rows locked here are updated. NO KEY UPDATE is
+     the strength the UPDATE takes anyway (FK checks on the listing are not blocked). */
+  const locked = await tx
+    .select({ id: experience.id })
+    .from(experience)
+    .where(eligible)
+    .orderBy(asc(experience.id))
+    .for("no key update");
+  if (locked.length === 0) return { paused: 0, restored: 0 };
+  const ids = inArray(
+    experience.id,
+    locked.map((row) => row.id),
+  );
+
+  if (!active) {
     const paused = await tx
       .update(experience)
       .set({
@@ -56,13 +85,7 @@ export const syncHostListings = async (tx: Executor, hostId: string) => {
         pausedBySuspension: true,
         version: bump,
       })
-      .where(
-        and(
-          eq(experience.hostId, hostId),
-          eq(experience.status, ExperienceStatus.APPROVED),
-          eq(experience.suspendedByAdmin, false),
-        ),
-      )
+      .where(and(ids, eligible))
       .returning({ id: experience.id });
 
     return { paused: paused.length, restored: 0 };
@@ -75,14 +98,7 @@ export const syncHostListings = async (tx: Executor, hostId: string) => {
       pausedBySuspension: false,
       version: bump,
     })
-    .where(
-      and(
-        eq(experience.hostId, hostId),
-        eq(experience.status, ExperienceStatus.PAUSED),
-        eq(experience.pausedBySuspension, true),
-        eq(experience.suspendedByAdmin, false),
-      ),
-    )
+    .where(and(ids, eligible))
     .returning({ id: experience.id });
 
   return { paused: 0, restored: restored.length };
