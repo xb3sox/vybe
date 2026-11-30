@@ -98,7 +98,38 @@ const matchesPattern = (url: string, pattern: string): boolean => {
     : url.startsWith(pattern);
 };
 
+/** An http(s) URL without its query string and hash: `origin + pathname`. Anything else is returned as is. */
+const stripUrlQuery = (value: string) => {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:"
+      ? `${parsed.origin}${parsed.pathname}`
+      : value;
+  } catch {
+    return value;
+  }
+};
+
+const URL_PROPERTY = /(?:url|referrer)$/i;
+
+/**
+ * Copy of an analytics property bag with the query string and hash removed
+ * from every URL-like property (`$current_url`, `$referrer`, …): search
+ * parameters can carry free text the visitor typed.
+ */
+const stripUrlProperties = <T extends Record<string, unknown>>(properties: T) =>
+  Object.fromEntries(
+    Object.entries(properties).map(([key, value]) => [
+      key,
+      URL_PROPERTY.test(key) && typeof value === "string"
+        ? stripUrlQuery(value)
+        : value,
+    ]),
+  ) as T;
+
 export {
+  stripUrlQuery,
+  stripUrlProperties,
   matchesPattern,
   getOrigin,
   getProtocol,

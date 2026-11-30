@@ -17,6 +17,7 @@ import { TurboLink } from "~/modules/common/turbo-link";
 import { ExperienceItem } from "../components/experience-item";
 import { getSearchFacets, searchExperiences } from "../lib/data";
 import { localePath } from "../lib/links";
+import { getSearchEventProps } from "../lib/search-event";
 import {
   countActiveFilters,
   toApiInput,
@@ -98,13 +99,7 @@ export const SearchView = async ({ locale, filters }: SearchViewProps) => {
       {/* No query text leaves the browser: only whether there was one. */}
       <TrackEvent
         name="search"
-        props={{
-          hasQuery: Boolean(filters.q),
-          hasDate: Boolean(filters.date),
-          city: filters.city ?? "",
-          category: filters.category ?? "",
-          results: results.total,
-        }}
+        props={getSearchEventProps(filters, results.total)}
       />
       <PageHeader
         title={<bdi>{getSearchTitle(t, filters, facets)}</bdi>}

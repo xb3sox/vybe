@@ -14,8 +14,9 @@ export interface AnalyticsEvents {
   search: {
     hasQuery: boolean;
     hasDate: boolean;
-    city: string;
-    category: string;
+    /** A canonical city key only (see `getSearchEventProps`). */
+    city?: string;
+    category?: string;
     results: number;
   };
   listing_view: { city: string; category: string };

@@ -1,6 +1,21 @@
 import { posthog } from "posthog-js";
 
+import { stripUrlProperties } from "@workspace/shared/utils";
+
 import { env } from "./env";
+
+import type { CaptureResult } from "posthog-js";
+
+/** No query strings or hashes leave the browser: they can hold free text (search, emails in links). */
+const stripUrls = (event: CaptureResult | null): CaptureResult | null =>
+  event && {
+    ...event,
+    properties: stripUrlProperties(event.properties),
+    ...(event.$set ? { $set: stripUrlProperties(event.$set) } : {}),
+    ...(event.$set_once
+      ? { $set_once: stripUrlProperties(event.$set_once) }
+      : {}),
+  };
 
 let initScheduled = false;
 const pendingReadyCallbacks: Array<() => void> = [];
@@ -15,6 +30,7 @@ const getInitOptions = () => ({
   disable_session_recording: true,
   opt_out_capturing_by_default: true,
   opt_out_persistence_by_default: true,
+  before_send: stripUrls,
   loaded: () => {
     for (const callback of pendingReadyCallbacks) {
       callback();
