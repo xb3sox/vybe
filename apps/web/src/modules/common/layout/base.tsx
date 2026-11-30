@@ -9,16 +9,22 @@ import { appConfig } from "~/config/app";
  * Vybe type (direction A "Majlis"), see DESIGN.md:
  * - Readex Pro: headings and the wordmark. One variable family drawn for Arabic and Latin together.
  * - IBM Plex Sans Arabic: body and UI text. It carries its own Latin (IBM Plex Sans), so both
- *   scripts share one voice and one download per weight.
+ *   scripts share one voice.
+ *
+ * `subsets` only picks what is PRELOADED: every subset stays in the CSS and loads when text
+ * needs it. Preloads are per layout, not per locale, so only the Arabic faces are preloaded:
+ * Arabic is the default locale and Arabic text reflows when it swaps in late (layout shift),
+ * while Latin swaps in place (metric-matched fallback). Preloading all 8 files starved the
+ * CSS and the hero photo on slow networks (docs/quality/perf-a11y-report.md).
  */
 const heading = Readex_Pro({
-  subsets: ["arabic", "latin"],
+  subsets: ["arabic"],
   display: "swap",
   variable: "--font-display",
 });
 
 const body = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic", "latin"],
+  subsets: ["arabic"],
   display: "swap",
   variable: "--font-body",
   weight: ["400", "500", "600"],
