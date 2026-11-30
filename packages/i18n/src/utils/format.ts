@@ -19,6 +19,49 @@ const INTL_LOCALE: Record<string, string> = {
 export const toIntlLocale = (locale: string) =>
   INTL_LOCALE[locale] ?? INTL_LOCALE.en ?? "en";
 
+/*
+ * Building an Intl formatter is far slower than formatting (a time zone one takes about a
+ * millisecond on a phone), and a page formats dozens of prices and dates while it hydrates.
+ * Formatters are immutable, so one per locale + options is shared. The keys come from the
+ * app's own option objects (a small, fixed set); the cap only guards against a leak.
+ */
+const MAX_CACHED_FORMATTERS = 500;
+const formatters = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
+
+const cachedFormatter = <T extends Intl.NumberFormat | Intl.DateTimeFormat>(
+  key: string,
+  create: () => T,
+): T => {
+  const hit = formatters.get(key);
+  if (hit) return hit as T;
+
+  if (formatters.size >= MAX_CACHED_FORMATTERS) formatters.clear();
+  const formatter = create();
+  formatters.set(key, formatter);
+
+  return formatter;
+};
+
+/** A shared `Intl.NumberFormat` for this Intl locale and options. */
+export const getNumberFormat = (
+  intlLocale: string,
+  options: Intl.NumberFormatOptions = {},
+) =>
+  cachedFormatter(
+    `n|${intlLocale}|${JSON.stringify(options)}`,
+    () => new Intl.NumberFormat(intlLocale, options),
+  );
+
+/** A shared `Intl.DateTimeFormat` for this Intl locale and options. */
+export const getDateTimeFormat = (
+  intlLocale: string,
+  options: Intl.DateTimeFormatOptions = {},
+) =>
+  cachedFormatter(
+    `d|${intlLocale}|${JSON.stringify(options)}`,
+    () => new Intl.DateTimeFormat(intlLocale, options),
+  );
+
 interface LocaleOption {
   readonly locale: string;
 }
@@ -26,7 +69,7 @@ interface LocaleOption {
 export const formatNumber = (
   value: number,
   { locale, ...options }: LocaleOption & Intl.NumberFormatOptions,
-) => new Intl.NumberFormat(toIntlLocale(locale), options).format(value);
+) => getNumberFormat(toIntlLocale(locale), options).format(value);
 
 /**
  * Formats integer minor units (halalas) as money, e.g. 32000 → "SAR 320" / "320 ر.س.".
@@ -38,7 +81,7 @@ export const formatMoney = (
 ) => {
   const isWhole = halalas % HALALAS_PER_UNIT === 0;
 
-  return new Intl.NumberFormat(toIntlLocale(locale), {
+  return getNumberFormat(toIntlLocale(locale), {
     style: "currency",
     currency,
     minimumFractionDigits: isWhole ? 0 : 2,
@@ -62,7 +105,7 @@ export const formatDate = (
     ...options
   }: DateOption & Intl.DateTimeFormatOptions,
 ) =>
-  new Intl.DateTimeFormat(toIntlLocale(locale), {
+  getDateTimeFormat(toIntlLocale(locale), {
     dateStyle: "medium",
     ...options,
     timeZone,
@@ -76,7 +119,7 @@ export const formatTime = (
     ...options
   }: DateOption & Intl.DateTimeFormatOptions,
 ) =>
-  new Intl.DateTimeFormat(toIntlLocale(locale), {
+  getDateTimeFormat(toIntlLocale(locale), {
     timeStyle: "short",
     ...options,
     timeZone,
@@ -90,7 +133,7 @@ export const formatDateTime = (
     ...options
   }: DateOption & Intl.DateTimeFormatOptions,
 ) =>
-  new Intl.DateTimeFormat(toIntlLocale(locale), {
+  getDateTimeFormat(toIntlLocale(locale), {
     dateStyle: "medium",
     timeStyle: "short",
     ...options,

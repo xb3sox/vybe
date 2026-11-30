@@ -2,6 +2,7 @@ import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
 import { BrandPanel } from "~/modules/common/components/brand-panel";
 import { Logo } from "~/modules/common/components/logo";
+import { NamespaceBundles } from "~/modules/common/namespace-bundles";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 export default async function AuthLayout({
@@ -24,7 +25,8 @@ export default async function AuthLayout({
           </TurboLink>
         </header>
         <div className="mt-16 mb-auto flex w-full max-w-md flex-col gap-6 pb-16">
-          {children}
+          {/* The forms read the `auth` strings in the browser; other pages do not ship them. */}
+          <NamespaceBundles namespaces={["auth"]}>{children}</NamespaceBundles>
         </div>
       </section>
 

@@ -2,6 +2,7 @@ import { buttonVariants } from "@workspace/ui-web/button";
 
 import { pathsConfig } from "~/config/paths";
 import { getTranslation } from "~/lib/i18n";
+import { NamespaceBundles } from "~/modules/common/namespace-bundles";
 import { TurboLink } from "~/modules/common/turbo-link";
 
 export default async function AccountLayout(props: {
@@ -31,7 +32,8 @@ export default async function AccountLayout(props: {
           ))}
         </ul>
       </nav>
-      {props.children}
+      {/* Account settings read the `auth` strings in the browser (forms, password fields). */}
+      <NamespaceBundles namespaces={["auth"]}>{props.children}</NamespaceBundles>
     </div>
   );
 }

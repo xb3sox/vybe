@@ -10,12 +10,11 @@ import {
   initReactI18next,
   useTranslation as useTranslationBase,
 } from "react-i18next";
-import * as z from "zod";
 
 import { logger } from "@workspace/shared/logger";
 
 import { getInitOptions, config } from "../config";
-import { getValidationLocale, loadTranslation } from "../utils";
+import { loadTranslation } from "../utils";
 
 import type {
   i18n,
@@ -108,7 +107,6 @@ export const initializeI18nClient = async ({
     logger.debug(`Max iterations reached: ${MAX_ITERATIONS}`);
 
     client = i18n;
-    z.config(getValidationLocale(i18n.language)());
     return client;
   }
 
@@ -123,7 +121,6 @@ export const initializeI18nClient = async ({
   }
 
   client = i18n;
-  z.config(getValidationLocale(i18n.language)());
   return client;
 };
 
@@ -176,7 +173,6 @@ export const getI18n = async ({
 
   await client.changeLanguage(locale);
   dayjs.locale(locale);
-  z.config(getValidationLocale(locale ?? client.language)());
 
   if (ns) {
     await client.loadNamespaces(ns);
@@ -242,14 +238,12 @@ export const I18nProvider = ({
     }
 
     void i18nClient.changeLanguage(locale);
-    z.config(getValidationLocale(locale)());
   }, [resources, locale, i18nClient]);
 
   if (!activeClient) {
     return null;
   }
 
-  z.config(getValidationLocale(activeClient.language)());
   dayjs.locale(locale);
 
   return <I18nextProvider i18n={activeClient}>{children}</I18nextProvider>;

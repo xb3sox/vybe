@@ -8,12 +8,10 @@ import { getLocale, getTranslation } from "~/lib/i18n";
 import { Logo } from "~/modules/common/components/logo";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { localePath } from "~/modules/experiences/lib/links";
-import { MessagesLink } from "~/modules/messages/unread-badge";
-import { NotificationBell } from "~/modules/notifications/bell";
 
 import { HeaderNav } from "./header-nav";
 import { LanguageSwitcher } from "./language-switcher";
-import { UserMenu } from "./user-menu";
+import { MessagesLink, NotificationBell, UserMenu } from "./member-widgets";
 
 /**
  * Three fixed zones that never shift between pages: logo, section links, account.

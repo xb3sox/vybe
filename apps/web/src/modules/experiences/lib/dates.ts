@@ -1,4 +1,4 @@
-import { formatNumber } from "@workspace/i18n";
+import { formatNumber, getDateTimeFormat } from "@workspace/i18n";
 import { DEFAULT_TIMEZONE } from "@workspace/shared/constants";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -10,7 +10,7 @@ export const toLocalDay = (
   value: Date | string,
   timeZone: string = DEFAULT_TIMEZONE,
 ) =>
-  new Intl.DateTimeFormat("en-CA", {
+  getDateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
     month: "2-digit",

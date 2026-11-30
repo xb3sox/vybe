@@ -1,4 +1,3 @@
-import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useTheme } from "next-themes";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -25,6 +24,7 @@ import {
 } from "@workspace/ui-web/modal";
 import { Spinner } from "@workspace/ui-web/spinner";
 
+import { standardSchemaResolver } from "~/lib/validation";
 import { useCopy } from "~/modules/common/hooks/use-copy";
 
 import { RequirePassword } from "../../require-password";

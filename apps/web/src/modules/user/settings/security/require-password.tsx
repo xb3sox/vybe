@@ -1,6 +1,5 @@
 "use client";
 
-import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { memo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
@@ -22,6 +21,7 @@ import {
 } from "@workspace/ui-web/modal";
 import { Spinner } from "@workspace/ui-web/spinner";
 
+import { standardSchemaResolver } from "~/lib/validation";
 import { onPromise } from "~/utils";
 
 import type { PasswordPayload } from "@workspace/auth";

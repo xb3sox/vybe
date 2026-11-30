@@ -13,7 +13,7 @@ import {
 } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 import { buttonVariants } from "@workspace/ui-web/button";
-import { Icons } from "@workspace/ui-web/icons";
+import { Minus, Plus } from "@workspace/ui-web/icon-set";
 
 import { pathsConfig } from "~/config/paths";
 import { api } from "~/lib/api/client";
@@ -226,7 +226,7 @@ export const BookingPanel = ({
             onClick={() => setPickedGuests(guests - 1)}
             className={cn(choice, "size-11 rounded-full p-0")}
           >
-            <Icons.Minus aria-hidden className="size-4" />
+            <Minus aria-hidden className="size-4" />
           </button>
           <output
             aria-live="polite"
@@ -241,7 +241,7 @@ export const BookingPanel = ({
             onClick={() => setPickedGuests(guests + 1)}
             className={cn(choice, "size-11 rounded-full p-0")}
           >
-            <Icons.Plus aria-hidden className="size-4" />
+            <Plus aria-hidden className="size-4" />
           </button>
         </div>
       </div>

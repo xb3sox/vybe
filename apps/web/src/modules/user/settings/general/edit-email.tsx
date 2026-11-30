@@ -1,6 +1,5 @@
 "use client";
 
-import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useMutation } from "@tanstack/react-query";
 import { memo } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -15,6 +14,7 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
 import { pathsConfig } from "~/config/paths";
+import { standardSchemaResolver } from "~/lib/validation";
 import { auth } from "~/modules/auth/lib/api";
 import {
   SettingsCard,

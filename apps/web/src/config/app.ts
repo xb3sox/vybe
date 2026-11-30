@@ -1,16 +1,29 @@
-import { ThemeFont, ThemeRadius } from "@workspace/ui";
+import { ThemeColor, ThemeFont, ThemeMode, ThemeRadius } from "@workspace/ui";
 
-import env from "../../env.config";
-import { version } from "../../package.json";
+/*
+ * Public values only, read straight from the build-time `NEXT_PUBLIC_*` inlining.
+ * `env.config.ts` validates them (with the same defaults) when `next.config.ts` loads
+ * it at build and when the server boots; reading them raw here keeps the env schema
+ * and zod out of every page's browser bundle. (The app version is not here: importing
+ * package.json would ship the whole file to the browser, and nothing read it.)
+ */
+/* eslint-disable no-restricted-properties, turbo/no-undeclared-env-vars */
+const productName = process.env.NEXT_PUBLIC_PRODUCT_NAME ?? "";
+const url = process.env.NEXT_PUBLIC_URL ?? "";
+const defaultLocale = process.env.NEXT_PUBLIC_DEFAULT_LOCALE ?? "ar";
+const themeMode = (process.env.NEXT_PUBLIC_THEME_MODE ??
+  ThemeMode.SYSTEM) as ThemeMode;
+const themeColor = (process.env.NEXT_PUBLIC_THEME_COLOR ??
+  ThemeColor.MAJLIS) as ThemeColor;
+/* eslint-enable no-restricted-properties, turbo/no-undeclared-env-vars */
 
 export const appConfig = {
-  name: env.NEXT_PUBLIC_PRODUCT_NAME,
-  url: env.NEXT_PUBLIC_URL,
-  locale: env.NEXT_PUBLIC_DEFAULT_LOCALE,
-  version,
+  name: productName,
+  url,
+  locale: defaultLocale,
   theme: {
-    mode: env.NEXT_PUBLIC_THEME_MODE,
-    color: env.NEXT_PUBLIC_THEME_COLOR,
+    mode: themeMode,
+    color: themeColor,
     radius: ThemeRadius.MEDIUM,
     font: ThemeFont.SANS,
   },

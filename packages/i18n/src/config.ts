@@ -1,12 +1,21 @@
 import { logger } from "@workspace/shared/logger";
 
-import { env } from "./env";
+import { Locale } from "./types";
 
 import type { InitOptions, Namespace } from "i18next";
 
+/*
+ * Read raw so the browser bundle skips the env schema (and zod). `./env` validates the
+ * same variable, with the same default, wherever the server and the app env load it.
+ */
+// eslint-disable-next-line no-restricted-properties, turbo/no-undeclared-env-vars
+const publicDefaultLocale = process.env.NEXT_PUBLIC_DEFAULT_LOCALE;
+const defaultLocale: Locale =
+  publicDefaultLocale === Locale.EN ? Locale.EN : Locale.AR;
+
 export const config = {
   locales: ["ar", "en"],
-  defaultLocale: env.NEXT_PUBLIC_DEFAULT_LOCALE,
+  defaultLocale,
   namespaces: [
     "common",
     "admin",
@@ -32,16 +41,20 @@ export const config = {
     "emails",
   ],
   /**
-   * Namespaces only a few routes read in the browser (admin, host, help; the rest are
-   * server-only or kit leftovers). They are not shipped with every page: those routes
-   * add them with `<NamespaceBundles>`. Everything else is in the root providers.
+   * Namespaces only a few routes read in the browser (admin, host, help, auth + account
+   * settings, communities; home is server-only, the rest are kit leftovers). They are not
+   * shipped with every page: the routes that need them add them with `<NamespaceBundles>`.
+   * Everything else is in the root providers.
    */
   deferredNamespaces: [
     "admin",
+    "auth",
     "billing",
+    "communities",
     "dashboard",
     "emails",
     "help",
+    "home",
     "host",
     "moderation",
     "organization",
