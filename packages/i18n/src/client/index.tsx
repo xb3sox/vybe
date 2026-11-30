@@ -142,6 +142,12 @@ const createI18nClientFromResources = ({
     .use(createBackend())
     .init({
       ...getInitOptions({ locale, defaultLocale, ns }),
+      /*
+       * The server ships every key the page reads, in the page's locale (key parity is
+       * enforced by `lint:i18n`). A fallback language here made English pages download
+       * the Arabic bundle of every namespace (11 requests, ~33 KB gz) on load.
+       */
+      fallbackLng: false,
       resources,
       partialBundledLanguages: true,
       react: { useSuspense: false },
