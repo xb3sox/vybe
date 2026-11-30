@@ -27,6 +27,8 @@ import { Spinner } from "@workspace/ui-web/spinner";
 import { Textarea } from "@workspace/ui-web/textarea";
 import { toast } from "@workspace/ui-web/toast";
 
+import { trackEvent } from "~/lib/analytics/events";
+
 import { bookingsMutations } from "../lib/api";
 
 export interface CancelDialogProps {
@@ -70,6 +72,9 @@ export const CancelDialog = (props: CancelDialogProps) => {
   const cancel = useMutation({
     ...bookingsMutations.cancel,
     onSuccess: (result) => {
+      trackEvent("booking_cancelled", {
+        hasRefund: result.refundedHalalas + result.pendingRefundHalalas > 0,
+      });
       toast.add({
         type: "success",
         title:

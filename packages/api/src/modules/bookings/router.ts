@@ -92,6 +92,8 @@ export const bookingsRouter = new Hono<{ Variables: { locale: string } }>()
           minGuests: experience.minGuests,
           maxGuests: experience.maxGuests,
           cancellationPolicy: experience.cancellationPolicy,
+          /* Women/men only: checkout asks the guest to confirm (#82). */
+          audience: experience.audience,
           image: experience.images[0] ?? null,
         },
       });

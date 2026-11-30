@@ -1,3 +1,5 @@
+import { DEFAULT_TIMEZONE } from "@workspace/shared/constants";
+
 /**
  * Names of the cities Vybe works in. Listings store the English key
  * ("Riyadh"); this map gives the Arabic name and the spellings people search
@@ -8,6 +10,8 @@ interface CityName {
   readonly en: string;
   /** Extra spellings matched by text search. */
   readonly aliases?: readonly string[];
+  /** IANA zone of the venue when it is not Saudi time (Asia/Riyadh). */
+  readonly timeZone?: string;
 }
 
 export const CITY_NAMES: Record<string, CityName> = {
@@ -21,12 +25,22 @@ export const CITY_NAMES: Record<string, CityName> = {
   Madinah: { ar: "المدينة المنورة", en: "Madinah", aliases: ["medina"] },
   Taif: { ar: "الطائف", en: "Taif" },
   Tabuk: { ar: "تبوك", en: "Tabuk" },
-  Dubai: { ar: "دبي", en: "Dubai" },
-  "Abu Dhabi": { ar: "أبوظبي", en: "Abu Dhabi", aliases: ["ابو ظبي"] },
-  Doha: { ar: "الدوحة", en: "Doha" },
-  Manama: { ar: "المنامة", en: "Manama" },
-  Kuwait: { ar: "الكويت", en: "Kuwait", aliases: ["kuwait city"] },
-  Muscat: { ar: "مسقط", en: "Muscat" },
+  Dubai: { ar: "دبي", en: "Dubai", timeZone: "Asia/Dubai" },
+  "Abu Dhabi": {
+    ar: "أبوظبي",
+    en: "Abu Dhabi",
+    aliases: ["ابو ظبي"],
+    timeZone: "Asia/Dubai",
+  },
+  Doha: { ar: "الدوحة", en: "Doha", timeZone: "Asia/Qatar" },
+  Manama: { ar: "المنامة", en: "Manama", timeZone: "Asia/Bahrain" },
+  Kuwait: {
+    ar: "الكويت",
+    en: "Kuwait",
+    aliases: ["kuwait city"],
+    timeZone: "Asia/Kuwait",
+  },
+  Muscat: { ar: "مسقط", en: "Muscat", timeZone: "Asia/Muscat" },
 };
 
 export const getCityLabel = (city: string, locale: string) => {
@@ -35,6 +49,10 @@ export const getCityLabel = (city: string, locale: string) => {
 
   return locale === "ar" ? names.ar : names.en;
 };
+
+/** The venue's time zone: sessions are scheduled and shown in it. */
+export const getCityTimeZone = (city: string) =>
+  CITY_NAMES[city]?.timeZone ?? DEFAULT_TIMEZONE;
 
 /** Same folding as `vybe_search_normalize` in Postgres (see migration 0018). */
 export const normalizeSearchText = (value: string) =>

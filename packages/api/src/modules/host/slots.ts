@@ -4,7 +4,7 @@
  * atomic deltas, and a session with bookings is cancelled through the
  * bookings service (`cancelSlot`), which refunds everyone in full.
  */
-import { and, asc, eq, gte, lt, ne, sql } from "@workspace/db";
+import { and, asc, eq, gt, gte, lt, ne, sql } from "@workspace/db";
 import {
   availabilitySlot,
   experience,
@@ -25,8 +25,14 @@ import type { CreateSlotsInput } from "./schema";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60_000;
 
-const ownListing = async (hostId: string, experienceId: string) => {
-  const [row] = await db
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * The host's listing, share-locked: a city change that would move the zone
+ * (`updateListing`, FOR UPDATE) waits for this, or this sees the new zone.
+ */
+const ownListing = async (tx: Tx, hostId: string, experienceId: string) => {
+  const [row] = await tx
     .select({
       id: experience.id,
       status: experience.status,
@@ -34,9 +40,26 @@ const ownListing = async (hostId: string, experienceId: string) => {
       durationMinutes: experience.durationMinutes,
     })
     .from(experience)
-    .where(and(eq(experience.id, experienceId), eq(experience.hostId, hostId)));
+    .where(and(eq(experience.id, experienceId), eq(experience.hostId, hostId)))
+    .for("share");
   if (!row) throw hostError("notFound");
   return row;
+};
+
+/** Future sessions that are not cancelled (open or full); caller holds the listing lock. */
+export const hasUpcomingSlots = async (tx: Tx, experienceId: string) => {
+  const [row] = await tx
+    .select({ id: availabilitySlot.id })
+    .from(availabilitySlot)
+    .where(
+      and(
+        eq(availabilitySlot.experienceId, experienceId),
+        ne(availabilitySlot.status, SlotStatus.CANCELLED),
+        gt(availabilitySlot.startsAt, sql`now()`),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 };
 
 /** One session or a repeating run. Days that already have that start time are skipped. */
@@ -45,25 +68,26 @@ export const createSlots = async (
   input: CreateSlotsInput,
   now = new Date(),
 ) => {
-  const listing = await ownListing(hostId, input.experienceId);
-  if (listing.status === ExperienceStatus.ARCHIVED) {
-    throw hostError("listingArchived");
-  }
-
   const days = expandSlotDays(input.date, input.repeat);
   if (days.length > MAX_SLOTS_PER_REQUEST) throw hostError("tooManySlots");
 
-  const latest = now.getTime() + MAX_SLOT_AHEAD_DAYS * DAY_MS;
-  const starts = days.map((day) =>
-    zonedTimeToUtc(day, input.time, listing.timezone),
-  );
-  const future = starts.filter((start) => start.getTime() > now.getTime());
-  if (future.length === 0) throw hostError("slotInPast");
-  if (future.some((start) => start.getTime() > latest)) {
-    throw hostError("slotTooFar");
-  }
-
   const created = await db.transaction(async (tx) => {
+    /* The zone is read under the lock, so it cannot change between conversion and insert. */
+    const listing = await ownListing(tx, hostId, input.experienceId);
+    if (listing.status === ExperienceStatus.ARCHIVED) {
+      throw hostError("listingArchived");
+    }
+
+    const latest = now.getTime() + MAX_SLOT_AHEAD_DAYS * DAY_MS;
+    const starts = days.map((day) =>
+      zonedTimeToUtc(day, input.time, listing.timezone),
+    );
+    const future = starts.filter((start) => start.getTime() > now.getTime());
+    if (future.length === 0) throw hostError("slotInPast");
+    if (future.some((start) => start.getTime() > latest)) {
+      throw hostError("slotTooFar");
+    }
+
     const rows = await tx
       .insert(availabilitySlot)
       .values(

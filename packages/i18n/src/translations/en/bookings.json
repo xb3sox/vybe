@@ -45,7 +45,15 @@
     "payNow": "Finish payment",
     "amendPending": "Pay {{amount}} to finish changing your party to {{count}} guests.",
     "amendPay": "Pay the difference",
-    "openMap": "Open in maps"
+    "openMap": "Open in maps",
+    "share": {
+      "title": "Invite friends",
+      "description": "Send the experience to friends so they can book the same session.",
+      "text": "I'm going to {{title}} on {{date}}. Book the same session on Vybe:",
+      "whatsapp": "Share on WhatsApp",
+      "link": "Share link",
+      "copied": "Link copied"
+    }
   },
   "receipt": {
     "title": "Receipt",
@@ -124,7 +132,11 @@
     },
     "browse": "Browse experiences",
     "verify": "Verify your email to book. Check your inbox for the link.",
-    "priceChanged": "The price changed from {{from}} to {{to}}. Nothing was charged. Tap Pay to confirm the new total."
+    "priceChanged": "The price changed from {{from}} to {{to}}. Nothing was charged. Tap Pay to confirm the new total.",
+    "audience": {
+      "WOMEN_ONLY": "I confirm everyone in my booking is a woman. This session is for women only.",
+      "MEN_ONLY": "I confirm everyone in my booking is a man. This session is for men only."
+    }
   },
   "pay": {
     "title": "Test payment",
@@ -178,6 +190,7 @@
     "amountMismatch": "The payment didn't match the booking. Our team will check it.",
     "notComplete": "This booking can't be completed.",
     "belowMinimum": "The amount is below the minimum card payment (SAR 1). Add a guest or choose another experience.",
-    "priceChanged": "The price of this session changed. Check the new total, then pay again to confirm."
+    "priceChanged": "The price of this session changed. Check the new total, then pay again to confirm.",
+    "audienceNotAcknowledged": "Please confirm who this session is for before you pay."
   }
 }

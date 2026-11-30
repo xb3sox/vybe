@@ -27,6 +27,7 @@ import {
   SlotStatus,
 } from "@workspace/shared/constants";
 
+import { isAudienceAcknowledged } from "../experiences/audience";
 import { lockActiveAccounts } from "./accounts";
 import { bookingError, isUniqueViolation } from "./errors";
 import { lockSlot, notify, reserveSeats } from "./ledger";
@@ -150,6 +151,7 @@ const reserve = async (
     guests: number;
     now: Date;
     expected?: ExpectedPrice;
+    acknowledgedAudience?: readonly string[];
   },
 ): Promise<CheckoutResult> => {
   /* Lock order: guest + host accounts (vs. account deletion), then slot; the listing is only read. */
@@ -172,6 +174,10 @@ const reserve = async (
     .for("share");
   if (!listing) throw bookingError("notFound");
   assertBookable({ slot, experience: listing }, input);
+  /* Under the listing lock, before any seat is held: the CURRENT restrictions must be confirmed. */
+  if (!isAudienceAcknowledged(listing.audience, input.acknowledgedAudience)) {
+    throw bookingError("audienceNotAcknowledged");
+  }
   /* Read under the slot lock: a host changing this session's price locks it too. */
   const [own] = await tx
     .select({ priceHalalas: slotPrice.priceHalalas })
@@ -315,6 +321,8 @@ export const createCheckout = async (input: {
   idempotencyKey: string;
   /** What the guest was shown. The API route always sends it; a mismatch is `priceChanged`. */
   expected?: ExpectedPrice;
+  /** Women/men-only restrictions the guest confirmed (#82). Not part of the price or the key fingerprint. */
+  acknowledgedAudience?: readonly string[];
   now?: Date;
 }): Promise<CheckoutResult> => {
   const now = input.now ?? new Date();

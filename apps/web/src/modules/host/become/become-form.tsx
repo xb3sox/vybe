@@ -13,6 +13,7 @@ import { Button } from "@workspace/ui-web/button";
 import { Spinner } from "@workspace/ui-web/spinner";
 
 import { pathsConfig } from "~/config/paths";
+import { trackEvent } from "~/lib/analytics/events";
 
 import { hostMutations } from "../lib/api";
 import { Field, SelectInput, TextArea, TextInput } from "../lib/fields";
@@ -53,6 +54,7 @@ export const BecomeForm = ({
   const become = useMutation({
     ...hostMutations.become,
     onSuccess: () => {
+      trackEvent("become_host", { city: values.city });
       setIsLeaving(true);
       /* Full load: the session now carries the HOST role. */
       window.location.assign(nextHref || pathsConfig.host.listings.new);

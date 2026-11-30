@@ -31,12 +31,17 @@ export const strategy = {
         return;
       }
 
+      /* A withdrawal before the SDK finished loading must not be undone by a stale opt-in. */
+      let isActive = true;
       schedulePostHogInit();
       onPostHogReady(() => {
-        if (!posthog.has_opted_in_capturing()) {
+        if (isActive && !posthog.has_opted_in_capturing()) {
           posthog.opt_in_capturing();
         }
       });
+      return () => {
+        isActive = false;
+      };
     }, [enabled]);
 
     return (
@@ -51,8 +56,13 @@ export const strategy = {
       return;
     }
 
-    initPostHog();
-    posthog.capture(event, properties);
+    /* Queued behind the Provider's opt-in: an event on a cold load is not
+       dropped by the opted-out default, and nothing is sent once opted out. */
+    onPostHogReady(() => {
+      if (posthog.has_opted_in_capturing()) {
+        posthog.capture(event, properties);
+      }
+    });
   },
   identify: (userId, traits) => {
     if (typeof window === "undefined") {

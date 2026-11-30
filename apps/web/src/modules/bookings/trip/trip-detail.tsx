@@ -1,6 +1,7 @@
 import { getCityLabel } from "@workspace/api/lib/experiences";
 import { formatDate, formatMoney, formatTime } from "@workspace/i18n";
 import { BookingStatus } from "@workspace/shared/constants";
+import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { pathsConfig } from "~/config/paths";
@@ -9,6 +10,9 @@ import { PageHeader } from "~/modules/common/components/headings";
 import { ImagePlaceholder } from "~/modules/common/components/image-placeholder";
 import { StatusBadge } from "~/modules/common/components/status-badge";
 import { TurboLink } from "~/modules/common/turbo-link";
+import { ShareButton } from "~/modules/experiences/detail/share-button";
+import { absoluteUrl, localePath } from "~/modules/experiences/lib/links";
+import { whatsAppShareUrl } from "~/modules/experiences/lib/share";
 import { MessageButton } from "~/modules/messages/message-button";
 import { TripReviewSection } from "~/modules/reviews/trip-review-section";
 
@@ -18,6 +22,7 @@ import { CancelDialog } from "./cancel-dialog";
 import { ResumePayment } from "./resume-payment";
 
 import type { TripData } from "../lib/server";
+import type { TFunction } from "@workspace/i18n";
 import type { UiLabels } from "~/modules/common/components/ui-labels";
 
 const Fact = ({
@@ -39,6 +44,62 @@ const Fact = ({
     </div>
   </div>
 );
+
+/**
+ * Invite friends to the same experience (#81): WhatsApp with a localized
+ * message, or the system share sheet / copy. Only the public listing URL is
+ * shared, never the trip, the booking code or the guest's name.
+ */
+const InviteFriends = ({
+  title,
+  date,
+  url,
+  t,
+}: {
+  title: string;
+  date: string;
+  url: string;
+  t: TFunction<"bookings">;
+}) => {
+  const text = t("trip.share.text", { title, date });
+
+  return (
+    <section
+      aria-labelledby="trip-share"
+      className="flex flex-col gap-3 rounded-xl border p-4"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id="trip-share" className="type-title text-foreground">
+          {t("trip.share.title")}
+        </h2>
+        <p className="type-small text-muted-foreground">
+          {t("trip.share.description")}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <a
+          href={whatsAppShareUrl(text, url)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonVariants({
+            variant: "outline",
+            className: "h-11 rounded-full",
+          })}
+        >
+          <Icons.MessageCircle aria-hidden className="size-4" />
+          {t("trip.share.whatsapp")}
+        </a>
+        <ShareButton
+          url={url}
+          title={title}
+          text={text}
+          label={t("trip.share.link")}
+          copiedLabel={t("trip.share.copied")}
+        />
+      </div>
+    </section>
+  );
+};
 
 export const TripDetail = async ({
   trip,
@@ -231,6 +292,23 @@ export const TripDetail = async ({
               </>
             )}
           </div>
+
+          {isConfirmed && (
+            <InviteFriends
+              title={isAr ? booking.titleAr : booking.titleEn}
+              date={formatDate(booking.startsAt, {
+                ...zone,
+                dateStyle: "long",
+              })}
+              url={absoluteUrl(
+                localePath(
+                  locale,
+                  pathsConfig.experiences.experience(experience.slug),
+                ),
+              )}
+              t={t}
+            />
+          )}
 
           {(isConfirmed || booking.status === BookingStatus.COMPLETED) && (
             <TripReviewSection

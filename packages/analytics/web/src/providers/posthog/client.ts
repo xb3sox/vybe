@@ -1,6 +1,28 @@
 import { posthog } from "posthog-js";
 
+import { stripUrlProperties } from "@workspace/shared/utils";
+
 import { env } from "./env";
+
+import type { CaptureResult } from "posthog-js";
+
+/**
+ * No query strings, hashes or page titles leave the browser: they can hold free
+ * text (a search, an email in a link, a search title built from the URL).
+ */
+const stripUrls = (event: CaptureResult | null): CaptureResult | null => {
+  if (!event) return null;
+  /* PostHog adds `title: document.title` to page views. */
+  const { title: _title, ...properties } = event.properties;
+  return {
+    ...event,
+    properties: stripUrlProperties(properties),
+    ...(event.$set ? { $set: stripUrlProperties(event.$set) } : {}),
+    ...(event.$set_once
+      ? { $set_once: stripUrlProperties(event.$set_once) }
+      : {}),
+  };
+};
 
 let initScheduled = false;
 const pendingReadyCallbacks: Array<() => void> = [];
@@ -15,6 +37,7 @@ const getInitOptions = () => ({
   disable_session_recording: true,
   opt_out_capturing_by_default: true,
   opt_out_persistence_by_default: true,
+  before_send: stripUrls,
   loaded: () => {
     for (const callback of pendingReadyCallbacks) {
       callback();

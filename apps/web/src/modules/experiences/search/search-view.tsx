@@ -3,6 +3,7 @@ import { formatNumber } from "@workspace/i18n";
 import { buttonVariants } from "@workspace/ui-web/button";
 
 import { pathsConfig } from "~/config/paths";
+import { TrackEvent } from "~/lib/analytics/track-event";
 import { getTranslation } from "~/lib/i18n";
 import { EmptyState } from "~/modules/common/components/empty-state";
 import { ExperienceGrid } from "~/modules/common/components/experience-card";
@@ -16,6 +17,7 @@ import { TurboLink } from "~/modules/common/turbo-link";
 import { ExperienceItem } from "../components/experience-item";
 import { getSearchFacets, searchExperiences } from "../lib/data";
 import { localePath } from "../lib/links";
+import { getSearchEventProps } from "../lib/search-event";
 import {
   countActiveFilters,
   toApiInput,
@@ -94,6 +96,11 @@ export const SearchView = async ({ locale, filters }: SearchViewProps) => {
 
   return (
     <PageContainer className="gap-8 md:gap-10">
+      {/* No query text leaves the browser: only whether there was one. */}
+      <TrackEvent
+        name="search"
+        props={getSearchEventProps(filters, results.total)}
+      />
       <PageHeader
         title={<bdi>{getSearchTitle(t, filters, facets)}</bdi>}
         description={t("index.description")}

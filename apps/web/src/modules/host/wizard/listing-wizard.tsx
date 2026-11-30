@@ -17,6 +17,8 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
+import { trackEvent } from "~/lib/analytics/events";
+
 import { hostMutations } from "../lib/api";
 import { PhotosStep } from "./step-photos";
 import { ReviewStep } from "./step-review";
@@ -105,6 +107,9 @@ export const ListingWizard = (props: ListingWizardProps) => {
     try {
       /* Drafts are submitted; anything else re-entered review when it was saved. */
       if (draft.isAutosave) await submit.mutateAsync({ id, version });
+      trackEvent("host_listing_submitted", {
+        isResubmission: !draft.isAutosave,
+      });
       setIsLeaving(true);
       toast.add({
         type: "success",

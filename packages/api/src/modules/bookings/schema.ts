@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+import { RESTRICTED_AUDIENCES } from "../experiences/audience";
+
 /** Party size bounds on the wire; the listing min/max is checked server-side. */
 const guests = z.coerce.number().int().min(1).max(50);
 
@@ -16,6 +18,11 @@ export const checkoutSchema = z.object({
   /** The total the guest was shown (halalas). Never used as the price: a mismatch is a 409. */
   expectedTotalHalalas: z.number().int().min(0).max(100_000_000),
   currency: z.string().length(3),
+  /** Restrictions the guest confirmed (women only, men only). Must cover the listing's current ones. */
+  acknowledgedAudience: z
+    .array(z.enum(RESTRICTED_AUDIENCES))
+    .max(RESTRICTED_AUDIENCES.length)
+    .optional(),
 });
 
 export const cancelSchema = z.object({
