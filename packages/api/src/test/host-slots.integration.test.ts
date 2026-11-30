@@ -334,4 +334,58 @@ describe("venue time zone (#74)", () => {
       .where(t.orm.eq(t.schema.experience.id, id));
     expect(doha?.timezone).toBe("Asia/Qatar");
   });
+
+  it("never moves the zone under upcoming sessions, nor on a save that repeats the city", async () => {
+    const host = await t.signIn({ role: "HOST" });
+    const draft = await t.draftListing(host);
+    const zoneOf = async () =>
+      (
+        await t.db
+          .select({ timezone: t.schema.experience.timezone })
+          .from(t.schema.experience)
+          .where(t.orm.eq(t.schema.experience.id, draft.id))
+      )[0]?.timezone;
+    const versionOf = async () =>
+      (
+        await t.db
+          .select({ version: t.schema.experience.version })
+          .from(t.schema.experience)
+          .where(t.orm.eq(t.schema.experience.id, draft.id))
+      )[0]?.version;
+    const patch = async (json: Record<string, unknown>) =>
+      t.hostCall(`/host/listings/${draft.id}`, host, {
+        method: "PATCH",
+        json: { ...json, version: await versionOf() },
+      });
+
+    const session = await t.hostCall("/host/slots", host, {
+      json: {
+        experienceId: draft.id,
+        date: nextWeekday(3),
+        time: "18:00",
+        capacity: 4,
+      },
+    });
+    expect(session.status).toBe(201);
+
+    /* Riyadh → Dubai would show the 18:00 session as 19:00: refused. */
+    const moved = await patch({ city: "Dubai" });
+    expect(moved.status).toBe(409);
+    expect(await json<{ code: string }>(moved)).toMatchObject({
+      code: "host:error.zoneChangeHasSessions",
+    });
+    expect(await zoneOf()).toBe("Asia/Riyadh");
+    /* Same zone (Riyadh → Jeddah) is fine. */
+    expect((await patch({ city: "Jeddah" })).status).toBe(200);
+
+    /* A legacy zone is kept when the save repeats the city. */
+    await t.db
+      .update(t.schema.experience)
+      .set({ timezone: "Asia/Qatar" })
+      .where(t.orm.eq(t.schema.experience.id, draft.id));
+    expect((await patch({ city: "Jeddah", titleEn: "Kept zone" })).status).toBe(
+      200,
+    );
+    expect(await zoneOf()).toBe("Asia/Qatar");
+  });
 });
