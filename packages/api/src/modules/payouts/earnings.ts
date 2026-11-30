@@ -15,19 +15,7 @@
  * ledger BEFORE a booking is credited, and a refund that settles afterwards
  * debits the host again (`adjustments.ts`).
  */
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gt,
-  gte,
-  isNull,
-  lt,
-  lte,
-  or,
-  sql,
-} from "@workspace/db";
+import { and, asc, desc, eq, gte, isNull, lt, sql } from "@workspace/db";
 import {
   booking,
   hostBalance,
@@ -200,6 +188,9 @@ const FUNDING_PAGE = 50;
 /** Provider reads in flight at once during a claim (each booking is still read). */
 export const FUNDING_RECONCILE_CONCURRENCY = 4;
 
+/** Exact `timestamptz` as text (microseconds kept; a JS Date would drop them). */
+const exactCreatedAt = sql<string>`${hostEarning.createdAt}::text`;
+
 /**
  * Before a payout is claimed (money is about to leave): re-read the provider
  * for EVERY earning credited up to `until` (the request time) whose booking
@@ -207,39 +198,36 @@ export const FUNDING_RECONCILE_CONCURRENCY = 4;
  * fund the transfer. Up to `FUNDING_RECONCILE_CONCURRENCY` bookings are read
  * at once (different bookings: their ledgers do not interfere); every one is
  * reconciled before this returns. Throws when the provider cannot be read.
+ * `until` and the (created_at, id) cursor stay exact `timestamptz` text and are
+ * compared in SQL: a millisecond Date would repeat (or skip) rows forever.
  */
 export const reconcileEarningsFundingPayout = async (
   hostId: string,
-  until: Date,
+  until: string,
 ) => {
-  let after: { createdAt: Date; id: string } | null = null;
+  let after: { createdAt: string; id: string } | null = null;
   for (;;) {
-    const page: { id: string; bookingId: string; createdAt: Date }[] = await db
-      .select({
-        id: hostEarning.id,
-        bookingId: hostEarning.bookingId,
-        createdAt: hostEarning.createdAt,
-      })
-      .from(hostEarning)
-      .innerJoin(payment, eq(payment.bookingId, hostEarning.bookingId))
-      .where(
-        and(
-          eq(hostEarning.hostId, hostId),
-          lte(hostEarning.createdAt, until),
-          lt(payment.refundedHalalas, payment.amountHalalas),
-          after
-            ? or(
-                gt(hostEarning.createdAt, after.createdAt),
-                and(
-                  eq(hostEarning.createdAt, after.createdAt),
-                  gt(hostEarning.id, after.id),
-                ),
-              )
-            : undefined,
-        ),
-      )
-      .orderBy(asc(hostEarning.createdAt), asc(hostEarning.id))
-      .limit(FUNDING_PAGE);
+    const page: { id: string; bookingId: string; createdAt: string }[] =
+      await db
+        .select({
+          id: hostEarning.id,
+          bookingId: hostEarning.bookingId,
+          createdAt: exactCreatedAt,
+        })
+        .from(hostEarning)
+        .innerJoin(payment, eq(payment.bookingId, hostEarning.bookingId))
+        .where(
+          and(
+            eq(hostEarning.hostId, hostId),
+            sql`${hostEarning.createdAt} <= ${until}::timestamptz`,
+            lt(payment.refundedHalalas, payment.amountHalalas),
+            after
+              ? sql`(${hostEarning.createdAt}, ${hostEarning.id}) > (${after.createdAt}::timestamptz, ${after.id})`
+              : undefined,
+          ),
+        )
+        .orderBy(asc(hostEarning.createdAt), asc(hostEarning.id))
+        .limit(FUNDING_PAGE);
 
     await forEachLimited(page, FUNDING_RECONCILE_CONCURRENCY, (row) =>
       reconcileBooking(row.bookingId, true),

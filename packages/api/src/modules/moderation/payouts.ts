@@ -169,7 +169,8 @@ export const claimPayout = async ({
     .select({
       hostId: payout.hostId,
       status: payout.status,
-      createdAt: payout.createdAt,
+      /* Exact text: the funding scan compares it in SQL (a Date drops microseconds). */
+      createdAt: sql<string>`${payout.createdAt}::text`,
     })
     .from(payout)
     .where(eq(payout.id, id));
