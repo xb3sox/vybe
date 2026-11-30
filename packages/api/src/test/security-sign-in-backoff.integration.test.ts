@@ -1,8 +1,10 @@
 /**
  * Sign-in backoff ON TOP of the fixed windows, against a REAL Postgres database
- * and the REAL `appRouter` wiring: repeated failures for one email grow a lock
- * window (15 min, 30 min, 1 h, … 24 h), known and unknown emails get the very
- * same answers, and a successful sign-in resets it. Never weaken these.
+ * and the REAL `appRouter` wiring: repeated failures for one email FROM ONE
+ * SOURCE grow a lock window (15 min, 30 min, 1 h, … 24 h) for that source only,
+ * the owner on another IP still signs in, one trial is admitted when a lock
+ * runs out (parallel requests stay locked), known and unknown emails get the
+ * very same answers, and a successful sign-in resets it. Never weaken these.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -30,16 +32,16 @@ let backoff: typeof import("../lib/sign-in-backoff");
 let RateLimits: (typeof import("../rate-limits"))["RateLimits"];
 
 let ipCounter = 0;
-/** A fresh client IP per call, so only the per-email rules are in play. */
+/** A fresh client IP (each test's attacker, or the owner elsewhere). */
 const nextIp = () => {
   ipCounter += 1;
   return `10.20.${Math.floor(ipCounter / 250)}.${ipCounter % 250}`;
 };
 
-const signInAs = (email: string, password: string) =>
+const signInAs = (email: string, password: string, ip: string) =>
   app.request("/api/auth/sign-in/email", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-real-ip": nextIp() },
+    headers: { "content-type": "application/json", "x-real-ip": ip },
     body: JSON.stringify({ email, password }),
   });
 
@@ -53,23 +55,30 @@ const register = async (email: string) => {
     .where(orm.eq(schema.user.email, email));
 };
 
-/** Moves the email's sign-in windows (fixed bucket + backoff) into the past. */
-const travel = async (email: string, ms: number) => {
+/** Moves the email's fixed window and this source's backoff into the past. */
+const travel = async (email: string, ip: string, ms: number) => {
   await db
     .update(schema.rateLimit)
     .set({ lastRequest: orm.sql`${schema.rateLimit.lastRequest} - ${ms}` })
     .where(
       orm.inArray(schema.rateLimit.key, [
         limiter.rateLimitKey(RateLimits.signInAccount, email),
-        backoff.signInBackoffKey(email),
+        backoff.signInBackoffKey(email, ip),
       ]),
     );
 };
 
-const failTimes = async (email: string, times: number) => {
+const failTimes = async (email: string, ip: string, times: number) => {
   for (let i = 0; i < times; i += 1) {
-    expect((await signInAs(email, "wrong-password")).status).toBe(401);
+    expect((await signInAs(email, "wrong-password", ip)).status).toBe(401);
   }
+};
+
+/** Locks (email, attacker) at the second step: 10 failures, the window resets, one more. */
+const escalate = async (email: string, attacker: string) => {
+  await failTimes(email, attacker, backoff.SIGN_IN_BACKOFF.freeFailures);
+  await travel(email, attacker, 16 * MINUTE);
+  expect((await signInAs(email, "wrong-password", attacker)).status).toBe(401);
 };
 
 beforeAll(async () => {
@@ -110,7 +119,7 @@ describe("sign-in backoff", () => {
   });
 
   it(
-    "grows the lock after the fixed window, with the same 429 for known and unknown emails",
+    "grows the lock for the attacking source, with the same 429 for known and unknown emails",
     async () => {
       const known = "known@backoff.local";
       const unknown = "nobody@backoff.local";
@@ -119,20 +128,11 @@ describe("sign-in backoff", () => {
       const answers: { status: number; retryAfter: number; code: string }[] =
         [];
       for (const email of [known, unknown]) {
-        await failTimes(email, backoff.SIGN_IN_BACKOFF.freeFailures);
-        /* Locked (fixed window and first backoff lock agree: 15 min). */
-        const first = await signInAs(email, PASSWORD);
-        expect(first.status).toBe(429);
-        expect(Number(first.headers.get("retry-after"))).toBeGreaterThan(
-          14 * 60,
-        );
+        const attacker = nextIp();
+        await escalate(email, attacker);
 
-        /* 16 minutes later the fixed window has reset — one more guess… */
-        await travel(email, 16 * MINUTE);
-        expect((await signInAs(email, "wrong-password")).status).toBe(401);
-
-        /* …and now the lock is twice as long (the fixed window alone would allow 9 more). */
-        const second = await signInAs(email, PASSWORD);
+        /* Now twice as long for this source (the fixed window alone would allow 9 more). */
+        const second = await signInAs(email, PASSWORD, attacker);
         answers.push({
           status: second.status,
           retryAfter: Number(second.headers.get("retry-after")),
@@ -157,20 +157,66 @@ describe("sign-in backoff", () => {
   );
 
   it(
+    "never locks the owner out from another network (review P1)",
+    async () => {
+      const email = "owner@backoff.local";
+      await register(email);
+      const attacker = nextIp();
+      await escalate(email, attacker);
+      expect((await signInAs(email, PASSWORD, attacker)).status).toBe(429);
+
+      /* The real owner, elsewhere, with the right password. */
+      expect((await signInAs(email, PASSWORD, nextIp())).status).toBe(200);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "admits exactly ONE trial when an escalated lock runs out, even under a parallel burst (review P2)",
+    async () => {
+      const email = "burst@backoff.local";
+      await register(email);
+      const attacker = nextIp();
+      await escalate(email, attacker);
+
+      /* The 30-minute lock (and the fixed window) have passed. */
+      await travel(email, attacker, 31 * MINUTE);
+      const results = await Promise.all(
+        Array.from({ length: 6 }, async () =>
+          signInAs(email, "wrong-password", attacker),
+        ),
+      );
+      const statuses = results.map((response) => response.status);
+      expect(statuses.filter((status) => status === 401)).toHaveLength(1);
+      expect(statuses.filter((status) => status === 429)).toHaveLength(5);
+
+      /* The failed trial doubled the lock again (1 h). */
+      const after = await signInAs(email, PASSWORD, attacker);
+      expect(after.status).toBe(429);
+      expect(Number(after.headers.get("retry-after"))).toBeGreaterThan(59 * 60);
+    },
+    TIMEOUT,
+  );
+
+  it(
     "lets the right password in once the lock has passed, and resets the backoff",
     async () => {
       const email = "reset@backoff.local";
+      const ip = nextIp();
       await register(email);
-      await failTimes(email, backoff.SIGN_IN_BACKOFF.freeFailures);
-      expect((await signInAs(email, PASSWORD)).status).toBe(429);
+      await failTimes(email, ip, backoff.SIGN_IN_BACKOFF.freeFailures);
+      expect((await signInAs(email, PASSWORD, ip)).status).toBe(429);
 
-      await travel(email, 16 * MINUTE);
-      expect((await signInAs(email, PASSWORD)).status).toBe(200);
-      expect(await backoff.signInLockSeconds(email)).toBe(0);
+      await travel(email, ip, 16 * MINUTE);
+      expect((await signInAs(email, PASSWORD, ip)).status).toBe(200);
+      expect(await backoff.admitSignIn(email, ip)).toEqual({
+        retryAfter: 0,
+        trial: null,
+      });
 
       /* Back to the plain rules: a fresh failure does not lock. */
-      expect((await signInAs(email, "wrong-password")).status).toBe(401);
-      expect((await signInAs(email, PASSWORD)).status).toBe(200);
+      expect((await signInAs(email, "wrong-password", ip)).status).toBe(401);
+      expect((await signInAs(email, PASSWORD, ip)).status).toBe(200);
     },
     TIMEOUT,
   );
@@ -179,15 +225,22 @@ describe("sign-in backoff", () => {
     "forgets failures after two quiet days",
     async () => {
       const email = "quiet@backoff.local";
+      const ip = nextIp();
       for (let i = 0; i < 20; i += 1) {
-        await backoff.recordSignInFailure(email, Date.now() - 49 * 60 * MINUTE);
+        await backoff.recordSignInFailure(
+          email,
+          ip,
+          Date.now() - 49 * 60 * MINUTE,
+        );
       }
-      expect(await backoff.signInLockSeconds(email)).toBe(0);
-      await backoff.recordSignInFailure(email);
+      expect((await backoff.admitSignIn(email, ip)).retryAfter).toBe(0);
+      await backoff.recordSignInFailure(email, ip);
       const [row] = await db
         .select({ count: schema.rateLimit.count })
         .from(schema.rateLimit)
-        .where(orm.eq(schema.rateLimit.key, backoff.signInBackoffKey(email)));
+        .where(
+          orm.eq(schema.rateLimit.key, backoff.signInBackoffKey(email, ip)),
+        );
       expect(row?.count).toBe(1);
     },
     TIMEOUT,
