@@ -180,6 +180,8 @@ export interface SlotDto {
   startsAt: string;
   endsAt: string;
   seatsLeft: number;
+  /** The host's own price for this session (per person), or null = the listing price. */
+  priceHalalas: number | null;
 }
 
 export interface PublicHostDto {

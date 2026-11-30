@@ -148,6 +148,7 @@
       "increase": "One more guest",
       "seatsLeft": "Seats left: {{count}}",
       "soldOut": "Sold out",
+      "sessionPrice": "{{price}} / person",
       "noDates": {
         "title": "No dates open right now",
         "body": "The host has not opened new dates yet. Save it and check back soon."

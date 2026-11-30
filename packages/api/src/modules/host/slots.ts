@@ -9,6 +9,7 @@ import {
   availabilitySlot,
   experience,
   slotCancellation,
+  slotPrice,
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 import { ExperienceStatus, SlotStatus } from "@workspace/shared/constants";
@@ -62,27 +63,37 @@ export const createSlots = async (
     throw hostError("slotTooFar");
   }
 
-  const created = await db
-    .insert(availabilitySlot)
-    .values(
-      future.map((startsAt) => ({
-        experienceId: listing.id,
-        startsAt,
-        /* Stored now: a later change of the listing duration never moves it. */
-        endsAt: new Date(
-          startsAt.getTime() + listing.durationMinutes * MINUTE_MS,
-        ),
-        capacity: input.capacity,
-        seatsLeft: input.capacity,
-      })),
-    )
-    .onConflictDoNothing({
-      target: [availabilitySlot.experienceId, availabilitySlot.startsAt],
-    })
-    .returning({
-      id: availabilitySlot.id,
-      startsAt: availabilitySlot.startsAt,
-    });
+  const created = await db.transaction(async (tx) => {
+    const rows = await tx
+      .insert(availabilitySlot)
+      .values(
+        future.map((startsAt) => ({
+          experienceId: listing.id,
+          startsAt,
+          /* Stored now: a later change of the listing duration never moves it. */
+          endsAt: new Date(
+            startsAt.getTime() + listing.durationMinutes * MINUTE_MS,
+          ),
+          capacity: input.capacity,
+          seatsLeft: input.capacity,
+        })),
+      )
+      .onConflictDoNothing({
+        target: [availabilitySlot.experienceId, availabilitySlot.startsAt],
+      })
+      .returning({
+        id: availabilitySlot.id,
+        startsAt: availabilitySlot.startsAt,
+      });
+    /* Same transaction: a session is never bookable at the wrong price. */
+    if (rows.length > 0 && input.priceHalalas != null) {
+      const priceHalalas = input.priceHalalas;
+      await tx
+        .insert(slotPrice)
+        .values(rows.map((row) => ({ slotId: row.id, priceHalalas })));
+    }
+    return rows;
+  });
   if (created.length === 0) throw hostError("slotExists");
 
   return {
@@ -113,6 +124,10 @@ export const listHostSlots = async (
       capacity: availabilitySlot.capacity,
       seatsLeft: availabilitySlot.seatsLeft,
       status: availabilitySlot.status,
+      /** The session's own price, or null = the listing price. */
+      priceHalalas: slotPrice.priceHalalas,
+      listingPriceHalalas: experience.priceHalalas,
+      currency: experience.currency,
       titleAr: experience.titleAr,
       titleEn: experience.titleEn,
       timezone: experience.timezone,
@@ -125,6 +140,7 @@ export const listHostSlots = async (
       slotCancellation,
       eq(slotCancellation.slotId, availabilitySlot.id),
     )
+    .leftJoin(slotPrice, eq(slotPrice.slotId, availabilitySlot.id))
     .where(
       and(
         eq(experience.hostId, hostId),
@@ -210,6 +226,52 @@ export const updateSlotCapacity = async (
   if (!updated) throw hostError("capacityBelowBooked");
 
   return updated;
+};
+
+/**
+ * Sets (or, with null, clears) a session's own price. Only for a session that
+ * has not started and is not cancelled. The slot row is locked so a checkout
+ * in flight quotes either the old price or the new one, never a mix; bookings
+ * already made keep the price they were charged.
+ */
+export const updateSlotPrice = async (
+  hostId: string,
+  slotId: string,
+  priceHalalas: number | null,
+  now = new Date(),
+) => {
+  await ownSlot(hostId, slotId);
+
+  return db.transaction(async (tx) => {
+    const [slot] = await tx
+      .select({
+        id: availabilitySlot.id,
+        status: availabilitySlot.status,
+        startsAt: availabilitySlot.startsAt,
+      })
+      .from(availabilitySlot)
+      .where(eq(availabilitySlot.id, slotId))
+      .for("update");
+    if (!slot) throw hostError("notFound");
+    if (slot.status === SlotStatus.CANCELLED) throw hostError("slotCancelled");
+    if (slot.startsAt.getTime() <= now.getTime()) {
+      throw hostError("slotStarted");
+    }
+
+    if (priceHalalas === null) {
+      await tx.delete(slotPrice).where(eq(slotPrice.slotId, slotId));
+    } else {
+      await tx
+        .insert(slotPrice)
+        .values({ slotId, priceHalalas })
+        .onConflictDoUpdate({
+          target: slotPrice.slotId,
+          set: { priceHalalas, updatedAt: new Date() },
+        });
+    }
+
+    return { id: slotId, priceHalalas };
+  });
 };
 
 /**

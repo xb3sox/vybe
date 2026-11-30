@@ -3,6 +3,7 @@ import {
   availabilitySlot,
   experience,
   review,
+  slotPrice,
   user,
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
@@ -56,8 +57,10 @@ export const getSlots = async (experienceId: string): Promise<SlotDto[]> => {
       endsAt: availabilitySlot.endsAt,
       seatsLeft: availabilitySlot.seatsLeft,
       status: availabilitySlot.status,
+      priceHalalas: slotPrice.priceHalalas,
     })
     .from(availabilitySlot)
+    .leftJoin(slotPrice, eq(slotPrice.slotId, availabilitySlot.id))
     .where(
       and(
         eq(availabilitySlot.experienceId, experienceId),
@@ -73,6 +76,7 @@ export const getSlots = async (experienceId: string): Promise<SlotDto[]> => {
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
     seatsLeft: row.status === SlotStatus.OPEN ? row.seatsLeft : 0,
+    priceHalalas: row.priceHalalas,
   }));
 };
 

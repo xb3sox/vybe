@@ -23,7 +23,8 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 | `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`, `font-src 'self'` | `lib/csp.ts` | csp.test › "locks framing, base, forms and plugins" | ✅ |
 | `img-src` / `connect-src` only self (+ storage origin / PostHog only when configured) | `lib/csp.ts`, `proxy.ts` | csp.test › "never allows any https image or connect host by default", "adds the storage and analytics origins only when configured" | ✅ |
 | Nonce reaches the inline theme scripts; pages render dynamically (nonces need it) | `[locale]/layout.tsx`, `global-not-found.tsx`, `modules/common/layout/base.tsx`, `lib/providers/theme.tsx` | Browser walk on a production build (below): no CSP violations | ✅ (manual artefact) |
-| CSP report-only switch | `CSP_REPORT_ONLY` in `apps/web/env.config.ts` | — (env switch, read in `proxy.ts`) | 🟡 no automated test; no `report-uri` endpoint yet |
+| CSP report-only switch | `CSP_REPORT_ONLY` in `apps/web/env.config.ts` | — (env switch, read in `proxy.ts`) | 🟡 no automated test for the switch itself |
+| CSP violation reports: `report-uri` + `report-to` (`Reporting-Endpoints` header) → `POST /api/csp-report`; both `application/csp-report` and `application/reports+json`; 16 KB body cap; in-memory limits (20/min per client, 300/min per instance; no database write per report); one sanitized log line per violation (directive, origin + path only, line/column; no query strings, samples, referrers or policies); no auth, nothing stored | `apps/web/src/lib/csp.ts`, `proxy.ts`, `packages/api/src/modules/csp/{router,report}.ts` | csp.test › "sends violation reports to the CSP report endpoint (report-uri and report-to)"; csp-report.test.ts (4 tests: both formats, sanitizing, 415/400/413, 429, no DB import) | ✅ |
 | HSTS (production), nosniff, Referrer-Policy, X-Frame-Options DENY, Permissions-Policy, COOP, no `X-Powered-By` | `apps/web/src/lib/security-headers.ts`, `next.config.ts` | csp.test › "sends nosniff, referrer, frame and permissions policies everywhere", "sends HSTS in production only"; header check on a production build (below) | ✅ |
 | CSRF: Origin check on cookie writes (Hono `csrf`), cron exemption only for cookie-less Bearer calls | `packages/api/src/index.ts` | security-rate-limit › "rejects a cross-origin form post (CSRF origin check, #69)" | ✅ |
 | Better Auth origin + callbackURL / redirectTo checks on in every environment | `packages/auth/src/server.ts` (`disableOriginCheck: false`) | security-auth › "refuses a foreign callback URL (open redirect)" | ✅ |
@@ -47,7 +48,7 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 | Data export 3/day per account | `modules/user/router.ts` | security-account-admin › "returns only the caller's own data, after the password, three times a day" | ✅ |
 | 429 with `Retry-After` and translated message | `rate-limits.ts` (`tooManyRequests`, `rateLimited`) | security-rate-limit › "answers 429 with Retry-After and a translated message" | ✅ |
 | No double limiting: Better Auth's own limiter is off | `packages/auth/src/server.ts` (`rateLimit.enabled: false`) | covered by the sign-in tests (only our buckets answer 429) | ✅ |
-| Exponential backoff / CAPTCHA after repeated failures | — | — | ❌ fixed windows only; a targeted attacker can keep ONE account cooling down (15 min windows) |
+| Exponential backoff after repeated failures (on top of the fixed per-IP and per-email windows), per email AND client source (trusted IP, or the shared fallback bucket): from the 10th consecutive failure the lock for that source grows 15 min → 30 min → 1 h … 24 h, so an attacker who knows an email locks only their own source, never the owner on another network; when a lock runs out exactly one trial is admitted (atomic compare-and-set; parallel requests stay locked); a success resets it; forgotten after 48 h quiet; same 429 for known and unknown emails | `packages/api/src/lib/sign-in-backoff.ts` (reuses the `rate_limit` table), `rate-limits.ts` | security-sign-in-backoff (6 tests: lock schedule, growth with identical answers for known/unknown emails, owner on another IP still signs in, one trial under a parallel burst, reset on success, 48 h memory) | ✅ backoff. 📝 CAPTCHA not built. The fixed per-email window (10 failures / 15 min, any IP) still lets anyone cool an account down for 15 min at a time — unchanged, owner decision |
 
 ## Authentication and sessions
 
@@ -91,10 +92,11 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 | No card data on our servers (hosted checkout) | `packages/payments/src/providers/moyasar.ts` | `packages/payments/src/test/providers.test.ts` | ✅ |
 | IBAN encrypted, masked label only, reveal audited and claimer-only | `modules/payouts`, `moderation/payout-reveal.ts` | host-account › "validates Saudi IBANs and only ever returns a masked label"; host-payouts › "freezes the IBAN on the request and reveals it only to the claimer, audited"; payout-crypto.test.ts | ✅ |
 | Uploads: magic bytes, EXIF/GPS stripped, re-encoded, owner recorded, first-party keys only | `modules/uploads` | host-uploads › "strips EXIF and GPS, re-encodes to WebP and records the owner"; host-listings (remote `https://evil.example/x.png` image refused) | ✅ |
+| S3 driver (production storage): presigned PUT binds content-type + content-length; get / missing → null / idempotent delete / avatar delete; S3 errors AND an unreachable bucket → translated 502 (was a raw `fetch failed` 500); generated keys only | `modules/uploads/storage.ts` + kit `@workspace/storage` | storage-s3.test.ts (7 tests, in-process fake S3 that verifies SigV4 presigned signatures and expiry) | ✅ |
 | Image optimizer refuses foreign hosts; patched Next.js (#63) | `next.config.ts` (`remotePatterns: []`), next 16.4.6 | Production smoke: `/_next/image?url=https://example.com/a.png&w=64&q=75` → 400 (below); `pnpm audit:prod` | ✅ |
 | Per-user API responses `Cache-Control: no-store` | `requireUser` | — | 🟡 set centrally, no dedicated test |
 | Cron / jobs secret, fails closed | `modules/jobs/auth.ts` | jobs-auth.test.ts (4 tests); bookings-lifecycle › "is reachable only with the cron secret" | ✅ |
-| Seed refuses production / non-`vybe*` / non-localhost | `packages/db/src/scripts/seed/guard.ts` | — | ❌ no automated test (guard exists) |
+| Seed refuses production / non-`vybe*` / non-localhost (both seed steps: data and photos) | `packages/db/src/scripts/seed/guard.ts` (`@workspace/db/seed-guard`) | seed-guard.test.ts (7 tests: opt-in, production, missing URL, names, hosts, the CI override) | ✅ |
 
 ## Privacy (#51, PDPL basics)
 
@@ -108,7 +110,7 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 | Admin deletion from the user page, audited | `POST /api/moderation/users/:id/delete`, `modules/moderation/users/user-actions.tsx` | security-account-admin › "lets an admin delete a user from the user page, with an audit row" | ✅ |
 | Data export (own profile, host profile, bookings as guest, bookings on own listings without guest details, reviews, messages sent, community posts and comments, wishlist), re-auth, 3/day | `modules/user/export.ts`, `POST /api/user/export`, Account › Download my data | security-account-admin › "returns only the caller's own data…"; security-deletion-races › "includes hosted bookings (no guest details)…" | ✅ |
 | Bodies of messages the user sent stay in the other person's thread | — | — | 📝 kept for the recipient (their conversation history); decide whether to redact on deletion |
-| Avatar object in storage | the current avatar key is queued in `upload_object_deletion` in the tombstone transaction and removed after commit (the sweep retries) | security-deletion-races › "queues the current avatar object for removal" | 🟡 only the CURRENT avatar: older avatars the client replaced are not listed (no bucket listing) |
+| Avatar object in storage | the current avatar key is queued in `upload_object_deletion` in the tombstone transaction and removed after commit (the sweep retries); a replaced or removed avatar is queued by the `user_avatar_replaced_trigger` (migration `0031_user_avatar_replaced`) in the same transaction as the change, so no old avatar is left when the account goes | security-deletion-races › "queues the current avatar object for removal"; security-avatar-cleanup › "queues the previous avatar when the user replaces or removes it, and the sweep deletes it", "leaves no old avatar behind when the account is deleted later" | ✅ |
 | Payout destination snapshots of past payouts | `payout_destination_snapshot` | — | 📝 kept with the payout record (financial retention); decide retention period |
 | Help / privacy copy points to Account settings | `help.json`, privacy policy MDX (ar + en), trust page | i18n parity check | ✅ |
 | No analytics before consent | `vybe_consent` cookie (`apps/web/src/modules/pages/consent`, PR #94) | PR #94 tests | ✅ (PR #94) |
@@ -124,12 +126,10 @@ Status: ✅ done and tested · 🟡 partial (see note) · ❌ open · 📝 owner
 - 📝 **Suspending a listing with upcoming CONFIRMED bookings** (`packages/api/src/modules/moderation/listings.ts`, the
   suspend decision): nothing cancels or refunds those bookings today. Not built in this pass — owner to decide the
   policy (auto-cancel + full refund, or keep and contact guests).
-- ❌ Backoff / CAPTCHA for repeated sign-in failures (fixed windows only).
-- 🟡 CSP violation reporting endpoint (`report-uri` / `report-to`) not wired; report-only mode has nowhere to send reports yet.
+- 🟡 CAPTCHA for repeated sign-in failures not built (exponential backoff is, see Rate limiting).
 - 🟡 A trusted device (7 days) skips the TOTP prompt and still counts as a second factor for the admin area.
 - ❌ Realtime revocation: v2 messages are HTTP (no sockets), so the old socket-revocation finding does not apply; if a
   realtime channel is added it must re-check the session on every event.
-- ❌ Seed guard has no automated test.
 - 🟡 Session cookie cache (5 min) means a revoked session can still *display* as signed in for up to 5 minutes; every
   access decision reads the database, so it cannot act.
 

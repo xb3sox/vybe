@@ -226,11 +226,13 @@
       "timeHint": "Riyadh time",
       "capacity": "Seats",
       "capacityHint": "How many guests in total, up to {{max}}.",
+      "price": "Price per person (optional)",
+      "priceHint": "Empty = the listing price. 0 = free, otherwise at least {{min}}.",
       "repeat": "Repeat on several days",
       "weekdays": "On these days",
       "until": "Until",
       "summary": "Sessions to add: {{count}}",
-      "invalid": "Check the date, time, seats and days.",
+      "invalid": "Check the date, time, seats, price and days.",
       "tooMany": "That is more than {{max}} sessions. Choose a closer end date.",
       "submit": "Add",
       "close": "Close",
@@ -244,6 +246,17 @@
       "range": "Enter a number from {{min}} to {{max}}.",
       "save": "Save",
       "done": "Seats updated."
+    },
+    "price": {
+      "open": "Change price",
+      "title": "Price for this session",
+      "description": "Listing price: {{price}}. Bookings already made keep the price they paid.",
+      "label": "Price per person (SAR)",
+      "range": "Enter 0 (free) or an amount from {{min}} to {{max}}.",
+      "save": "Save",
+      "reset": "Use the listing price",
+      "done": "Price updated.",
+      "own": "Session price: {{price}} / person"
     },
     "cancel": {
       "open": "Cancel session",

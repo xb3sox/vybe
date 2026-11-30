@@ -42,11 +42,17 @@ const localStart = (dayOffset: number, hour: number, timezone: string) => {
 };
 
 const resetVybeData = async (tx: Tx) => {
+  /* The old photos' objects go through the deletion outbox (kept), so a reseed
+     never orphans them; the photo step removes them from storage. */
+  await tx.execute(sql`
+    INSERT INTO upload_object_deletion (key) SELECT key FROM upload
+    ON CONFLICT (key) DO NOTHING
+  `);
   /* TRUNCATE bypasses the money_movement row trigger on purpose (dev reset). */
   await tx.execute(sql`
     TRUNCATE TABLE
       money_movement, payment, payout, host_balance, idempotency_key,
-      payout_destination, upload_object_deletion,
+      payout_destination,
       review, reminder, booking, availability_slot, favorite,
       post_like, community_post, community_membership, community,
       message, conversation, blocked_user, notification,
@@ -125,7 +131,7 @@ const insertExperiences = async (tx: Tx, items: SeedExperience[]) => {
         maxGuests: e.maxGuests,
         featured: e.featured ?? false,
         popularity: items.length - index,
-        /* No remote image URLs: the UI renders a designed placeholder. */
+        /* Photos come from the second seed step (`@workspace/api` db:seed:photos), through the real upload path. */
         images: [],
         status: ExperienceStatus.APPROVED,
         publishedAt: now,

@@ -211,6 +211,20 @@
       "when": 1796008248839,
       "tag": "0029_jobs_outbox_failure_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796010166899,
+      "tag": "0030_host_slot_price",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796010551973,
+      "tag": "0031_user_avatar_replaced",
+      "breakpoints": true
     }
   ]
 }

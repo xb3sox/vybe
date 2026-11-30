@@ -1,5 +1,5 @@
 import { addDays, isGulfWeekend, weekdayOf } from "@workspace/api/lib/host";
-import { formatNumber, formatTime } from "@workspace/i18n";
+import { formatMoney, formatNumber, formatTime } from "@workspace/i18n";
 import { SlotStatus } from "@workspace/shared/constants";
 import { cn } from "@workspace/ui";
 import { buttonVariants } from "@workspace/ui-web/button";
@@ -194,6 +194,16 @@ export const CalendarView = async (props: CalendarViewProps) => {
                             {slot.status === SlotStatus.FULL &&
                               ` · ${t("calendar.full")}`}
                           </p>
+                          {slot.priceHalalas !== null && (
+                            <p className="type-small text-foreground type-numeric font-medium">
+                              {t("calendar.price.own", {
+                                price: formatMoney(slot.priceHalalas, {
+                                  locale,
+                                  currency: slot.currency,
+                                }),
+                              })}
+                            </p>
+                          )}
                         </div>
                       </div>
                       {!isCancelled && !slot.hasStarted && (
@@ -202,6 +212,9 @@ export const CalendarView = async (props: CalendarViewProps) => {
                             slotId={slot.id}
                             capacity={slot.capacity}
                             booked={slot.booked}
+                            priceHalalas={slot.priceHalalas}
+                            listingPriceHalalas={slot.listingPriceHalalas}
+                            currency={slot.currency}
                             locale={locale}
                           />
                         </div>

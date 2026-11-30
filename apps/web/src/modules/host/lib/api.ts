@@ -97,6 +97,14 @@ export const hostMutations = {
         json: { capacity: input.capacity },
       }),
   }),
+  updateSlotPrice: mutationOptions({
+    mutationKey: [KEY, "slots", "price"],
+    mutationFn: (input: { id: string; priceHalalas: number | null }) =>
+      handle(api.host.slots[":id"].price.$put)({
+        param: { id: input.id },
+        json: { priceHalalas: input.priceHalalas },
+      }),
+  }),
   cancelSlot: mutationOptions({
     mutationKey: [KEY, "slots", "cancel"],
     mutationFn: (input: { id: string; reason: string }) =>

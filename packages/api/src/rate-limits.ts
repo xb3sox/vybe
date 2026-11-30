@@ -8,6 +8,12 @@ import { logger } from "@workspace/shared/logger";
 
 import { env } from "./env";
 import { consumeRateLimit, refundRateLimit } from "./lib/rate-limit";
+import {
+  admitSignIn,
+  clearSignInFailures,
+  recordSignInFailure,
+  releaseSignInTrial,
+} from "./lib/sign-in-backoff";
 import { verifiedCookie } from "./lib/signed-cookie";
 
 import type { RateLimitResult, RateLimitRule } from "./lib/rate-limit";
@@ -76,11 +82,13 @@ const PUBLIC_READ_PREFIXES = [
   "/api/reviews",
   "/api/profile",
 ];
-/* Callers with their own authentication and no user behind them. */
+/* Callers with their own authentication and no user behind them; CSP reports
+   have their own in-memory limits (no database write per report). */
 const EXEMPT_PREFIXES = [
   "/api/jobs/",
   "/api/payments/webhooks/",
   "/api/status",
+  "/api/csp-report",
 ];
 
 const isMutation = (method: string) =>
@@ -273,15 +281,33 @@ export const rateLimiter = createMiddleware(async (c, next) => {
       const email = await emailOf(c);
       if (!email) return next();
 
+      /* Growing lock after repeated failures from THIS source (`lib/sign-in-backoff.ts`):
+         the owner on another IP is never locked by it. Same 429 for any email. */
+      const source = ip ?? SHARED_IP_SUBJECT;
+      const admission = await admitSignIn(email, source);
+      if (admission.retryAfter > 0) {
+        return tooManyRequests(c, admission.retryAfter);
+      }
+      const { trial } = admission;
+
       /* Count first (atomic, so a parallel burst cannot slip through)… */
       const account = await consumeRateLimit(RateLimits.signInAccount, email);
-      if (!account.allowed) return tooManyRequests(c, account.retryAfter);
+      if (!account.allowed) {
+        if (trial) await releaseSignInTrial(email, source, trial);
+        return tooManyRequests(c, account.retryAfter);
+      }
 
       await next();
 
       /* …and give it back when the sign-in worked: only FAILURES lock the account. */
       if (c.res.status < 400) {
         await refundRateLimit(RateLimits.signInAccount, email);
+        await clearSignInFailures(email, source);
+      } else if (c.res.status === HttpStatusCode.UNAUTHORIZED) {
+        /* Wrong password or unknown email (Better Auth answers both with 401). A trial was counted already. */
+        if (!trial) await recordSignInFailure(email, source);
+      } else if (trial) {
+        await releaseSignInTrial(email, source, trial);
       }
       return;
     }

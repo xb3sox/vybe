@@ -12,6 +12,7 @@
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "db:seed:photos": "tsx ./src/scripts/seed-photos.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
