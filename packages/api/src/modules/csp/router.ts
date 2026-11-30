@@ -9,6 +9,7 @@
  */
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { createMiddleware } from "hono/factory";
 
 import { getClientIp } from "@workspace/auth/client-ip";
 import { HttpStatusCode } from "@workspace/shared/constants";
@@ -48,24 +49,33 @@ const allow = (key: string, limit: number, now: number) => {
 /** Tests only: start from empty windows. */
 export const resetCspReportLimits = () => windows.clear();
 
+/**
+ * Limits first, before the body is read: the client's own bucket, then the
+ * instance's — a client that is already over its limit never spends the
+ * shared quota, so one noisy IP cannot starve everyone else.
+ */
+const limitReports = createMiddleware(async (c, next) => {
+  const now = Date.now();
+  const ip = getClientIp(c.req.raw.headers) ?? "unknown";
+  if (
+    !allow(`ip:${ip}`, CSP_REPORT_LIMITS.perIp, now) ||
+    !allow("*", CSP_REPORT_LIMITS.perInstance, now)
+  ) {
+    return c.body(null, HttpStatusCode.TOO_MANY_REQUESTS, {
+      "Retry-After": String(CSP_REPORT_LIMITS.windowMs / 1000),
+    });
+  }
+  return next();
+});
+
 export const cspReportRouter = new Hono().post(
   "/",
+  limitReports,
   bodyLimit({
     maxSize: MAX_CSP_REPORT_BYTES,
     onError: (c) => c.body(null, HttpStatusCode.PAYLOAD_TOO_LARGE),
   }),
   async (c) => {
-    const now = Date.now();
-    const ip = getClientIp(c.req.raw.headers) ?? "unknown";
-    if (
-      !allow("*", CSP_REPORT_LIMITS.perInstance, now) ||
-      !allow(`ip:${ip}`, CSP_REPORT_LIMITS.perIp, now)
-    ) {
-      return c.body(null, HttpStatusCode.TOO_MANY_REQUESTS, {
-        "Retry-After": String(CSP_REPORT_LIMITS.windowMs / 1000),
-      });
-    }
-
     const contentType = (c.req.header("content-type") ?? "")
       .split(";")[0]
       ?.trim()

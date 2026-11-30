@@ -22,17 +22,24 @@ vi.mock("@workspace/db/server", () => {
 });
 
 /* CI has no .env: the client-IP helper reads the validated auth env. */
-process.env.SKIP_ENV_VALIDATION = "1";
+/* …and the platform header names the client (per-client buckets). */
+Object.assign(process.env, {
+  SKIP_ENV_VALIDATION: "1",
+  TRUST_PROXY: "vercel",
+});
 
 const { cspReportRouter, CSP_REPORT_LIMITS, resetCspReportLimits } =
   await import("../modules/csp/router");
 
 const app = new Hono().basePath("/api").route("/csp-report", cspReportRouter);
 
-const post = (body: string, contentType: string) =>
+const post = (body: string, contentType: string, ip?: string) =>
   app.request("/api/csp-report", {
     method: "POST",
-    headers: { "content-type": contentType },
+    headers: {
+      "content-type": contentType,
+      ...(ip ? { "x-real-ip": ip } : {}),
+    },
     body,
   });
 
@@ -165,5 +172,22 @@ describe("CSP report endpoint", () => {
     expect(limited.status).toBe(429);
     expect(limited.headers.get("retry-after")).toBe("60");
     expect(warn).toHaveBeenCalledTimes(CSP_REPORT_LIMITS.perIp);
+  });
+
+  it("checks the client's bucket before the shared one, and both before the body (review P2)", async () => {
+    const noisy = "203.0.113.7";
+    const body = JSON.stringify(legacy);
+    for (let i = 0; i < CSP_REPORT_LIMITS.perInstance + 5; i += 1) {
+      await post(body, "application/csp-report", noisy);
+    }
+    /* The noisy client is blocked, even for a body that is too big to read… */
+    const huge = JSON.stringify({ "csp-report": { x: "y".repeat(20_000) } });
+    expect((await post(huge, "application/csp-report", noisy)).status).toBe(
+      429,
+    );
+    /* …and it did not use up the instance quota: another client still reports. */
+    expect(
+      (await post(body, "application/csp-report", "198.51.100.9")).status,
+    ).toBe(204);
   });
 });

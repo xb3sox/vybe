@@ -80,7 +80,13 @@ const appRouter = new Hono()
       }),
     ),
   )
-  .use(loggerMiddleware((...args) => logger.info(...args)))
+  .use(
+    /* CSP reports are limited and logged by their own route: no request line each. */
+    except(
+      (c: Context) => c.req.path.startsWith("/api/csp-report"),
+      loggerMiddleware((...args) => logger.info(...args)),
+    ),
+  )
   .use(delay)
   .use(localize)
   .use(rateLimiter)
