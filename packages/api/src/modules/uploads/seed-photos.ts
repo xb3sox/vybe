@@ -11,11 +11,11 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 
-import { and, eq, sql } from "@workspace/db";
+import { eq, sql } from "@workspace/db";
 import { experience } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
 
-import { createUpload, syncAttachedUploads } from "./service";
+import { createUpload, deleteOwnUpload, syncAttachedUploads } from "./service";
 
 /** Same target as a host's listing photos (`host/listings.ts`). */
 const LISTING_UPLOAD_TARGET = "experience";
@@ -205,7 +205,15 @@ export const seedListingPhotos = async () => {
       keys.push(created.key);
     }
 
-    await db.transaction(async (tx) => {
+    const attached = await db.transaction(async (tx) => {
+      /* Locked, then re-checked: a host who saved photos meanwhile keeps them. */
+      const [current] = await tx
+        .select({ images: experience.images })
+        .from(experience)
+        .where(eq(experience.id, listing.id))
+        .for("update");
+      if (!current || current.images.length > 0) return false;
+
       await syncAttachedUploads(tx, {
         ownerId: listing.hostId,
         targetType: LISTING_UPLOAD_TARGET,
@@ -215,14 +223,17 @@ export const seedListingPhotos = async () => {
       await tx
         .update(experience)
         .set({ images: keys })
-        .where(
-          and(
-            eq(experience.id, listing.id),
-            sql`cardinality(${experience.images}) = 0`,
-          ),
-        );
+        .where(eq(experience.id, listing.id));
+      return true;
     });
-    photos += keys.length;
+    if (attached) {
+      photos += keys.length;
+    } else {
+      /* Not needed after all: the unused demo photos go at once. */
+      for (const key of keys) {
+        await deleteOwnUpload({ ownerId: listing.hostId, key });
+      }
+    }
   }
 
   return { listings: listings.length, photos };
