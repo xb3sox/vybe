@@ -33,7 +33,9 @@ export default async function AccountLayout(props: {
         </ul>
       </nav>
       {/* Account settings read the `auth` strings in the browser (forms, password fields). */}
-      <NamespaceBundles namespaces={["auth"]}>{props.children}</NamespaceBundles>
+      <NamespaceBundles namespaces={["auth"]}>
+        {props.children}
+      </NamespaceBundles>
     </div>
   );
 }
