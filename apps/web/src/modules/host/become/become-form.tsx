@@ -54,7 +54,7 @@ export const BecomeForm = ({
   const become = useMutation({
     ...hostMutations.become,
     onSuccess: () => {
-      void trackEvent("become_host", { city: values.city });
+      trackEvent("become_host", { city: values.city });
       setIsLeaving(true);
       /* Full load: the session now carries the HOST role. */
       window.location.assign(nextHref || pathsConfig.host.listings.new);

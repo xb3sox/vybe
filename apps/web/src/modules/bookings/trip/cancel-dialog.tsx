@@ -72,7 +72,7 @@ export const CancelDialog = (props: CancelDialogProps) => {
   const cancel = useMutation({
     ...bookingsMutations.cancel,
     onSuccess: (result) => {
-      void trackEvent("booking_cancelled", {
+      trackEvent("booking_cancelled", {
         hasRefund: result.refundedHalalas + result.pendingRefundHalalas > 0,
       });
       toast.add({

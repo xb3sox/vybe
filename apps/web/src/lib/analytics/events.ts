@@ -2,8 +2,9 @@
  * The core funnel as ONE typed event map (#48). Rules:
  *  - nothing is sent before the visitor opts in on the cookie notice;
  *  - no PII: no emails, names, free text or raw ids; only coarse, typed fields;
- *  - the analytics SDK is imported on demand, so guests who never opt in never
- *    download it (it is not in the first-load bundle).
+ *  - events go through the telemetry runtime, which is loaded only after
+ *    opt-in, so guests who never opt in never download the analytics SDK;
+ *  - no user is ever identified: the SDK's anonymous id is all there is.
  */
 /* Relative (not `~/`) so the unit test resolves it without the Next.js alias. */
 import { hasAnalyticsConsent } from "../../modules/pages/consent/consent";
@@ -54,11 +55,23 @@ const isPropValue = (value: unknown): value is PropValue =>
   typeof value === "number" ||
   typeof value === "boolean";
 
+type Sink = (name: string, data: Record<string, PropValue>) => void;
+
+/** Events seen before the runtime was ready (cold load right after opt-in). */
+const MAX_QUEUED = 20;
+const queue: [string, Record<string, PropValue>][] = [];
+let sink: Sink | null = null;
+
+/* Consent is read again at the last moment: a withdrawal in flight wins. */
+const deliver = (name: string, data: Record<string, PropValue>) => {
+  if (sink && hasAnalyticsConsent()) sink(name, data);
+};
+
 /** Sends one funnel event, or does nothing without analytics consent. */
-export const trackEvent = async <Name extends AnalyticsEventName>(
+export const trackEvent = <Name extends AnalyticsEventName>(
   name: Name,
   props: AnalyticsEvents[Name],
-): Promise<void> => {
+): void => {
   if (!hasAnalyticsConsent()) return;
 
   const source = props as Record<string, unknown>;
@@ -68,22 +81,25 @@ export const trackEvent = async <Name extends AnalyticsEventName>(
     if (isPropValue(value)) data[key] = value;
   }
 
-  try {
-    const { track } = await import("@workspace/analytics-web");
-    track(name, data);
-  } catch {
-    /* Analytics must never break a page. */
+  if (sink) {
+    deliver(name, data);
+    return;
   }
+  queue.push([name, data]);
+  if (queue.length > MAX_QUEUED) queue.shift();
 };
 
-/** A stable, one-way stand-in for a user id: analytics never sees the real one. */
-export const pseudonymousId = async (userId: string) => {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(`vybe-analytics:${userId}`),
-  );
-  return [...new Uint8Array(digest)]
-    .slice(0, 16)
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
+/**
+ * Called by the telemetry runtime (loaded only after opt-in) once its SDK is
+ * set up: queued events are sent through it, then every new one. The returned
+ * function disconnects it (consent withdrawn) and drops anything still queued.
+ */
+export const connectAnalytics = (next: Sink) => {
+  sink = next;
+  for (const [name, data] of queue.splice(0)) deliver(name, data);
+
+  return () => {
+    if (sink === next) sink = null;
+    queue.length = 0;
+  };
 };

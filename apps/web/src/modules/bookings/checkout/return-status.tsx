@@ -51,10 +51,10 @@ export const ReturnStatus = ({
     const kind = isAmend ? "amend" : "booking";
     if (view === "confirmed" || view === "amended") {
       tracked.current = view;
-      void trackEvent("payment_succeeded", { kind });
+      trackEvent("payment_succeeded", { kind });
     } else if (view === "failed") {
       tracked.current = view;
-      void trackEvent("payment_failed", { kind });
+      trackEvent("payment_failed", { kind });
     }
   }, [view, isAmend]);
 

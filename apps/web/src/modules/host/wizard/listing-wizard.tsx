@@ -107,7 +107,7 @@ export const ListingWizard = (props: ListingWizardProps) => {
     try {
       /* Drafts are submitted; anything else re-entered review when it was saved. */
       if (draft.isAutosave) await submit.mutateAsync({ id, version });
-      void trackEvent("host_listing_submitted", {
+      trackEvent("host_listing_submitted", {
         isResubmission: !draft.isAutosave,
       });
       setIsLeaving(true);

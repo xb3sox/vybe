@@ -17,7 +17,7 @@ export const TrackEvent = <Name extends AnalyticsEventName>({
   const key = JSON.stringify(props);
 
   useEffect(() => {
-    void trackEvent(name, JSON.parse(key) as AnalyticsEvents[Name]);
+    trackEvent(name, JSON.parse(key) as AnalyticsEvents[Name]);
   }, [name, key]);
 
   return null;
