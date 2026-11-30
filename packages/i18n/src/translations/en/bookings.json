@@ -132,7 +132,11 @@
     },
     "browse": "Browse experiences",
     "verify": "Verify your email to book. Check your inbox for the link.",
-    "priceChanged": "The price changed from {{from}} to {{to}}. Nothing was charged. Tap Pay to confirm the new total."
+    "priceChanged": "The price changed from {{from}} to {{to}}. Nothing was charged. Tap Pay to confirm the new total.",
+    "audience": {
+      "WOMEN_ONLY": "I confirm everyone in my booking is a woman. This session is for women only.",
+      "MEN_ONLY": "I confirm everyone in my booking is a man. This session is for men only."
+    }
   },
   "pay": {
     "title": "Test payment",

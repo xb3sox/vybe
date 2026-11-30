@@ -45,6 +45,25 @@ describe("quote", () => {
     });
   });
 
+  it("tells checkout who the session is for (#82)", async () => {
+    const guest = await t.signIn();
+    const { experienceId, slotId } = await t.createListing();
+    await t.db
+      .update(t.schema.experience)
+      .set({ audience: ["WOMEN_ONLY"] })
+      .where(t.orm.eq(t.schema.experience.id, experienceId));
+
+    const response = await t.call(
+      `/bookings/quote?slot=${slotId}&guests=1`,
+      guest,
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      experience: { audience: string[] };
+    };
+    expect(body.experience.audience).toEqual(["WOMEN_ONLY"]);
+  });
+
   it("refuses the host's own listing and out-of-range parties", async () => {
     const host = await t.signIn({ role: "HOST" });
     const { slotId } = await t.createListing({ hostId: host.id, maxGuests: 4 });
