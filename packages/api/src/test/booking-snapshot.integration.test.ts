@@ -41,6 +41,17 @@ const MONEY_TABLES = [
   "host_earning_adjustment",
 ];
 
+/** True when Postgres refused the statement for a RESTRICT foreign key. */
+const blocked = async (run: () => Promise<unknown>) => {
+  const error = await run().then(
+    () => null,
+    (failure: unknown) => failure,
+  );
+  const source = (error as { cause?: { code?: string } } | null)?.cause;
+  /* ON DELETE RESTRICT reports 23001 on PG 18, 23503 before. */
+  return ["23001", "23503"].includes(source?.code ?? "");
+};
+
 describe("booking snapshot", () => {
   it("keeps the sold session's end, title, price and terms when the host edits the listing", async () => {
     const host = await t.signIn({ role: "HOST" });
@@ -140,15 +151,6 @@ describe("money history", () => {
       amountHalalas: 5_000,
       operationKey: "snapshot-payout",
     });
-
-    const blocked = async (run: () => Promise<unknown>) => {
-      const error = await run().then(
-        () => null,
-        (failure: unknown) => failure,
-      );
-      const source = (error as { cause?: { code?: string } } | null)?.cause;
-      return ["23001", "23503"].includes(source?.code ?? "");
-    };
 
     expect(
       await blocked(() =>
