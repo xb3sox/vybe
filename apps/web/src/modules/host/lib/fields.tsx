@@ -135,6 +135,17 @@ export const halalasToSar = (halalas: number) => {
     : `${whole}.${String(rest).padStart(2, "0")}`;
 };
 
+/**
+ * An optional price field: empty → null (use the listing price), riyals →
+ * halalas, anything else → NaN so the shared schema refuses it (never "free").
+ */
+export const optionalSarToHalalas = (value: string) => {
+  const text = value.trim();
+  if (text === "") return null;
+
+  return /^\d{1,7}(?:\.\d{1,2})?$/.test(text) ? sarToHalalas(text) : Number.NaN;
+};
+
 export const toInt = (value: string, fallback = 0) => {
   const parsed = Number.parseInt(value.replaceAll(/[^\d]/g, ""), 10);
   return Number.isSafeInteger(parsed) ? parsed : fallback;

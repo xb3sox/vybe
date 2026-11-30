@@ -71,11 +71,21 @@ const localStore = (): ObjectStore => {
 
 const kit = () => import("@workspace/storage/server");
 
+const storageUnavailable = () =>
+  new HttpException(HttpStatusCode.BAD_GATEWAY, {
+    code: "host:error.storageUnavailable",
+  });
+
 const expectOk = (response: Response) => {
-  if (!response.ok) {
-    throw new HttpException(HttpStatusCode.BAD_GATEWAY, {
-      code: "host:error.storageUnavailable",
-    });
+  if (!response.ok) throw storageUnavailable();
+};
+
+/** A presigned request. An unreachable bucket is the same translated 502 as an S3 error, never a raw `fetch failed`. */
+const send = async (url: string, init?: RequestInit) => {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw storageUnavailable();
   }
 };
 
@@ -91,7 +101,7 @@ const s3Store = (): ObjectStore => {
         contentLength: body.byteLength,
       });
       expectOk(
-        await fetch(url, {
+        await send(url, {
           method: "PUT",
           headers: { "content-type": contentType },
           body: new Uint8Array(body),
@@ -102,7 +112,7 @@ const s3Store = (): ObjectStore => {
       assertKey(key);
       const { getSignedUrl } = await kit();
       const { url } = await getSignedUrl({ path: key });
-      const response = await fetch(url);
+      const response = await send(url);
       if (response.status === 404) return null;
       expectOk(response);
       return Buffer.from(await response.arrayBuffer());
@@ -111,7 +121,7 @@ const s3Store = (): ObjectStore => {
       assertKey(key);
       const { getDeleteUrl } = await kit();
       const { url } = await getDeleteUrl({ path: key });
-      const response = await fetch(url, { method: "DELETE" });
+      const response = await send(url, { method: "DELETE" });
       if (response.status !== 404) expectOk(response);
     },
   };
@@ -132,7 +142,7 @@ export const deleteAvatarObject = async (key: string) => {
   }
   const { getDeleteUrl } = await kit();
   const { url } = await getDeleteUrl({ path: key });
-  const response = await fetch(url, { method: "DELETE" });
+  const response = await send(url, { method: "DELETE" });
   if (response.status !== 404) expectOk(response);
 };
 

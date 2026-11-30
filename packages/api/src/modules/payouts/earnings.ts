@@ -38,6 +38,7 @@ import { db } from "@workspace/db/server";
 import { BookingStatus } from "@workspace/shared/constants";
 import { logger } from "@workspace/shared/logger";
 
+import { forEachLimited } from "../../lib/concurrency";
 import {
   reconcileExternalRefunds,
   resolvePendingRefunds,
@@ -58,8 +59,9 @@ const RECONCILE_LIMIT = 25;
  * attempts) into the ledger. Runs outside any lock; throws when the provider
  * cannot be read, so nothing becomes withdrawable on stale numbers.
  */
-const reconcileBooking = async (bookingId: string) => {
-  await resolvePendingRefunds({ bookingId });
+const reconcileBooking = async (bookingId: string, strict = false) => {
+  /* Strict (claims): an open refund whose charge cannot be read fails too. */
+  await resolvePendingRefunds({ bookingId, strict });
   await reconcileExternalRefunds(bookingId);
 };
 
@@ -195,12 +197,16 @@ export const reconcileRecentEarnings = async (
 };
 
 const FUNDING_PAGE = 50;
+/** Provider reads in flight at once during a claim (each booking is still read). */
+export const FUNDING_RECONCILE_CONCURRENCY = 4;
 
 /**
  * Before a payout is claimed (money is about to leave): re-read the provider
  * for EVERY earning credited up to `until` (the request time) whose booking
  * still holds money — paged, no window — so a refund on an old booking cannot
- * fund the transfer. Throws when the provider cannot be read.
+ * fund the transfer. Up to `FUNDING_RECONCILE_CONCURRENCY` bookings are read
+ * at once (different bookings: their ledgers do not interfere); every one is
+ * reconciled before this returns. Throws when the provider cannot be read.
  */
 export const reconcileEarningsFundingPayout = async (
   hostId: string,
@@ -235,7 +241,9 @@ export const reconcileEarningsFundingPayout = async (
       .orderBy(asc(hostEarning.createdAt), asc(hostEarning.id))
       .limit(FUNDING_PAGE);
 
-    for (const row of page) await reconcileBooking(row.bookingId);
+    await forEachLimited(page, FUNDING_RECONCILE_CONCURRENCY, (row) =>
+      reconcileBooking(row.bookingId, true),
+    );
     const last = page.at(-1);
     if (!last || page.length < FUNDING_PAGE) return;
     after = { createdAt: last.createdAt, id: last.id };

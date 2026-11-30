@@ -20,7 +20,11 @@ import { api } from "~/lib/api/client";
 
 import { toLocalDay } from "../lib/dates";
 import { localePath } from "../lib/links";
-import { getPriceBreakdown, SERVICE_FEE_PERCENT } from "../lib/pricing";
+import {
+  getPriceBreakdown,
+  SERVICE_FEE_PERCENT,
+  sessionPrice,
+} from "../lib/pricing";
 
 import type { SlotDto } from "@workspace/api/lib/experiences";
 
@@ -103,7 +107,9 @@ export const BookingPanel = ({
     Math.min(maxGuests, slot?.seatsLeft ?? maxGuests),
   );
   const guests = Math.min(Math.max(pickedGuests, minGuests), guestCap);
-  const price = getPriceBreakdown(priceHalalas, guests);
+  /* A session can have its own price (set by the host); checkout charges the same. */
+  const unitPriceHalalas = sessionPrice(priceHalalas, slot);
+  const price = getPriceBreakdown(unitPriceHalalas, guests);
   const money = (halalas: number) => formatMoney(halalas, { locale, currency });
   const number = (value: number) => formatNumber(value, { locale });
 
@@ -202,6 +208,13 @@ export const BookingPanel = ({
                     })
                   : t("detail.booking.soldOut")}
               </span>
+              {sessionPrice(priceHalalas, item) === priceHalalas ? null : (
+                <span className="type-caption type-numeric font-medium">
+                  {t("detail.booking.sessionPrice", {
+                    price: money(sessionPrice(priceHalalas, item)),
+                  })}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -250,7 +263,7 @@ export const BookingPanel = ({
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-muted-foreground">
             {t("detail.booking.unit", {
-              price: money(priceHalalas),
+              price: money(unitPriceHalalas),
               count: number(guests),
             })}
           </dt>

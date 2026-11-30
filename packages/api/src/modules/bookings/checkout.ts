@@ -13,9 +13,10 @@ import {
   experience,
   idempotencyKey,
   payment,
+  slotPrice,
 } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
-import { quoteFor } from "@workspace/payments/pricing";
+import { quoteFor, sessionUnitPrice } from "@workspace/payments/pricing";
 import {
   BOOKING_HOLD_MINUTES,
   BookingChargeKind,
@@ -59,9 +60,14 @@ export const assertPayable = (totalHalalas: number) => {
 
 const loadSlot = async (slotId: string) => {
   const [row] = await db
-    .select({ slot: availabilitySlot, experience })
+    .select({
+      slot: availabilitySlot,
+      experience,
+      slotPriceHalalas: slotPrice.priceHalalas,
+    })
     .from(availabilitySlot)
     .innerJoin(experience, eq(experience.id, availabilitySlot.experienceId))
+    .leftJoin(slotPrice, eq(slotPrice.slotId, availabilitySlot.id))
     .where(eq(availabilitySlot.id, slotId));
   return row ?? null;
 };
@@ -69,7 +75,7 @@ const loadSlot = async (slotId: string) => {
 type SlotWithExperience = NonNullable<Awaited<ReturnType<typeof loadSlot>>>;
 
 const assertBookable = (
-  row: SlotWithExperience,
+  row: Pick<SlotWithExperience, "slot" | "experience">,
   input: { userId: string; guests: number; now: Date },
 ) => {
   const { slot, experience: listing } = row;
@@ -103,7 +109,7 @@ export const getCheckoutQuote = async (input: {
   if (!row) throw bookingError("notFound");
   assertBookable(row, { ...input, now: input.now ?? new Date() });
   const quote = quoteFor(
-    row.experience.priceHalalas,
+    sessionUnitPrice(row.experience.priceHalalas, row.slotPriceHalalas),
     input.guests,
     row.experience.currency,
   );
@@ -166,7 +172,16 @@ const reserve = async (
     .for("share");
   if (!listing) throw bookingError("notFound");
   assertBookable({ slot, experience: listing }, input);
-  const quote = quoteFor(listing.priceHalalas, input.guests, listing.currency);
+  /* Read under the slot lock: a host changing this session's price locks it too. */
+  const [own] = await tx
+    .select({ priceHalalas: slotPrice.priceHalalas })
+    .from(slotPrice)
+    .where(eq(slotPrice.slotId, slot.id));
+  const quote = quoteFor(
+    sessionUnitPrice(listing.priceHalalas, own?.priceHalalas),
+    input.guests,
+    listing.currency,
+  );
   /* Under the listing lock: never charge a total the guest was not shown. */
   if (input.expected && !matchesQuote(input.expected, quote)) {
     throw bookingError("priceChanged");

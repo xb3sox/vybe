@@ -10,8 +10,9 @@ import {
   expandSlotDays,
   MAX_SLOT_CAPACITY,
   MAX_SLOTS_PER_REQUEST,
+  MIN_PRICE_HALALAS,
 } from "@workspace/api/lib/host";
-import { formatNumber, useTranslation } from "@workspace/i18n";
+import { formatMoney, formatNumber, useTranslation } from "@workspace/i18n";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import {
@@ -33,6 +34,7 @@ import { hostMutations } from "../lib/api";
 import {
   ChipToggle,
   Field,
+  optionalSarToHalalas,
   SelectInput,
   TextInput,
   toInt,
@@ -64,6 +66,8 @@ export const AddSessions = (props: AddSessionsProps) => {
   const [date, setDate] = useState(addDays(props.today, 1));
   const [time, setTime] = useState("18:00");
   const [capacity, setCapacity] = useState("8");
+  /* Empty = the listing price. */
+  const [price, setPrice] = useState("");
   const [isRepeating, setIsRepeating] = useState(false);
   const [weekdays, setWeekdays] = useState<number[]>([5, 6]);
   const [until, setUntil] = useState(addDays(props.today, 28));
@@ -73,6 +77,7 @@ export const AddSessions = (props: AddSessionsProps) => {
     date,
     time,
     capacity: toInt(capacity),
+    priceHalalas: optionalSarToHalalas(price),
     ...(isRepeating ? { repeat: { weekdays, until } } : {}),
   };
   const parsed = createSlotsSchema.safeParse(input);
@@ -176,6 +181,26 @@ export const AddSessions = (props: AddSessionsProps) => {
               value={capacity}
               onChange={(event) =>
                 setCapacity(event.target.value.replaceAll(/[^\d]/g, ""))
+              }
+            />
+          </Field>
+
+          <Field
+            id="slot-price"
+            label={t("calendar.add.price")}
+            hint={t("calendar.add.priceHint", {
+              min: formatMoney(MIN_PRICE_HALALAS, { locale: props.locale }),
+            })}
+          >
+            <TextInput
+              id="slot-price"
+              inputMode="decimal"
+              dir="ltr"
+              className="type-numeric text-start"
+              maxLength={10}
+              value={price}
+              onChange={(event) =>
+                setPrice(event.target.value.replaceAll(/[^\d.]/g, ""))
               }
             />
           </Field>

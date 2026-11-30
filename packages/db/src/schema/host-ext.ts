@@ -94,6 +94,26 @@ export const slotCancellation = pgTable("slot_cancellation", {
 });
 
 /**
+ * A host's own price for ONE session (per person, halalas, in the listing's
+ * currency). No row = the listing price. Bookings snapshot the price they were
+ * charged, so a later change never touches them.
+ */
+export const slotPrice = pgTable(
+  "slot_price",
+  {
+    slotId: text()
+      .primaryKey()
+      .references(() => availabilitySlot.id, { onDelete: "cascade" }),
+    priceHalalas: integer().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("slot_price_halalas_non_negative", sql`${t.priceHalalas} >= 0`),
+  ],
+);
+
+/**
  * A debit against a host after a refund settled on a booking that was already
  * credited. One row per (booking, money still held): replaying the same refund
  * state changes nothing. `appliedHalalas` is what was actually taken from the
@@ -168,3 +188,4 @@ export type HostEarning = typeof hostEarning.$inferSelect;
 export type PayoutDestination = typeof payoutDestination.$inferSelect;
 export type SlotCancellation = typeof slotCancellation.$inferSelect;
 export type HostEarningAdjustment = typeof hostEarningAdjustment.$inferSelect;
+export type SlotPrice = typeof slotPrice.$inferSelect;

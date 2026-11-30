@@ -8,6 +8,7 @@ import {
   quoteFor,
   refundTierFor,
   serviceFeeFor,
+  sessionUnitPrice,
   vatIncludedIn,
 } from "../pricing";
 
@@ -127,5 +128,17 @@ describe("amendQuoteFor", () => {
     const current = quoteFor(10_000, 4);
     expect(amendQuoteFor(current, 2).deltaHalalas).toBe(22_400 - 44_800);
     expect(amendQuoteFor(current, 4).deltaHalalas).toBe(0);
+  });
+});
+
+describe("sessionUnitPrice", () => {
+  it("uses the session's own price when set (free included), else the listing's", () => {
+    expect(sessionUnitPrice(10_000, null)).toBe(10_000);
+    expect(sessionUnitPrice(10_000, undefined)).toBe(10_000);
+    expect(sessionUnitPrice(10_000, 15_000)).toBe(15_000);
+    expect(sessionUnitPrice(10_000, 0)).toBe(0);
+    expect(quoteFor(sessionUnitPrice(10_000, 15_000), 2).totalHalalas).toBe(
+      33_600,
+    );
   });
 });
