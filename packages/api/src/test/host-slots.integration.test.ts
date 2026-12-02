@@ -79,7 +79,12 @@ describe("sessions", () => {
 
   it("repeats on Friday and Saturday across a week boundary, same clock time", async () => {
     const host = await t.signIn({ role: "HOST" });
-    const { experienceId } = await t.createListing({ hostId: host.id });
+    /* The fixture's own slot (default: 72 h ahead) must fall outside the
+     * Fri–Sat window, or on some weekdays the calendar lists it too. */
+    const { experienceId } = await t.createListing({
+      hostId: host.id,
+      startsInMs: 60 * DAY_MS,
+    });
     const friday = nextWeekday(5);
     const until = isoDay(
       new Date(new Date(`${friday}T00:00:00Z`).getTime() + 8 * DAY_MS),
