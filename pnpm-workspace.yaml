@@ -56,6 +56,9 @@ overrides:
   "body-parser@>=2 <2.4.0": ^2.4.0
   "systeminformation@<5.33.16": ^5.33.16
   "zod@>=4 <4.6.6": ^4.6.6
+  "ws@>=7 <7.5.14": ^7.5.14
+  "ws@>=8 <8.23.0": ^8.23.1
+  "cross-spawn@>=7 <7.1.2": 7.1.2
 
 # Mobile-only (apps/mobile is parked: never built, linted, tested or deployed).
 # The fixes need a major bump that would break metro / react-navigation.
