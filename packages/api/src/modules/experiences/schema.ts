@@ -127,6 +127,15 @@ export const slugParamSchema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
 });
 
+/** `?slot=` on the slots route: an invited session (#81) to include past the cap. */
+export const slotsQuerySchema = z.object({
+  slot: z
+    .string()
+    .max(64)
+    .regex(/^[\w-]+$/)
+    .optional(),
+});
+
 export const reviewsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(1000).default(1),
   pageSize: z.coerce.number().int().min(1).max(24).default(REVIEWS_PAGE_SIZE),

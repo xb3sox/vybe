@@ -25,6 +25,7 @@ import {
   SERVICE_FEE_PERCENT,
   sessionPrice,
 } from "../lib/pricing";
+import { resolveSelection } from "../lib/selection";
 
 import type { SlotDto } from "@workspace/api/lib/experiences";
 
@@ -39,6 +40,8 @@ interface BookingPanelProps {
   readonly minGuests: number;
   readonly maxGuests: number;
   readonly locale: string;
+  /** Session from an invite link (`?slot=`), preselected when still open (#81). */
+  readonly invitedSlotId?: string;
   readonly className?: string;
 }
 
@@ -62,6 +65,7 @@ export const BookingPanel = ({
   minGuests,
   maxGuests,
   locale,
+  invitedSlotId,
   className,
 }: BookingPanelProps) => {
   const { t } = useTranslation("experiences");
@@ -69,10 +73,12 @@ export const BookingPanel = ({
   const { t: tBookings } = useTranslation("bookings");
 
   const { data: slots } = useQuery({
-    queryKey: ["experiences", slug, "slots"],
+    queryKey: ["experiences", slug, "slots", invitedSlotId],
     queryFn: async () => {
       const { slots } = await handle(api.experiences[":slug"].slots.$get)({
         param: { slug },
+        /* Keep an invited session (#81) even past the slot cap. */
+        query: invitedSlotId ? { slot: invitedSlotId } : {},
       });
 
       return slots;
@@ -87,21 +93,14 @@ export const BookingPanel = ({
   const [pickedSlotId, setPickedSlotId] = useState<string | null>(null);
   const [pickedGuests, setPickedGuests] = useState(minGuests);
 
-  const canBook = (slot: SlotDto) => slot.seatsLeft >= minGuests;
-  const days = [...new Set(slots.map((s) => toLocalDay(s.startsAt, timezone)))];
-  const firstOpen = slots.find(canBook);
-  const day =
-    pickedDay && days.includes(pickedDay)
-      ? pickedDay
-      : firstOpen
-        ? toLocalDay(firstOpen.startsAt, timezone)
-        : days[0];
-  const daySlots = slots.filter(
-    (slot) => toLocalDay(slot.startsAt, timezone) === day,
-  );
-  const slot =
-    daySlots.find((item) => item.id === pickedSlotId && canBook(item)) ??
-    daySlots.find(canBook);
+  const { canBook, days, day, daySlots, slot, invite } = resolveSelection({
+    slots,
+    timezone,
+    minGuests,
+    pickedDay,
+    pickedSlotId,
+    invitedSlotId,
+  });
   const guestCap = Math.max(
     minGuests,
     Math.min(maxGuests, slot?.seatsLeft ?? maxGuests),
@@ -128,6 +127,21 @@ export const BookingPanel = ({
 
   return (
     <div className={cn("flex flex-col gap-5", className)}>
+      {invite && (
+        <p
+          role="status"
+          className={cn(
+            "type-small text-foreground rounded-lg p-3",
+            invite === "selected" ? "bg-accent" : "bg-warning/10",
+          )}
+        >
+          {t(
+            invite === "selected"
+              ? "detail.booking.invite.selected"
+              : "detail.booking.invite.unavailable",
+          )}
+        </p>
+      )}
       <fieldset className="flex min-w-0 flex-col gap-2.5">
         <legend className="type-small text-foreground mb-2.5 font-medium">
           {t("detail.booking.chooseDate")}

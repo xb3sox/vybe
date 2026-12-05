@@ -38,6 +38,8 @@ interface ExperienceViewProps {
   readonly experience: ExperienceDetailDto;
   readonly similar: ExperienceCardDto[];
   readonly locale: string;
+  /** Session from an invite link (`?slot=`), preselected in the booking panel (#81). */
+  readonly invitedSlotId?: string;
 }
 
 /** `/experiences/[slug]`. Readable without JavaScript; only booking and share are interactive. */
@@ -45,6 +47,7 @@ export const ExperienceView = async ({
   experience,
   similar,
   locale,
+  invitedSlotId,
 }: ExperienceViewProps) => {
   const [{ t }, ui] = await Promise.all([
     getTranslation({ ns: "experiences", locale }),
@@ -225,6 +228,7 @@ export const ExperienceView = async ({
                 minGuests={experience.minGuests}
                 maxGuests={experience.maxGuests}
                 locale={locale}
+                invitedSlotId={invitedSlotId}
               />
             </div>
           </aside>

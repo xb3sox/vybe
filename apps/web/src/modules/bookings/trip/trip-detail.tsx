@@ -12,7 +12,7 @@ import { StatusBadge } from "~/modules/common/components/status-badge";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { ShareButton } from "~/modules/experiences/detail/share-button";
 import { absoluteUrl, localePath } from "~/modules/experiences/lib/links";
-import { whatsAppShareUrl } from "~/modules/experiences/lib/share";
+import { inviteUrl, whatsAppShareUrl } from "~/modules/experiences/lib/share";
 import { MessageButton } from "~/modules/messages/message-button";
 import { TripReviewSection } from "~/modules/reviews/trip-review-section";
 
@@ -47,8 +47,9 @@ const Fact = ({
 
 /**
  * Invite friends to the same experience (#81): WhatsApp with a localized
- * message, or the system share sheet / copy. Only the public listing URL is
- * shared, never the trip, the booking code or the guest's name.
+ * message, or the system share sheet / copy. The link is the public listing
+ * URL with the session preselected (`?slot=`), never the trip, the booking
+ * code or the guest's name.
  */
 const InviteFriends = ({
   title,
@@ -300,11 +301,14 @@ export const TripDetail = async ({
                 ...zone,
                 dateStyle: "long",
               })}
-              url={absoluteUrl(
-                localePath(
-                  locale,
-                  pathsConfig.experiences.experience(experience.slug),
+              url={inviteUrl(
+                absoluteUrl(
+                  localePath(
+                    locale,
+                    pathsConfig.experiences.experience(experience.slug),
+                  ),
                 ),
+                booking.slotId,
               )}
               t={t}
             />
