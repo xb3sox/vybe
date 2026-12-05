@@ -203,9 +203,14 @@ jobs:
         if: needs.pick.outputs.pr != ''
         env:
           HEAD_REF: ${{ needs.pick.outputs.head }}
+          # Private repo and persist-credentials: false: authenticate this one fetch.
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git fetch origin "refs/heads/$HEAD_REF:refs/remotes/origin/$HEAD_REF"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" \
+            fetch origin "refs/heads/$HEAD_REF:refs/remotes/origin/$HEAD_REF"
           git switch -c "$HEAD_REF" --track "origin/$HEAD_REF"
           pnpm install --frozen-lockfile --prefer-offline
           pnpm with-env pnpm --filter @workspace/db db:migrate
