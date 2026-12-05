@@ -9,11 +9,16 @@ import {
   getExperienceImageUrl,
 } from "~/modules/experiences/lib/links";
 import { getPageMetadata, toDescription } from "~/modules/experiences/lib/seo";
+import {
+  INVITE_SLOT_PARAM,
+  readInvitedSlot,
+} from "~/modules/experiences/lib/share";
 
 import type { Metadata } from "next";
 
 interface ExperiencePageProps {
   params: Promise<{ locale: string; slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export const generateMetadata = async (
@@ -45,7 +50,11 @@ export const generateMetadata = async (
 };
 
 export default async function ExperiencePage(props: ExperiencePageProps) {
-  const [locale, { slug }] = await Promise.all([getLocale(), props.params]);
+  const [locale, { slug }, searchParams] = await Promise.all([
+    getLocale(),
+    props.params,
+    props.searchParams,
+  ]);
   const [experience, similar] = await Promise.all([
     getExperience(slug, locale),
     getSimilar(slug, locale),
@@ -54,6 +63,11 @@ export default async function ExperiencePage(props: ExperiencePageProps) {
   if (!experience) notFound();
 
   return (
-    <ExperienceView experience={experience} similar={similar} locale={locale} />
+    <ExperienceView
+      experience={experience}
+      similar={similar}
+      locale={locale}
+      invitedSlotId={readInvitedSlot(searchParams[INVITE_SLOT_PARAM])}
+    />
   );
 }

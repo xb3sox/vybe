@@ -161,7 +161,11 @@
       "notCharged": "You will not be charged yet.",
       "check": "Check availability",
       "timezone": "Times are shown in {{city}} time.",
-      "nextDate": "Next date: {{date}}"
+      "nextDate": "Next date: {{date}}",
+      "invite": {
+        "selected": "Your friend's session is selected. Book it to join them.",
+        "unavailable": "The session you were invited to is full or no longer open. Pick another one."
+      }
     },
     "reviews": {
       "title": "Reviews",
