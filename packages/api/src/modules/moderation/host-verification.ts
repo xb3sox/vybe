@@ -4,7 +4,7 @@ import { db } from "@workspace/db/server";
 import { HttpStatusCode, UserRole } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
 
-import { notFound, writeAudit } from "./audit";
+import { forbidden, notFound, writeAudit } from "./audit";
 
 import type { AuditActor, Tx } from "./audit";
 
@@ -18,8 +18,9 @@ const notAHost = () =>
  * Sets or clears the admin-only "verified host" mark. Idempotent: the same
  * state again changes nothing and writes no audit row. Setting it needs an
  * active HOST; clearing it always works (a trust mark must never get stuck).
- * The target row is locked like `changeUserRole`, so a demotion cannot slip
- * between the role check and the insert.
+ * Like `changeUserRole`, the caller is locked and rechecked first (they may
+ * have been demoted or suspended after the middleware ran), then the target
+ * row is locked, so a demotion cannot slip between the role check and the insert.
  */
 export const setHostVerification = ({
   userId,
@@ -33,6 +34,20 @@ export const setHostVerification = ({
   actor: AuditActor;
 }) =>
   db.transaction(async (tx) => {
+    const [caller] = await tx
+      .select({
+        role: user.role,
+        banned: user.banned,
+        deletedAt: user.deletedAt,
+      })
+      .from(user)
+      .where(eq(user.id, actor.id))
+      .for("no key update");
+
+    if (caller?.role !== UserRole.ADMIN || caller.banned || caller.deletedAt) {
+      throw forbidden("notAdmin");
+    }
+
     const [target] = await tx
       .select({
         id: user.id,

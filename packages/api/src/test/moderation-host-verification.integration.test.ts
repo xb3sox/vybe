@@ -214,6 +214,49 @@ describe("host verification", () => {
     },
     TIMEOUT,
   );
+
+  it(
+    "a caller demoted or suspended after the middleware ran cannot change the mark",
+    async () => {
+      const { setHostVerification } =
+        await import("../modules/moderation/host-verification");
+      const demoted = await ctx.signIn("demoted-admin@hv.local", "ADMIN");
+      const suspended = await ctx.signIn("suspended-admin@hv.local", "ADMIN");
+      await ctx.db
+        .update(ctx.schema.user)
+        .set({ role: "GUEST" })
+        .where(ctx.eq(ctx.schema.user.id, demoted.id));
+      await ctx.db
+        .update(ctx.schema.user)
+        .set({ banned: true })
+        .where(ctx.eq(ctx.schema.user.id, suspended.id));
+
+      const target = await newHost();
+      for (const stale of [demoted, suspended]) {
+        await expect(
+          setHostVerification({
+            userId: target.id,
+            verified: true,
+            reason: REASON,
+            actor: { id: stale.id, name: "stale" },
+          }),
+        ).rejects.toMatchObject({ code: "moderation:error.notAdmin" });
+      }
+      expect(await mark(target.id)).toHaveLength(0);
+
+      expect((await verify(admin, target.id, true)).status).toBe(200);
+      await expect(
+        setHostVerification({
+          userId: target.id,
+          verified: false,
+          reason: REASON,
+          actor: { id: demoted.id, name: "stale" },
+        }),
+      ).rejects.toMatchObject({ code: "moderation:error.notAdmin" });
+      expect(await mark(target.id)).toHaveLength(1);
+    },
+    TIMEOUT,
+  );
 });
 
 const MODULES = join(import.meta.dirname, "..", "modules");
