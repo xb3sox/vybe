@@ -9,6 +9,7 @@ import { Label } from "@workspace/ui-web/label";
 
 import { ActionDialog } from "../components/action-dialog";
 import { userActions } from "../lib/mutations";
+import { HostVerification } from "./host-verification";
 
 interface UserActionsProps {
   readonly id: string;
@@ -17,6 +18,7 @@ interface UserActionsProps {
   readonly banned: boolean;
   readonly isSelf: boolean;
   readonly isDeleted: boolean;
+  readonly hostVerified: boolean;
 }
 
 const ROLES = [UserRole.GUEST, UserRole.HOST, UserRole.ADMIN] as const;
@@ -101,6 +103,7 @@ export const UserActions = ({
   banned,
   isSelf,
   isDeleted,
+  hostVerified,
 }: UserActionsProps) => {
   const { t } = useTranslation("moderation");
 
@@ -112,57 +115,69 @@ export const UserActions = ({
     );
   }
 
+  const isHost = role === UserRole.HOST;
+
   return (
-    <div className="flex flex-wrap gap-2">
-      <RoleAction id={id} name={name} current={role} />
-      {!isSelf && !banned && (
+    <div className="flex flex-col gap-4">
+      {(isHost || hostVerified) && (
+        <HostVerification
+          id={id}
+          name={name}
+          verified={hostVerified}
+          canVerify={isHost && !banned}
+        />
+      )}
+      <div className="flex flex-wrap gap-2">
+        <RoleAction id={id} name={name} current={role} />
+        {!isSelf && !banned && (
+          <ActionDialog
+            triggerLabel={t("users.actions.suspend")}
+            triggerIcon={<Icons.Ban />}
+            title={t("users.dialogs.suspend.title")}
+            description={t("users.dialogs.suspend.description", { name })}
+            confirmLabel={t("users.actions.suspend")}
+            destructive
+            requireReason
+            successMessage={t("users.toast.suspended")}
+            onConfirm={(reason) => userActions.suspend(id, reason)}
+          />
+        )}
+        {banned && (
+          <ActionDialog
+            triggerLabel={t("users.actions.restore")}
+            triggerIcon={<Icons.CheckCircle2 />}
+            title={t("users.dialogs.restore.title")}
+            description={t("users.dialogs.restore.description", { name })}
+            confirmLabel={t("users.actions.restore")}
+            successMessage={t("users.toast.restored")}
+            onConfirm={() => userActions.restore(id)}
+          />
+        )}
         <ActionDialog
-          triggerLabel={t("users.actions.suspend")}
-          triggerIcon={<Icons.Ban />}
-          title={t("users.dialogs.suspend.title")}
-          description={t("users.dialogs.suspend.description", { name })}
-          confirmLabel={t("users.actions.suspend")}
+          triggerLabel={t("users.actions.revokeSessions")}
+          triggerIcon={<Icons.EyeOff />}
+          title={t("users.dialogs.revoke.title")}
+          description={t("users.dialogs.revoke.description", { name })}
+          confirmLabel={t("users.actions.revokeSessions")}
           destructive
           requireReason
-          successMessage={t("users.toast.suspended")}
-          onConfirm={(reason) => userActions.suspend(id, reason)}
+          successMessage={t("users.toast.revoked")}
+          onConfirm={(reason) => userActions.revokeSessions(id, reason)}
         />
-      )}
-      {banned && (
-        <ActionDialog
-          triggerLabel={t("users.actions.restore")}
-          triggerIcon={<Icons.CheckCircle2 />}
-          title={t("users.dialogs.restore.title")}
-          description={t("users.dialogs.restore.description", { name })}
-          confirmLabel={t("users.actions.restore")}
-          successMessage={t("users.toast.restored")}
-          onConfirm={() => userActions.restore(id)}
-        />
-      )}
-      <ActionDialog
-        triggerLabel={t("users.actions.revokeSessions")}
-        triggerIcon={<Icons.EyeOff />}
-        title={t("users.dialogs.revoke.title")}
-        description={t("users.dialogs.revoke.description", { name })}
-        confirmLabel={t("users.actions.revokeSessions")}
-        destructive
-        requireReason
-        successMessage={t("users.toast.revoked")}
-        onConfirm={(reason) => userActions.revokeSessions(id, reason)}
-      />
-      {!isSelf && role !== UserRole.ADMIN && (
-        <ActionDialog
-          triggerLabel={t("users.actions.delete")}
-          triggerIcon={<Icons.Trash />}
-          title={t("users.dialogs.delete.title")}
-          description={t("users.dialogs.delete.description", { name })}
-          confirmLabel={t("users.actions.delete")}
-          destructive
-          requireReason
-          successMessage={t("users.toast.deleted")}
-          onConfirm={(reason) => userActions.delete(id, reason)}
-        />
-      )}
+        {!isSelf && role !== UserRole.ADMIN && (
+          <ActionDialog
+            triggerLabel={t("users.actions.delete")}
+            triggerIcon={<Icons.Trash />}
+            title={t("users.dialogs.delete.title")}
+            description={t("users.dialogs.delete.description", { name })}
+            confirmLabel={t("users.actions.delete")}
+            destructive
+            requireReason
+            successMessage={t("users.toast.deleted")}
+            onConfirm={(reason) => userActions.delete(id, reason)}
+          />
+        )}
+      </div>
     </div>
   );
 };

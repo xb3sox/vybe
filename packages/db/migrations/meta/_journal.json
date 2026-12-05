@@ -232,6 +232,13 @@
       "when": 1796022124614,
       "tag": "0032_host_suspension_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796479998790,
+      "tag": "0033_trust_host_verification",
+      "breakpoints": true
     }
   ]
 }

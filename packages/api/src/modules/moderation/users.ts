@@ -19,6 +19,7 @@ import { db } from "@workspace/db/server";
 import { ReportTargetType, UserRole } from "@workspace/shared/constants";
 
 import { escapeLike, forbidden, invalid, notFound, writeAudit } from "./audit";
+import { clearHostVerification, getHostVerifiedAt } from "./host-verification";
 
 import type { AuditActor } from "./audit";
 import type { usersQuerySchema } from "./schemas";
@@ -91,66 +92,73 @@ export const getUserDetail = async (id: string) => {
     throw notFound();
   }
 
-  const [listings, bookings, filedReports, reportsAgainst, sessions] =
-    await Promise.all([
-      db
-        .select({
-          id: experience.id,
-          titleAr: experience.titleAr,
-          titleEn: experience.titleEn,
-          status: experience.status,
-          createdAt: experience.createdAt,
-        })
-        .from(experience)
-        .where(eq(experience.hostId, id))
-        .orderBy(desc(experience.createdAt))
-        .limit(20),
-      db
-        .select({
-          id: booking.id,
-          code: booking.code,
-          titleAr: booking.titleAr,
-          titleEn: booking.titleEn,
-          status: booking.status,
-          totalHalalas: booking.totalHalalas,
-          currency: booking.currency,
-          startsAt: booking.startsAt,
-        })
-        .from(booking)
-        .where(eq(booking.guestId, id))
-        .orderBy(desc(booking.createdAt))
-        .limit(20),
-      db
-        .select({
-          id: report.id,
-          targetType: report.targetType,
-          reason: report.reason,
-          status: report.status,
-          createdAt: report.createdAt,
-        })
-        .from(report)
-        .where(eq(report.reporterId, id))
-        .orderBy(desc(report.createdAt))
-        .limit(20),
-      db
-        .select({
-          id: report.id,
-          targetType: report.targetType,
-          reason: report.reason,
-          status: report.status,
-          createdAt: report.createdAt,
-        })
-        .from(report)
-        .where(
-          and(
-            eq(report.targetType, ReportTargetType.USER),
-            eq(report.targetId, id),
-          ),
-        )
-        .orderBy(desc(report.createdAt))
-        .limit(20),
-      db.select({ value: count() }).from(session).where(eq(session.userId, id)),
-    ]);
+  const [
+    listings,
+    bookings,
+    filedReports,
+    reportsAgainst,
+    sessions,
+    hostVerifiedAt,
+  ] = await Promise.all([
+    db
+      .select({
+        id: experience.id,
+        titleAr: experience.titleAr,
+        titleEn: experience.titleEn,
+        status: experience.status,
+        createdAt: experience.createdAt,
+      })
+      .from(experience)
+      .where(eq(experience.hostId, id))
+      .orderBy(desc(experience.createdAt))
+      .limit(20),
+    db
+      .select({
+        id: booking.id,
+        code: booking.code,
+        titleAr: booking.titleAr,
+        titleEn: booking.titleEn,
+        status: booking.status,
+        totalHalalas: booking.totalHalalas,
+        currency: booking.currency,
+        startsAt: booking.startsAt,
+      })
+      .from(booking)
+      .where(eq(booking.guestId, id))
+      .orderBy(desc(booking.createdAt))
+      .limit(20),
+    db
+      .select({
+        id: report.id,
+        targetType: report.targetType,
+        reason: report.reason,
+        status: report.status,
+        createdAt: report.createdAt,
+      })
+      .from(report)
+      .where(eq(report.reporterId, id))
+      .orderBy(desc(report.createdAt))
+      .limit(20),
+    db
+      .select({
+        id: report.id,
+        targetType: report.targetType,
+        reason: report.reason,
+        status: report.status,
+        createdAt: report.createdAt,
+      })
+      .from(report)
+      .where(
+        and(
+          eq(report.targetType, ReportTargetType.USER),
+          eq(report.targetId, id),
+        ),
+      )
+      .orderBy(desc(report.createdAt))
+      .limit(20),
+    db.select({ value: count() }).from(session).where(eq(session.userId, id)),
+    getHostVerifiedAt(id),
+  ]);
 
   return {
     ...row,
@@ -159,6 +167,7 @@ export const getUserDetail = async (id: string) => {
     reportsFiled: filedReports,
     reportsAgainst,
     activeSessions: sessions[0]?.value ?? 0,
+    hostVerifiedAt,
   };
 };
 
@@ -246,6 +255,12 @@ export const changeUserRole = ({
       throw notFound();
     }
 
+    /* Leaving HOST drops the verified-host mark; a re-promotion starts unverified. */
+    const unverified =
+      role === UserRole.HOST
+        ? false
+        : (await clearHostVerification(tx, userId)).length > 0;
+
     /* A demoted host's live listings pause; a re-promotion restores only those. */
     const { paused, restored } = await syncHostListings(tx, userId);
 
@@ -259,6 +274,7 @@ export const changeUserRole = ({
         self: userId === actor.id,
         listingsPaused: paused,
         listingsRestored: restored,
+        hostUnverified: unverified,
       },
     });
 

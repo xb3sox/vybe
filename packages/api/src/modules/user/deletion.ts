@@ -40,6 +40,7 @@ import { HttpException } from "@workspace/shared/utils";
 
 import { getAvatarPath } from "../../lib/avatar";
 import { writeAudit } from "../moderation/audit";
+import { clearHostVerification } from "../moderation/host-verification";
 import { removeUploadObjects } from "../uploads/service";
 import { isAvatarKey } from "../uploads/storage";
 
@@ -221,6 +222,7 @@ const tombstone = async (tx: Tx, userId: string, now: Date) => {
 
   /* Private data: host phone/bio, IBAN, wishlists, blocks, inbox, queued mail. */
   await tx.delete(hostProfile).where(eq(hostProfile.userId, userId));
+  await clearHostVerification(tx, userId);
   await tx
     .delete(payoutDestination)
     .where(eq(payoutDestination.hostId, userId));

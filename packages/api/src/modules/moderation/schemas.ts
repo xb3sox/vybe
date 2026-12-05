@@ -55,6 +55,11 @@ export const changeRoleSchema = z.object({
 
 export const revokeSessionsSchema = z.object({ reason });
 
+export const hostVerificationSchema = z.object({
+  verified: z.boolean(),
+  reason: z.string().trim().min(5).max(500),
+});
+
 /* --- Reports --------------------------------------------------------- */
 
 export const ReportAction = {

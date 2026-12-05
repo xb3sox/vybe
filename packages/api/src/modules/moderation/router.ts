@@ -13,6 +13,7 @@ import { deleteAccountAsAdmin } from "../user/deletion";
 import { getActor } from "./audit";
 import { getAuditLog } from "./audit-log";
 import { getContent, moderateContent } from "./content";
+import { setHostVerification } from "./host-verification";
 import {
   decideListing,
   getListing,
@@ -38,6 +39,7 @@ import {
   contentParamSchema,
   contentQuerySchema,
   ContentKind,
+  hostVerificationSchema,
   listingDecisionSchema,
   listingReasonDecisionSchema,
   listingsQuerySchema,
@@ -158,6 +160,20 @@ export const moderationRouter = new Hono<ModerationEnv>()
         }),
       );
     },
+  )
+  /* Admin-only "verified host" mark: active hosts only, idempotent, audited. */
+  .post(
+    "/users/:id/host-verification",
+    requireRecentSignIn,
+    validate("json", hostVerificationSchema),
+    async (c) =>
+      c.json(
+        await setHostVerification({
+          userId: c.req.param("id"),
+          ...c.req.valid("json"),
+          actor: getActor(c),
+        }),
+      ),
   )
   .post(
     "/users/:id/revoke-sessions",

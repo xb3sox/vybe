@@ -38,7 +38,8 @@
     "referenceUsed": "This transfer reference already settled another payout.",
     "providerUnavailable": "The payment provider is not responding. Try again in a minute.",
     "providerMismatch": "This payment was made with another provider. Check it in that provider's dashboard.",
-    "emailMaybeDelivered": "This email may already have been delivered (the provider did not clearly refuse it). It cannot be sent again from here."
+    "emailMaybeDelivered": "This email may already have been delivered (the provider did not clearly refuse it). It cannot be sent again from here.",
+    "notAHost": "Only an active host can be marked as verified. Check their role and status."
   },
   "labels": {
     "role": {
@@ -245,14 +246,30 @@
       "delete": {
         "title": "Delete this account?",
         "description": "{{name}}'s personal data is erased and they are signed out everywhere. Booking and payment records stay, without their name. This cannot be undone. Blocked while they have upcoming bookings, payouts or a balance."
+      },
+      "verify": {
+        "title": "Mark as verified host?",
+        "description": "{{name}} is marked as a verified host. Say how you checked them."
+      },
+      "unverify": {
+        "title": "Remove the verified mark?",
+        "description": "{{name}} is no longer a verified host."
       }
+    },
+    "hostVerification": {
+      "label": "Verified host",
+      "since": "Yes, since {{date}}",
+      "verify": "Mark verified",
+      "unverify": "Remove mark"
     },
     "toast": {
       "roleChanged": "Role updated.",
       "suspended": "Account suspended.",
       "restored": "Access restored.",
       "revoked": "All sessions ended.",
-      "deleted": "Account deleted."
+      "deleted": "Account deleted.",
+      "verify": "Host marked as verified.",
+      "unverify": "Verified mark removed."
     },
     "detail": {
       "pageTitle": "User",
