@@ -13,6 +13,7 @@ Triage date: 2026-11-29 · Before: 13 high, 0 critical · After: **0 high, 0 cri
 | GHSA-rfgv-xxqx-mfg5, GHSA-xjj6-f33q-929c, GHSA-2m5v-pch6-74hx, GHSA-qrxm-fqhp-jwvm | undici | 6.28.0 | 6.29.1 | `@sentry/cli` (mobile monitoring) |
 | GHSA-2gc4-cqfq-p2gv | engine.io | 6.6.9 | 6.6.13 | `react-email` dev server |
 | GHSA-68fv-2mgg-jv7q | source-map-js | 1.2.1 | 1.2.4 | `postcss` (expo metro) |
+| GHSA-hrxw-jjj6-2g2j | dompurify | 3.4.13 | 3.5.1 | `posthog-js` (web analytics) |
 | GHSA-vc2v-76pw-4v95 | compression | 1.8.1 | 1.8.2 | `@expo/cli` |
 | GHSA-mrhx-c7xc-m3w5 | zod | 4.5.4 | 4.6.6 | `envin` (web + mobile env) |
 | GHSA-27r3-jxmh-p828 | body-parser | 2.3.0 | 2.4.0 | `shadcn` MCP server |
