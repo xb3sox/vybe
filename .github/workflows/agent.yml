@@ -58,6 +58,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      # Private repo: reading PR reviews also reads their commits.
+      contents: read
       issues: read
       pull-requests: read
     outputs:
