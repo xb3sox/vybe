@@ -59,6 +59,7 @@ overrides:
   "ws@>=7 <7.5.14": ^7.5.14
   "ws@>=8 <8.23.0": ^8.23.1
   "cross-spawn@>=7 <7.1.2": 7.1.2
+  "dompurify@>=3 <3.5.0": ^3.5.1
 
 # Mobile-only (apps/mobile is parked: never built, linted, tested or deployed).
 # The fixes need a major bump that would break metro / react-navigation.
