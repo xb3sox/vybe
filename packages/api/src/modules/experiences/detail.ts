@@ -45,12 +45,9 @@ const visibleReviews = (experienceId: string) =>
     authorIsActive,
   );
 
-/**
- * Upcoming open slots with live seat counts, soonest first.
- * Sold-out slots stay in the list (seatsLeft 0) so the page can say so.
- */
-export const getSlots = async (experienceId: string): Promise<SlotDto[]> => {
-  const rows = await db
+/** Bookable-window, non-cancelled slots of a listing (optionally one of them). */
+const selectSlots = (experienceId: string, slotId?: string) =>
+  db
     .select({
       id: availabilitySlot.id,
       startsAt: availabilitySlot.startsAt,
@@ -66,10 +63,26 @@ export const getSlots = async (experienceId: string): Promise<SlotDto[]> => {
         eq(availabilitySlot.experienceId, experienceId),
         ne(availabilitySlot.status, SlotStatus.CANCELLED),
         inBookingWindow,
+        slotId ? eq(availabilitySlot.id, slotId) : undefined,
       ),
-    )
+    );
+
+/**
+ * Upcoming open slots with live seat counts, soonest first.
+ * Sold-out slots stay in the list (seatsLeft 0) so the page can say so.
+ * An invited slot (#81) is added even when it falls past the cap.
+ */
+export const getSlots = async (
+  experienceId: string,
+  includeSlotId?: string,
+): Promise<SlotDto[]> => {
+  const rows = await selectSlots(experienceId)
     .orderBy(asc(availabilitySlot.startsAt))
     .limit(MAX_SLOTS);
+
+  if (includeSlotId && !rows.some((row) => row.id === includeSlotId)) {
+    rows.push(...(await selectSlots(experienceId, includeSlotId).limit(1)));
+  }
 
   return rows.map((row) => ({
     id: row.id,
@@ -215,6 +228,8 @@ const detailColumns = {
 export const getExperienceBySlug = async (
   slug: string,
   locale: string,
+  /** Invited slot (#81) to include even past the slot cap. */
+  includeSlotId?: string,
 ): Promise<ExperienceDetailDto | null> => {
   const [row] = await db
     .select(detailColumns)
@@ -226,7 +241,7 @@ export const getExperienceBySlug = async (
 
   const [host, slots, summary, reviews] = await Promise.all([
     getPublicHost(row.hostId),
-    getSlots(row.id),
+    getSlots(row.id, includeSlotId),
     getReviewSummary(row.id),
     getReviews(row.id),
   ]);

@@ -55,8 +55,9 @@ export default async function ExperiencePage(props: ExperiencePageProps) {
     props.params,
     props.searchParams,
   ]);
+  const invitedSlotId = readInvitedSlot(searchParams[INVITE_SLOT_PARAM]);
   const [experience, similar] = await Promise.all([
-    getExperience(slug, locale),
+    getExperience(slug, locale, invitedSlotId),
     getSimilar(slug, locale),
   ]);
 
@@ -67,7 +68,7 @@ export default async function ExperiencePage(props: ExperiencePageProps) {
       experience={experience}
       similar={similar}
       locale={locale}
-      invitedSlotId={readInvitedSlot(searchParams[INVITE_SLOT_PARAM])}
+      invitedSlotId={invitedSlotId}
     />
   );
 }

@@ -73,10 +73,12 @@ export const BookingPanel = ({
   const { t: tBookings } = useTranslation("bookings");
 
   const { data: slots } = useQuery({
-    queryKey: ["experiences", slug, "slots"],
+    queryKey: ["experiences", slug, "slots", invitedSlotId],
     queryFn: async () => {
       const { slots } = await handle(api.experiences[":slug"].slots.$get)({
         param: { slug },
+        /* Keep an invited session (#81) even past the slot cap. */
+        query: invitedSlotId ? { slot: invitedSlotId } : {},
       });
 
       return slots;

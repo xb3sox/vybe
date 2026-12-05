@@ -19,8 +19,9 @@ import type { ListExperiencesInput } from "@workspace/api/lib/experiences";
  * `cache` shares one result between `generateMetadata` and the page.
  */
 
-export const getExperience = cache((slug: string, locale: string) =>
-  getExperienceBySlug(slug, locale),
+export const getExperience = cache(
+  (slug: string, locale: string, invitedSlotId?: string) =>
+    getExperienceBySlug(slug, locale, invitedSlotId),
 );
 
 export const getSimilar = cache((slug: string, locale: string) =>

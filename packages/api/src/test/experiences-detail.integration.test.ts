@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   get,
+  HOUR,
   setupDiscover,
   slotDays,
   teardownDiscover,
@@ -32,6 +33,12 @@ beforeAll(async () => {
 }, TIMEOUT);
 
 afterAll(teardownDiscover);
+
+/** Slot ids of the Dubai listing, with an optional query string. */
+const dubaiSlotIds = async (query: string) =>
+  (
+    await get<{ slots: SlotDto[] }>(`/dubai-creek-abra-tour/slots${query}`)
+  ).body.slots.map((slot) => slot.id);
 
 describe("experience detail", () => {
   it("returns the listing in the requested language", async () => {
@@ -163,5 +170,38 @@ describe("experience detail", () => {
 
   it("rejects a malformed slug", async () => {
     expect((await get("/Not%20A%20Slug")).status).toBe(422);
+  });
+
+  it("includes an invited slot beyond the slot cap (#81)", async () => {
+    /* 200 earlier sessions push `s_dubai` past the capped list. */
+    const start = Date.now() + 2 * HOUR;
+    await ctx.db.insert(ctx.schema.availabilitySlot).values(
+      Array.from({ length: 200 }, (_, index) => ({
+        id: `s_bulk_${index}`,
+        experienceId: "e_dubai",
+        startsAt: new Date(start + index * 60_000),
+        endsAt: new Date(start + index * 60_000 + HOUR),
+        capacity: 8,
+        seatsLeft: 8,
+      })),
+    );
+
+    expect(await dubaiSlotIds("")).not.toContain("s_dubai");
+    const invited = await dubaiSlotIds("?slot=s_dubai");
+    expect(invited).toHaveLength(201);
+    expect(invited.at(-1)).toBe("s_dubai");
+    /* Never another listing's, cancelled or out-of-window session. */
+    for (const other of ["s_near", "s_cancelled", "s_too_far", "nope"]) {
+      expect(await dubaiSlotIds(`?slot=${other}`)).toHaveLength(200);
+    }
+
+    const { getExperienceBySlug } =
+      await import("../modules/experiences/detail");
+    const detail = await getExperienceBySlug(
+      "dubai-creek-abra-tour",
+      "en",
+      "s_dubai",
+    );
+    expect(detail?.slots.at(-1)?.id).toBe("s_dubai");
   });
 });

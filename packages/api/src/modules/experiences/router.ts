@@ -16,6 +16,7 @@ import {
   listExperiencesQuerySchema,
   localeQuerySchema,
   reviewsQuerySchema,
+  slotsQuerySchema,
   slugParamSchema,
 } from "./schema";
 
@@ -68,13 +69,18 @@ export const experiencesRouter = new Hono()
       return c.json(experience);
     },
   )
-  .get("/:slug/slots", validate("param", slugParamSchema), async (c) => {
-    const id = await getPublicExperienceId(c.req.valid("param").slug);
-    if (!id) throw notFound();
+  .get(
+    "/:slug/slots",
+    validate("param", slugParamSchema),
+    validate("query", slotsQuerySchema),
+    async (c) => {
+      const id = await getPublicExperienceId(c.req.valid("param").slug);
+      if (!id) throw notFound();
 
-    c.header("Cache-Control", NO_STORE);
-    return c.json({ slots: await getSlots(id) });
-  })
+      c.header("Cache-Control", NO_STORE);
+      return c.json({ slots: await getSlots(id, c.req.valid("query").slot) });
+    },
+  )
   .get(
     "/:slug/reviews",
     validate("param", slugParamSchema),
