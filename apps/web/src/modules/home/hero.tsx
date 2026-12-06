@@ -16,6 +16,7 @@ import {
   NativeSelect,
 } from "~/modules/experiences/components/fields";
 import { GetForm } from "~/modules/experiences/components/get-form";
+import { VerifiedHostBadge } from "~/modules/experiences/components/verified-host-badge";
 import { toLocalDay } from "~/modules/experiences/lib/dates";
 import {
   getExperienceImageUrl,
@@ -33,6 +34,8 @@ import type { GlyphName } from "~/modules/pages/components/step-glyph";
 
 interface HeroProps {
   readonly t: TFunction<"home">;
+  /** Experiences copy for the listing tiles (verified-host badge). */
+  readonly tx: TFunction<"experiences">;
   readonly ui: UiLabels;
   readonly cities: FacetsDto["cities"];
   /** Two real listings shown beside the headline on wide screens. */
@@ -56,7 +59,7 @@ const GUEST_OPTIONS = Array.from(
  * The art is the brand mark's bowl, so the hero holds up with zero photos; real
  * listing photos take over the tiles as soon as they exist.
  */
-export const Hero = ({ t, ui, cities, featured, payments }: HeroProps) => (
+export const Hero = ({ t, tx, ui, cities, featured, payments }: HeroProps) => (
   <section className="border-border/70 relative isolate overflow-hidden border-b">
     <HeroBackdrop />
     <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 items-center gap-x-14 gap-y-10 px-4 pt-10 pb-12 sm:px-6 md:py-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:px-8 lg:py-24">
@@ -87,6 +90,7 @@ export const Hero = ({ t, ui, cities, featured, payments }: HeroProps) => (
               <li key={experience.id} className={index === 1 ? "mt-14" : ""}>
                 <FeaturedTile
                   experience={experience}
+                  tx={tx}
                   ui={ui}
                   priority={index === 0}
                 />
@@ -194,10 +198,12 @@ const HeroSearch = ({
 
 const FeaturedTile = ({
   experience,
+  tx,
   ui,
   priority,
 }: {
   readonly experience: ExperienceCardDto;
+  readonly tx: TFunction<"experiences">;
   readonly ui: UiLabels;
   readonly priority: boolean;
 }) => (
@@ -229,6 +235,7 @@ const FeaturedTile = ({
         {experience.title}
       </p>
       <p className="type-small text-muted-foreground">{experience.cityLabel}</p>
+      {experience.host.isVerified && <VerifiedHostBadge t={tx} />}
       <PriceTag
         ui={ui}
         halalas={experience.priceHalalas}
