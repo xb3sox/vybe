@@ -138,6 +138,16 @@ export const UserDetail = async ({
               label: t("users.detail.hostRevoked"),
               value: user.hostRevokedByAdmin ? t("common.yes") : null,
             },
+            {
+              label: t("users.hostVerification.label"),
+              value: user.hostVerifiedAt
+                ? t("users.hostVerification.since", {
+                    date: formatDate(user.hostVerifiedAt, { locale }),
+                  })
+                : user.role === "HOST"
+                  ? t("common.no")
+                  : null,
+            },
           ]}
         />
         <UserActions
@@ -147,6 +157,7 @@ export const UserDetail = async ({
           banned={Boolean(user.banned)}
           isSelf={isSelf}
           isDeleted={Boolean(user.deletedAt)}
+          hostVerified={user.hostVerifiedAt !== null}
         />
       </Panel>
 

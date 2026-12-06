@@ -47,6 +47,12 @@ export const userActions = {
       param: { id },
       json: { role, confirmAdmin },
     }),
+  /* Admin-only "verified host" mark (active hosts; needs a recent admin sign-in). */
+  setHostVerified: (id: string, verified: boolean, reason: string) =>
+    handle(m.users[":id"]["host-verification"].$post)({
+      param: { id },
+      json: { verified, reason },
+    }),
   revokeSessions: (id: string, reason: string) =>
     handle(m.users[":id"]["revoke-sessions"].$post)({
       param: { id },

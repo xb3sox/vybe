@@ -26,7 +26,12 @@ import type { VariantProps } from "class-variance-authority";
 export const MIN_REASON = 3;
 
 interface ActionDialogProps {
-  readonly triggerLabel: string;
+  /** Omit it to open the dialog from your own control (`open` + `onOpenChange`). */
+  readonly triggerLabel?: string;
+  readonly open?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
+  /** Shortest reason accepted (match the API schema). */
+  readonly minReason?: number;
   readonly triggerVariant?: VariantProps<typeof buttonVariants>["variant"];
   readonly triggerSize?: VariantProps<typeof buttonVariants>["size"];
   readonly triggerIcon?: React.ReactNode;
@@ -49,6 +54,9 @@ interface ActionDialogProps {
  */
 export const ActionDialog = ({
   triggerLabel,
+  open: controlledOpen,
+  onOpenChange,
+  minReason = MIN_REASON,
   triggerVariant = "outline",
   triggerSize = "sm",
   triggerIcon,
@@ -64,10 +72,16 @@ export const ActionDialog = ({
 }: ActionDialogProps) => {
   const { t } = useTranslation("moderation");
   const { run, isPending } = useAction();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
   const [reason, setReason] = useState("");
 
-  const reasonOk = !requireReason || reason.trim().length >= MIN_REASON;
+  const open = controlledOpen ?? ownOpen;
+  const setOpen = (next: boolean) => {
+    setOwnOpen(next);
+    onOpenChange?.(next);
+  };
+
+  const reasonOk = !requireReason || reason.trim().length >= minReason;
 
   const submit = async () => {
     const done = await run(() => onConfirm(reason.trim()), successMessage);
@@ -80,18 +94,20 @@ export const ActionDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            variant={triggerVariant}
-            size={triggerSize}
-            className="min-h-11 sm:min-h-0"
-          />
-        }
-      >
-        {triggerIcon}
-        {triggerLabel}
-      </DialogTrigger>
+      {triggerLabel && (
+        <DialogTrigger
+          render={
+            <Button
+              variant={triggerVariant}
+              size={triggerSize}
+              className="min-h-11 sm:min-h-0"
+            />
+          }
+        >
+          {triggerIcon}
+          {triggerLabel}
+        </DialogTrigger>
+      )}
       <DialogContent showCloseButton={false} className="max-h-[90dvh]">
         <DialogHeader className="text-start">
           <DialogTitle>{title}</DialogTitle>
