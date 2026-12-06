@@ -89,6 +89,7 @@ export const HomeView = async ({ locale }: { readonly locale: string }) => {
     <>
       <Hero
         t={t}
+        tx={tx}
         ui={ui}
         cities={facets.cities}
         featured={popular.items.slice(0, 2)}

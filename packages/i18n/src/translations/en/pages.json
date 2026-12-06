@@ -107,6 +107,10 @@
           "title": "Email-verified accounts",
           "body": "Nobody can book, message, review or host without confirming their email address first."
         },
+        "verifiedHost": {
+          "title": "The “Verified host” badge",
+          "body": "We checked this host's ID and spoke with them by phone."
+        },
         "listings": {
           "title": "Every listing is reviewed",
           "body": "Our team reads each experience before it is published, and again when a live listing is edited."
@@ -150,8 +154,8 @@
       "description": "Better you hear it from us.",
       "items": {
         "hostId": {
-          "title": "No host ID verification yet",
-          "body": "Hosts have a verified email and a reviewed listing. We do not check national IDs or licences today, so read the reviews and ask the host anything you need."
+          "title": "Not every host is verified",
+          "body": "A host without the badge has a verified email and a reviewed listing only. We do not check licences, so read the reviews and ask the host anything you need."
         },
         "insurance": {
           "title": "No insurance",

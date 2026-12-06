@@ -8,6 +8,7 @@ import { pathsConfig } from "~/config/paths";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { MessageButton } from "~/modules/messages/message-button";
 
+import { VerifiedHostBadge } from "../components/verified-host-badge";
 import { formatDuration } from "../lib/dates";
 import { localePath } from "../lib/links";
 
@@ -180,6 +181,7 @@ export const HostCard = ({ experience, t, locale }: SectionProps) => {
           </p>
         </div>
       </div>
+      {host.isVerified && <VerifiedHostBadge t={t} withHint />}
       {host.bio && (
         <p className="type-body text-foreground measure text-pretty">
           <bdi>{host.bio}</bdi>

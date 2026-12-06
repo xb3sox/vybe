@@ -6,6 +6,7 @@ import { HttpException } from "@workspace/shared/utils";
 
 import { publicName } from "../../lib/public-name";
 import { isPublic, pick, selectCards, toCard } from "../experiences/queries";
+import { isVerifiedHost } from "../experiences/verified-host";
 import { authorIsActive } from "../reviews/aggregate";
 import { PROFILE_LISTINGS_LIMIT, PROFILE_REVIEWS_PAGE_SIZE } from "./schema";
 
@@ -37,6 +38,7 @@ export const getPublicProfile = async (
       createdAt: user.createdAt,
       banned: user.banned,
       deletedAt: user.deletedAt,
+      isVerified: isVerifiedHost(user.id),
     })
     .from(user)
     .where(eq(user.id, id));
@@ -105,6 +107,7 @@ export const getPublicProfile = async (
     bio: row.bio?.trim() || null,
     memberSince: row.createdAt.toISOString(),
     isHost: row.role === UserRole.HOST,
+    isVerified: row.isVerified,
     rating: {
       average: Math.round((stats[0]?.average ?? 0) * 10) / 10,
       count: stats[0]?.total ?? 0,
