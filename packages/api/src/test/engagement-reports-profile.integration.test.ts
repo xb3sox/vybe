@@ -210,6 +210,8 @@ describe("public profile", () => {
     "id",
     "image",
     "isHost",
+    /* The public trust mark only (#121): a boolean, no date or admin. */
+    "isVerified",
     "listingCount",
     "listings",
     "memberSince",

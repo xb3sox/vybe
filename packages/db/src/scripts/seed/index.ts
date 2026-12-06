@@ -96,6 +96,11 @@ const insertUsers = async (tx: Tx) => {
       updatedAt: new Date(),
     })),
   );
+  /* One verified host and one without the mark, so both card states show (#121). */
+  await tx.insert(schema.hostVerification).values({
+    userId: seedUsers.hostRiyadh.id,
+    verifiedById: seedUsers.admin.id,
+  });
 };
 
 const insertExperiences = async (tx: Tx, items: SeedExperience[]) => {

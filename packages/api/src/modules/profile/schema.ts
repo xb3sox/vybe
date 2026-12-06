@@ -49,6 +49,8 @@ export interface PublicProfileDto {
   bio: string | null;
   memberSince: string;
   isHost: boolean;
+  /** Public trust mark (#121): an admin checked the host's ID and called them. */
+  isVerified: boolean;
   rating: { average: number; count: number };
   listings: ExperienceCardDto[];
   listingCount: number;
