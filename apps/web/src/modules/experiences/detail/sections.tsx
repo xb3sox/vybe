@@ -205,7 +205,27 @@ export const HostCard = ({ experience, t, locale }: SectionProps) => {
   );
 };
 
-/** The listing's cancellation policy. Only tiers the product defines are spelled out. */
+/** Refund tiers per policy, earliest first (rules in `@workspace/payments/pricing`). */
+const POLICY_TIERS = {
+  [CancellationPolicy.FLEXIBLE]: [
+    ["detail.policy.FLEXIBLE.early.when", "detail.policy.FLEXIBLE.early.what"],
+    ["detail.policy.FLEXIBLE.late.when", "detail.policy.FLEXIBLE.late.what"],
+  ],
+  [CancellationPolicy.MODERATE]: [
+    ["detail.policy.MODERATE.early.when", "detail.policy.MODERATE.early.what"],
+    [
+      "detail.policy.MODERATE.middle.when",
+      "detail.policy.MODERATE.middle.what",
+    ],
+    ["detail.policy.MODERATE.late.when", "detail.policy.MODERATE.late.what"],
+  ],
+  [CancellationPolicy.STRICT]: [
+    ["detail.policy.STRICT.early.when", "detail.policy.STRICT.early.what"],
+    ["detail.policy.STRICT.late.when", "detail.policy.STRICT.late.what"],
+  ],
+} as const;
+
+/** The listing's cancellation policy, tier by tier. */
 export const Policy = ({ experience, t }: SectionProps) => {
   const policy = experience.cancellationPolicy;
 
@@ -219,23 +239,19 @@ export const Policy = ({ experience, t }: SectionProps) => {
         {" · "}
         {t(`detail.policy.${policy}.summary`)}
       </p>
-      {policy === CancellationPolicy.FLEXIBLE && (
-        <dl className="divide-border divide-y rounded-xl border">
-          {(["early", "late"] as const).map((tier) => (
-            <div
-              key={tier}
-              className="flex flex-col gap-1 p-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
-            >
-              <dt className="type-body text-foreground font-medium">
-                {t(`detail.policy.FLEXIBLE.${tier}.when`)}
-              </dt>
-              <dd className="type-body text-muted-foreground sm:text-end">
-                {t(`detail.policy.FLEXIBLE.${tier}.what`)}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <dl className="divide-border divide-y rounded-xl border">
+        {POLICY_TIERS[policy].map(([when, what]) => (
+          <div
+            key={when}
+            className="flex flex-col gap-1 p-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+          >
+            <dt className="type-body text-foreground font-medium">{t(when)}</dt>
+            <dd className="type-body text-muted-foreground sm:text-end">
+              {t(what)}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 };

@@ -7,9 +7,16 @@ Owner: Booking + trips slice. Other slices call the functions in `service.ts` �
 
 - `subtotal = unitPrice × guests`, `fee = round(subtotal × 12%)`, `total = subtotal + fee`.
 - Prices are VAT-inclusive: `vat = round(total × 15 / 115)` is a receipt line, not an extra charge.
-- Guest cancel: full refund ≥ 24h before start, `round((total − fee) / 2)` inside 24h, refused at start.
-  Same rule for every policy (only this rule exists today — MODERATE/STRICT need an owner decision).
-- Host / admin / slot cancellation: full refund of everything still held.
+- Guest cancel, by the policy **snapshotted on the booking** (`booking.cancellation_policy`, never the
+  listing's current one); half = `round((total − fee) / 2)`; refused at start for every policy:
+  - FLEXIBLE: full ≥ 24h before start, half inside 24h.
+  - MODERATE: full ≥ 5 days, half from 5 days to 24h, nothing inside 24h.
+  - STRICT: half ≥ 7 days, nothing after.
+- Guest amend (smaller party): FLEXIBLE refunds the whole difference; MODERATE / STRICT refund the
+  dropped seats by the same tier as a cancellation (`amendRefundFor`). An admin amend refunds the
+  whole difference.
+- Host / admin / slot cancellation: full refund of everything still held, for every policy.
+- Whether the host earns the part a guest does not get back is open (#97).
 - All integers in halalas.
 
 ## Flow

@@ -132,11 +132,31 @@
       },
       "MODERATE": {
         "name": "Moderate",
-        "summary": "This host uses the moderate policy. The refund terms are shown at checkout before you pay."
+        "summary": "Free cancellation up to 5 days before the start",
+        "early": {
+          "when": "5 days or more before the start",
+          "what": "Full refund."
+        },
+        "middle": {
+          "when": "From 5 days to 24 hours before the start",
+          "what": "Half of the experience price. The service fee is not refunded."
+        },
+        "late": {
+          "when": "Less than 24 hours before the start",
+          "what": "No refund."
+        }
       },
       "STRICT": {
         "name": "Strict",
-        "summary": "This host uses the strict policy. The refund terms are shown at checkout before you pay."
+        "summary": "Half refund up to 7 days before the start",
+        "early": {
+          "when": "7 days or more before the start",
+          "what": "Half of the experience price. The service fee is not refunded."
+        },
+        "late": {
+          "when": "Less than 7 days before the start",
+          "what": "No refund."
+        }
       }
     },
     "booking": {

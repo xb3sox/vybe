@@ -9,7 +9,7 @@
 import { and, eq } from "@workspace/db";
 import { booking, bookingCharge, experience } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
-import { amendQuoteFor } from "@workspace/payments/pricing";
+import { amendQuoteFor, amendRefundFor } from "@workspace/payments/pricing";
 import {
   BookingChargeKind,
   BookingChargeStatus,
@@ -177,14 +177,21 @@ export const amendBooking = async (input: {
         };
       }
 
-      /* Smaller party (or a free listing): apply now, refund what is no longer owed. */
+      /* Smaller party (or a free listing): apply now. A guest gets the dropped seats back by the
+         booking's own policy; an admin change refunds the whole difference (#122). */
       const held =
         (await settledTotals(tx, paymentRow.id)).held -
         (await openRefundTotal(tx, row.id));
-      const refund = Math.min(
-        -deltaHalalas,
-        Math.max(0, held - quote.totalHalalas),
-      );
+      const owed = isGuest
+        ? amendRefundFor({
+            current: row,
+            next: quote,
+            startsAt: row.startsAt,
+            now,
+            policy: row.cancellationPolicy,
+          })
+        : -deltaHalalas;
+      const refund = Math.min(owed, Math.max(0, held - quote.totalHalalas));
       const plan = await planRefund(tx, {
         booking: row,
         payment: paymentRow,

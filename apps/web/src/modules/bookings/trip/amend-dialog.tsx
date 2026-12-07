@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { formatMoney, useTranslation } from "@workspace/i18n";
-import { amendQuoteFor } from "@workspace/payments/pricing";
+import { amendQuoteFor, amendRefundFor } from "@workspace/payments/pricing";
 import { Button } from "@workspace/ui-web/button";
 import {
   Modal,
@@ -24,6 +24,8 @@ import { toast } from "@workspace/ui-web/toast";
 import { bookingsMutations } from "../lib/api";
 import { GuestStepper } from "./guest-stepper";
 
+import type { CancellationPolicy } from "@workspace/shared/constants";
+
 export interface AmendDialogProps {
   readonly bookingId: string;
   readonly version: number;
@@ -33,6 +35,10 @@ export interface AmendDialogProps {
   readonly maxGuests: number;
   readonly unitPriceHalalas: number;
   readonly totalHalalas: number;
+  readonly serviceFeeHalalas: number;
+  readonly startsAt: string;
+  /** The booking's snapshotted policy. */
+  readonly policy: CancellationPolicy;
   readonly currency: string;
   readonly locale: string;
 }
@@ -52,6 +58,13 @@ export const AmendDialog = (props: AmendDialogProps) => {
     },
     guests,
   );
+  /* Dropped seats are refunded by the booking's own policy (#122). */
+  const refund = amendRefundFor({
+    current: props,
+    next: quote,
+    startsAt: new Date(props.startsAt),
+    policy: props.policy,
+  });
   const money = (halalas: number) =>
     formatMoney(halalas, { locale: props.locale, currency: props.currency });
 
@@ -125,7 +138,9 @@ export const AmendDialog = (props: AmendDialogProps) => {
                 ? t("amend.same")
                 : deltaHalalas > 0
                   ? t("amend.pay", { amount: money(deltaHalalas) })
-                  : t("amend.refund", { amount: money(-deltaHalalas) })}
+                  : refund > 0
+                    ? t("amend.refund", { amount: money(refund) })
+                    : t("amend.refundNone")}
             </p>
           </div>
         </ModalBody>

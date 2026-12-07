@@ -88,6 +88,7 @@
     "newTotal": "New total",
     "pay": "You pay {{amount}} more.",
     "refund": "We refund {{amount}} to your payment method.",
+    "refundNone": "Under this booking's cancellation policy, removing guests now gives no refund.",
     "same": "Choose a different number of guests.",
     "range": "Between {{min}} and {{max}} guests.",
     "submit": "Confirm change",
@@ -102,7 +103,10 @@
     "full": "You get a full refund of {{amount}}.",
     "half": "The session starts in less than 24 hours, so you get back {{amount}} (half the price, without the service fee).",
     "none": "The session has started, so it can no longer be cancelled.",
+    "halfPolicy": "Under this booking's cancellation policy, you get back {{amount}} (half the price, without the service fee).",
+    "noRefund": "Under this booking's cancellation policy, no refund is left. You can still cancel to free your seats.",
     "deadline": "Free cancellation until {{date}}.",
+    "halfDeadline": "Half refund until {{date}}.",
     "reason": "Reason (optional)",
     "reasonPlaceholder": "Tell the host why, if you like",
     "submit": "Cancel booking",
@@ -125,7 +129,6 @@
     "paying": "Opening the payment page…",
     "secure": "You pay on Moyasar's secure page: mada, Apple Pay, STC Pay or card. Vybe never sees your card details.",
     "hold": "We hold your seats for 15 minutes while you pay.",
-    "policy": "Free cancellation until {{date}}. After that, half the price (without the service fee) is refunded until the session starts.",
     "invalid": {
       "title": "This session can't be booked",
       "description": "It may be full, cancelled, or already started. Pick another date on the experience page."
@@ -137,6 +140,12 @@
       "WOMEN_ONLY": "I confirm everyone in my booking is a woman. This session is for women only.",
       "MEN_ONLY": "I confirm everyone in my booking is a man. This session is for men only."
     }
+  },
+  "policy": {
+    "title": "Cancellation policy",
+    "FLEXIBLE": "Free cancellation until {{fullDate}}. After that, half the price (without the service fee) is refunded until the session starts.",
+    "MODERATE": "Free cancellation until {{fullDate}}. Until {{halfDate}}, half the price (without the service fee) is refunded. After that, no refund.",
+    "STRICT": "Until {{halfDate}}, half the price (without the service fee) is refunded. After that, no refund."
   },
   "pay": {
     "title": "Test payment",
