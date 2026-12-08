@@ -16,6 +16,7 @@ import { inviteUrl, whatsAppShareUrl } from "~/modules/experiences/lib/share";
 import { MessageButton } from "~/modules/messages/message-button";
 import { TripReviewSection } from "~/modules/reviews/trip-review-section";
 
+import { policySentence } from "../lib/policy";
 import { Receipt } from "../receipt";
 import { AmendDialog } from "./amend-dialog";
 import { CancelDialog } from "./cancel-dialog";
@@ -124,6 +125,13 @@ export const TripDetail = async ({
       : null;
   const money = (halalas: number) =>
     formatMoney(halalas, { locale, currency: booking.currency });
+  /* The policy snapshotted on the booking, not the listing's current one. */
+  const policy = policySentence({
+    policy: booking.cancellationPolicy,
+    startsAt: booking.startsAt,
+    locale,
+    timeZone: booking.timezone,
+  });
 
   return (
     <div className="flex flex-col gap-8">
@@ -247,6 +255,18 @@ export const TripDetail = async ({
             </Fact>
           </dl>
 
+          {isConfirmed && (
+            <p className="type-small text-muted-foreground flex gap-2">
+              <Icons.Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+              <span>
+                <span className="text-foreground font-medium">
+                  {t("policy.title")}:
+                </span>{" "}
+                {t(policy.key, policy.values)}
+              </span>
+            </p>
+          )}
+
           <div className="flex flex-wrap items-center gap-3">
             <TurboLink
               href={pathsConfig.experiences.experience(experience.slug)}
@@ -276,6 +296,12 @@ export const TripDetail = async ({
                     )}
                     unitPriceHalalas={booking.unitPriceHalalas}
                     totalHalalas={booking.totalHalalas}
+                    serviceFeeHalalas={booking.serviceFeeHalalas}
+                    creditHalalas={
+                      receipt.netPaidHalalas - booking.totalHalalas
+                    }
+                    startsAt={booking.startsAt}
+                    policy={booking.cancellationPolicy}
                     currency={booking.currency}
                     locale={locale}
                   />
@@ -283,6 +309,7 @@ export const TripDetail = async ({
                 <CancelDialog
                   bookingId={booking.id}
                   startsAt={booking.startsAt}
+                  policy={booking.cancellationPolicy}
                   timezone={booking.timezone}
                   totalHalalas={booking.totalHalalas}
                   serviceFeeHalalas={booking.serviceFeeHalalas}
