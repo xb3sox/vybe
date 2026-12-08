@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  amendChargeFor,
   amendQuoteFor,
   amendRefundFor,
   divideRounded,
@@ -238,6 +239,18 @@ describe("amendQuoteFor", () => {
     const current = quoteFor(10_000, 4);
     expect(amendQuoteFor(current, 2).deltaHalalas).toBe(22_400 - 44_800);
     expect(amendQuoteFor(current, 4).deltaHalalas).toBe(0);
+  });
+});
+
+describe("amendChargeFor", () => {
+  it("credits money still held above the current total before charging", () => {
+    /* STRICT 2 → 1 kept 22 400; 1 → 2 again owes nothing more. */
+    expect(amendChargeFor(11_200, 22_400 - 11_200)).toBe(0);
+    /* MODERATE 2 → 1 refunded 5 000: 17 400 held, 5 000 still owed. */
+    expect(amendChargeFor(11_200, 17_400 - 11_200)).toBe(5_000);
+    expect(amendChargeFor(11_200, 0)).toBe(11_200);
+    expect(amendChargeFor(11_200, -500)).toBe(11_200);
+    expect(amendChargeFor(-11_200, 5_000)).toBe(0);
   });
 });
 

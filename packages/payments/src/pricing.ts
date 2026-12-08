@@ -204,6 +204,14 @@ export const amendQuoteFor = (
 };
 
 /**
+ * What a bigger party still has to pay. Money kept from an earlier smaller
+ * party (MODERATE / STRICT keep part of it) is still held above the current
+ * total, so it counts first: the guest never pays twice for the same seat.
+ */
+export const amendChargeFor = (deltaHalalas: number, creditHalalas: number) =>
+  Math.max(0, deltaHalalas - Math.max(0, creditHalalas));
+
+/**
  * Refund owed when a guest shrinks the party. FLEXIBLE keeps its rule (the
  * whole difference back until the start). MODERATE / STRICT refund the dropped
  * seats by the same tier as a cancellation, so a smaller party is never a

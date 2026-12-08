@@ -173,4 +173,41 @@ describe("guest amend by the snapshotted policy", () => {
       refundedHalalas: 5_000,
     });
   });
+
+  /** Drops to 1 guest, then grows back to 2, both at `msBefore` the start. */
+  const shrinkThenRegrow = async (policy: Policy, msBefore: number) => {
+    const booked = await bookUnder(policy);
+    const now = new Date(booked.startsAt.getTime() - msBefore);
+    const version = (await t.bookingOf(booked.bookingId))?.version ?? 0;
+    const amend = (guests: number, at: number) =>
+      t.service.amendBooking({
+        bookingId: booked.bookingId,
+        actor: guestActor(booked.guestId),
+        guests,
+        version: at,
+        now,
+      });
+    await amend(1, version);
+    return { booked, regrown: await amend(2, version + 1) };
+  };
+
+  it("STRICT: seats dropped without a refund are credited when the party grows back", async () => {
+    const { booked, regrown } = await shrinkThenRegrow("STRICT", 3 * DAY);
+    /* The original 22 400 is still held: nothing more to pay. */
+    expect(regrown).toMatchObject({ outcome: "APPLIED", chargeId: null });
+    expect(await t.bookingOf(booked.bookingId)).toMatchObject({
+      guests: 2,
+      totalHalalas: 22_400,
+    });
+  });
+
+  it("MODERATE: growing back after a half refund charges only what was refunded", async () => {
+    const { booked, regrown } = await shrinkThenRegrow("MODERATE", 2 * DAY);
+    expect(regrown.outcome).toBe("PAYMENT_REQUIRED");
+    const charge = (await t.chargesOf(booked.bookingId)).find(
+      (row) => row.id === regrown.chargeId,
+    );
+    /* 22 400 paid, 5 000 refunded, 11 200 total → 6 200 credit, 5 000 to pay. */
+    expect(charge?.amountHalalas).toBe(5_000);
+  });
 });

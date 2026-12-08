@@ -3,13 +3,19 @@
  * original unit price. Requires the booking version the caller read.
  * - bigger party: extra seats held now + an AMEND charge the guest pays at the
  *   provider; applied only by `settleCharge` once the provider confirms it.
+ *   Money still held above the current total (kept by MODERATE / STRICT on an
+ *   earlier drop) is credited first; fully covered → applied now, no charge.
  * - smaller party: seats released + the difference owed back; the refund is
  *   recorded under the lock and sent to the provider after commit.
  */
 import { and, eq } from "@workspace/db";
 import { booking, bookingCharge, experience } from "@workspace/db/schema";
 import { db } from "@workspace/db/server";
-import { amendQuoteFor, amendRefundFor } from "@workspace/payments/pricing";
+import {
+  amendChargeFor,
+  amendQuoteFor,
+  amendRefundFor,
+} from "@workspace/payments/pricing";
 import {
   BookingChargeKind,
   BookingChargeStatus,
@@ -140,17 +146,24 @@ export const amendBooking = async (input: {
       }
 
       const { quote, deltaHalalas } = amendQuoteFor(row, input.guests);
+      const paymentRow = await lockPayment(tx, row.id);
+      if (!paymentRow) throw bookingError("notFound");
+      const held =
+        (await settledTotals(tx, paymentRow.id)).held -
+        (await openRefundTotal(tx, row.id));
+      /* Money kept from an earlier smaller party pays for seats first (#122). */
+      const chargeHalalas = amendChargeFor(
+        deltaHalalas,
+        held - row.totalHalalas,
+      );
       /* Before any seat is held: the provider would refuse a tiny difference. */
-      if (deltaHalalas > 0) assertPayable(deltaHalalas);
+      assertPayable(chargeHalalas);
       const seatDelta = input.guests - row.guests;
       if (seatDelta > 0 && !(await reserveSeats(tx, slot.id, seatDelta))) {
         throw bookingError("soldOut");
       }
 
-      const paymentRow = await lockPayment(tx, row.id);
-      if (!paymentRow) throw bookingError("notFound");
-
-      if (deltaHalalas > 0) {
+      if (chargeHalalas > 0) {
         const [charge] = await tx
           .insert(bookingCharge)
           .values({
@@ -158,7 +171,7 @@ export const amendBooking = async (input: {
             paymentId: paymentRow.id,
             userId: row.guestId,
             kind: BookingChargeKind.AMEND,
-            amountHalalas: deltaHalalas,
+            amountHalalas: chargeHalalas,
             currency: row.currency,
             provider: getPaymentProvider().name,
             guests: input.guests,
@@ -177,20 +190,21 @@ export const amendBooking = async (input: {
         };
       }
 
-      /* Smaller party (or a free listing): apply now. A guest gets the dropped seats back by the
-         booking's own policy; an admin change refunds the whole difference (#122). */
-      const held =
-        (await settledTotals(tx, paymentRow.id)).held -
-        (await openRefundTotal(tx, row.id));
-      const owed = isGuest
-        ? amendRefundFor({
-            current: row,
-            next: quote,
-            startsAt: row.startsAt,
-            now,
-            policy: row.cancellationPolicy,
-          })
-        : -deltaHalalas;
+      /* Smaller party, a free listing or a bigger one already paid for: apply now. A guest gets
+         dropped seats back by the booking's own policy; an admin change refunds the whole
+         difference (#122). */
+      const owed =
+        deltaHalalas >= 0
+          ? 0
+          : isGuest
+            ? amendRefundFor({
+                current: row,
+                next: quote,
+                startsAt: row.startsAt,
+                now,
+                policy: row.cancellationPolicy,
+              })
+            : -deltaHalalas;
       const refund = Math.min(owed, Math.max(0, held - quote.totalHalalas));
       const plan = await planRefund(tx, {
         booking: row,

@@ -15,6 +15,8 @@ Owner: Booking + trips slice. Other slices call the functions in `service.ts` â€
 - Guest amend (smaller party): FLEXIBLE refunds the whole difference; MODERATE / STRICT refund the
   dropped seats by the same tier as a cancellation (`amendRefundFor`). An admin amend refunds the
   whole difference.
+- Bigger party later: money kept on an earlier drop (still held above the current total) pays for
+  the new seats first (`amendChargeFor`); the guest pays only the rest, or nothing.
 - Host / admin / slot cancellation: full refund of everything still held, for every policy.
 - Whether the host earns the part a guest does not get back is open (#97).
 - All integers in halalas.

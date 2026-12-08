@@ -297,6 +297,9 @@ export const TripDetail = async ({
                     unitPriceHalalas={booking.unitPriceHalalas}
                     totalHalalas={booking.totalHalalas}
                     serviceFeeHalalas={booking.serviceFeeHalalas}
+                    creditHalalas={
+                      receipt.netPaidHalalas - booking.totalHalalas
+                    }
                     startsAt={booking.startsAt}
                     policy={booking.cancellationPolicy}
                     currency={booking.currency}

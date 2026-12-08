@@ -86,6 +86,7 @@
     "decrease": "Remove a guest",
     "increase": "Add a guest",
     "newTotal": "New total",
+    "covered": "Already paid: nothing more to pay.",
     "pay": "You pay {{amount}} more.",
     "refund": "We refund {{amount}} to your payment method.",
     "refundNone": "Under this booking's cancellation policy, removing guests now gives no refund.",
