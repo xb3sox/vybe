@@ -224,11 +224,16 @@ export function VybeImage({
     // sr-only span was inert to AT).
     return (
       <div
-        className={cn("absolute inset-0 grid place-items-center bg-muted", className)}
+        className={cn(
+          "absolute inset-0 grid place-items-center bg-linear-to-br from-flame/15 via-muted to-sand",
+          className,
+        )}
         role="img"
         aria-label={alt ? `${alt} — photo unavailable` : "Photo unavailable"}
       >
-        <ImageOff size={20} className="text-muted-foreground/70" aria-hidden />
+        <span className="grid size-10 place-items-center rounded-full border border-border/40 bg-background/60">
+          <ImageOff size={18} className="text-muted-foreground" aria-hidden />
+        </span>
       </div>
     );
   }
