@@ -13,7 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
 const FOCUS_LINK =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded";
+  "relative before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded";
 
 export function Footer() {
   // per-field selectors (same pattern as Navbar): whole-store destructuring
@@ -133,8 +133,8 @@ export function Footer() {
                     <LifeBuoy size={14} aria-hidden /> Contact support
                   </button>
                 </li>
-                <li><LegalLink doc="terms" className={cn("inline-flex items-center gap-1 font-semibold text-foreground hover:underline", FOCUS_LINK)}>Terms of Service</LegalLink></li>
-                <li><LegalLink doc="privacy" className={cn("inline-flex items-center gap-1 font-semibold text-foreground hover:underline", FOCUS_LINK)}>Privacy Policy</LegalLink></li>
+                <li><LegalLink doc="terms" className={cn("inline-flex items-center gap-1 hover:text-foreground", FOCUS_LINK)}>Terms of Service</LegalLink></li>
+                <li><LegalLink doc="privacy" className={cn("inline-flex items-center gap-1 hover:text-foreground", FOCUS_LINK)}>Privacy Policy</LegalLink></li>
               </ul>
             </div>
             <div>

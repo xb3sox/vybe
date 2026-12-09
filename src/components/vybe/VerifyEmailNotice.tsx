@@ -80,9 +80,10 @@ export function VerifyEmailNotice() {
           setDevUrl(null);
           setOpen(true);
         }}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        aria-label="Verify email"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
-        <Mail size={14} aria-hidden /> Verify email
+        <Mail size={14} aria-hidden /> <span className="hidden sm:inline">Verify email</span>
       </button>
 
       <AlertDialog

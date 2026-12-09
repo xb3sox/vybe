@@ -8,7 +8,7 @@ import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { useVybe, decodeHash } from "@/lib/store";
 import { get } from "@/lib/api";
-import { Navbar, MobileTopSearch, MobileTabBar } from "./Navbar";
+import { Navbar, MobileTabBar } from "./Navbar";
 import { Footer } from "./Footer";
 import { AuthModal } from "./AuthModal";
 import { BookingModal } from "./BookingModal";
@@ -346,9 +346,7 @@ export function VybeApp() {
           Skip to content
         </a>
         <Navbar />
-        {/* search lives only in the header: global mobile top search (self-hides md+) */}
-        <MobileTopSearch />
-        <main id="main" tabIndex={-1} aria-label={viewTitle} className="flex-1">
+        <main id="main" tabIndex={-1} aria-label={viewTitle} className="flex-1 outline-none">
           <AnimatePresence mode="wait">
             <motion.div
               // [R5-C-1] the messages view manages conversation sub-selection
