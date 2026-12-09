@@ -43,4 +43,5 @@ qa/
 qa-artifacts/
 tool-results/
 download/
-.claude
+.claude/*
+!.claude/skills/

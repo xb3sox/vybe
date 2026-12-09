@@ -706,7 +706,7 @@ export function ExperienceView({ id }: { id: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <CategoryChip categoryKey={exp.category} />
             {exp.featured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background">
+              <span className="inline-flex items-center gap-1 rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background dark:bg-secondary dark:text-foreground">
                 <Zap size={11} aria-hidden /> Trending now
               </span>
             )}
@@ -805,14 +805,10 @@ export function ExperienceView({ id }: { id: string }) {
                 {/* [R36/QA1-2] honest fallback: coordinates + map are public
                     right below — the old "shared after booking" claim was false */}
                 <p className="font-semibold">{exp.meetingPoint || "Meeting point & map below"}</p>
-                <p className="text-sm text-muted-foreground">{exp.city}, {exp.country} · coordinates {exp.lat.toFixed(3)}, {exp.lng.toFixed(3)}</p>
+                <p className="text-sm text-muted-foreground">{exp.city}, {exp.country}</p>
               </div>
             </div>
             <div className="mt-3 h-44 overflow-hidden rounded-2xl vybe-map-grid relative border border-border" aria-hidden>
-              <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 40" preserveAspectRatio="none">
-                <path d="M0,25 Q25,18 50,24 T100,20" fill="none" stroke="var(--border)" strokeWidth="0.8" strokeDasharray="2 1.6" />
-                <path d="M20,0 Q30,15 22,40" fill="none" stroke="var(--border)" strokeWidth="0.8" strokeDasharray="2 1.6" />
-              </svg>
               <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
                 <span className="relative grid place-items-center">
                   <span className="absolute h-6 w-6 rounded-full bg-primary opacity-40" />
@@ -918,7 +914,6 @@ export function ExperienceView({ id }: { id: string }) {
                 <div className="mt-4 flex flex-col gap-6 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center">
                   <div className="text-center sm:min-w-[110px]">
                     <p className="font-display text-5xl font-bold">{exp.rating.toFixed(1)}</p>
-                    <div className="mt-1 flex justify-center"><RatingStars rating={exp.rating} size={16} /></div>
                     <p className="mt-1 text-xs text-muted-foreground">{exp.reviewCount} {exp.reviewCount === 1 ? "review" : "reviews"}</p>
                   </div>
                   <div className="flex-1 space-y-1.5">
@@ -943,7 +938,7 @@ export function ExperienceView({ id }: { id: string }) {
                     })()}
                   </div>
                 </div>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div className={cn("mt-5 grid gap-4", reviews.reviews.length > 1 && "sm:grid-cols-2")}>
                   {/* R44 unboxed: individual reviews are flat blocks over a
                       hairline top rule (Airbnb pattern) — avatar/name/rating row
                       and comment unchanged */}
@@ -1070,8 +1065,8 @@ export function ExperienceView({ id }: { id: string }) {
               slotsId="slot-picker"
               guestsHint={
                 <p className="mt-1.5 text-[11px] text-muted-foreground">
-                  {guests} {guests === 1 ? "guest" : "guests"} · max {slotGuestCap}
-                  {selectedSlot && selectedSlot.spotsLeft < exp.maxGuests ? ` (${selectedSlot.spotsLeft} left on this date)` : ""}
+                  {guests} {guests === 1 ? "guest" : "guests"}
+                  {selectedSlot ? ` · ${selectedSlot.spotsLeft} ${selectedSlot.spotsLeft === 1 ? "spot" : "spots"} left on this date` : ` · max ${slotGuestCap}`}
                 </p>
               }
               slotsHeading={

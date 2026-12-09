@@ -491,7 +491,7 @@ async function main() {
         "A half-day traditional dhow sail tracing the pearling routes that built the Gulf. Descendants of pearl-diving families demonstrate free-diving breath techniques, tell the songs of the crews, and pass round pearls at various grades so you learn to judge them like a merchant. Includes a proper Gulf lunch aboard and a swim stop in a cove the charts still mark wrong.",
       category: "city", tags: ["culture", "adventure", "foodie"], city: "Jeddah" as keyof typeof CITIES,
       jitter: [0.01, 0.02] as [number, number], price: 79, durationMins: 240, maxGuests: 12,
-      groups: ["19"], imgN: 3,
+      groups: ["18"], imgN: 3,
       highlights: ["Traditional dhow sail", "Live pearl-grading demo", "Gulf lunch aboard", "Hidden cove swim"],
       included: ["Dhow sail", "Lunch", "Pearl demo", "Swim stop"],
       toBring: ["Swimwear", "Sun hat"],

@@ -69,6 +69,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "db/**",
     "public/**",
     "qa-artifacts/**",
+    ".claude/**",
   ]
 }];
 

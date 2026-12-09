@@ -15,7 +15,6 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from 
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Logo, Avatar } from "./Brand";
-import { SearchBar } from "./SearchBar";
 import { VerifyEmailNotice } from "./VerifyEmailNotice";
 import { useVybe } from "@/lib/store";
 import { get, patch } from "@/lib/api";
@@ -103,7 +102,7 @@ export function Navbar() {
           <Logo onClick={() => navigate({ name: "discover" })} />
         </span>
 
-        {/* search: desktop instant suggestions (mobile keeps MobileTopSearch).
+        {/* search: desktop instant suggestions (mobile has the header search jump).
             R45: hidden on discover — the hero SearchBar owns search there (the
             same rule the mobile MobileSearchJump already follows), so the
             landing's top band carries ONE search, not two. */}
@@ -201,7 +200,7 @@ export function Navbar() {
               <Button variant="ghost" onClick={() => openAuth("login")} className="rounded-full px-2 text-sm sm:px-4">
                 Sign in
               </Button>
-              <Button variant="flame" onClick={() => openAuth("register")} className="rounded-full px-2.5 text-sm sm:px-4">
+              <Button variant="flame" onClick={() => openAuth("register")} className="hidden rounded-full px-2.5 text-sm sm:px-4 md:inline-flex">
                 Join VYBE
               </Button>
             </div>
@@ -896,8 +895,8 @@ function NotificationBell() {
 
 // ---------- mobile search jump (R23) ----------
 
-// [R45-D7] discover-only: on SEARCH_VIEWS the MobileTopSearch bar already
-// owns mobile search, and everywhere else this button yanked the user off
+// [R45-D7] discover-only: the old MobileTopSearch bar (removed) once
+// owned mobile search, and everywhere else this button yanked the user off
 // their page to discover (with the #hero-search scroll silently no-oping —
 // the anchor does not exist off-discover). On discover it stays: the hero
 // SearchBar owns search, and scrolling back to it was unreachable once the
@@ -928,29 +927,6 @@ function MobileSearchJump() {
     >
       <Search size={18} />
     </Button>
-  );
-}
-
-// views where the global mobile search bar is relevant; hidden on dashboards,
-// the experience view (it has a sticky booking bar) and messages. Discover is
-// excluded too (R20): the hero SearchBar is the only search surface there, so
-// the global bar no longer stacks a second search input on the first screen.
-const SEARCH_VIEWS = new Set(["trips", "wishlist", "communities", "profile"]);
-
-// [P1-c/R44] the global mobile top search now renders the CANONICAL SearchBar
-// (Where / When / Who, draft-commit, store sync, submit → discover results)
-// instead of a hand-rolled query-only duplicate — one search pattern wherever
-// search matters. The submit contract (commit + land on the results grid)
-// moved into SearchBar itself. Still mobile-only (md:hidden) and still gated to
-// SEARCH_VIEWS: desktop keeps the header instant search, and dashboards /
-// experience / messages stay excluded as before.
-export function MobileTopSearch() {
-  const viewName = useVybe((s) => s.view.name);
-  if (!SEARCH_VIEWS.has(viewName)) return null;
-  return (
-    <div className="px-4 pb-3 md:hidden">
-      <SearchBar />
-    </div>
   );
 }
 

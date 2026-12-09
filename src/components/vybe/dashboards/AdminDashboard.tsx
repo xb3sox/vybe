@@ -275,7 +275,9 @@ const tierCursorOf = (r: { status: string; createdAt: string; id: string }) =>
 function useAdminServerTab<T extends { id: string; status: string; createdAt: string }>(
   tab: AdminTabName,
   fallback: T[] | undefined,
-  cursorOf: (row: T) => string
+  cursorOf: (row: T) => string,
+  // the overview payload's row cap for this tab: a shorter fallback is the whole table
+  cap: number
 ) {
   const [query, setQuery] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
@@ -346,10 +348,14 @@ function useAdminServerTab<T extends { id: string; status: string; createdAt: st
   // must win: `??` fell through to the unfiltered payload-seed cursor and
   // left Load more clickable forever on any short search page (the server
   // honestly said no-more; the client kept handing back the seed).
+  // everything loaded (rows >= server total, or a payload shorter than its
+  // cap) hides Load more even if a cursor remains
   const nextCursor =
     page !== null
-      ? page.nextCursor
-      : fallback && fallback.length > 0
+      ? page.rows.length >= page.total
+        ? null
+        : page.nextCursor
+      : fallback && fallback.length >= cap
         ? cursorOf(fallback[fallback.length - 1])
         : null;
 
@@ -565,11 +571,6 @@ const fmtDateTime = (iso: string) =>
     minute: "2-digit",
   });
 
-function pctDelta(cur: number, prev: number): number | null {
-  if (prev > 0) return Math.round(((cur - prev) / prev) * 100);
-  return cur > 0 ? 100 : null;
-}
-
 // identity pills come from the shared bits primitives (E-4/E-6)
 
 const TARGET_META: Record<string, { label: string; cls: string }> = {
@@ -721,7 +722,7 @@ const KpiCard = memo(function KpiCard({
           <Icon size={17} />
         </span>
         {kpi.cta && (
-          <span className="inline-flex items-center gap-0.5 text-xs font-bold text-flame">
+          <span className="inline-flex items-center gap-0.5 text-xs font-bold text-flame-deep">
             {kpi.cta}
             <ArrowRight size={12} />
           </span>
@@ -877,6 +878,14 @@ export function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState("overview");
+  // keep the active tab visible when the strip scrolls (mobile)
+  const tabStripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    tabStripRef.current
+      ?.querySelector('[role="tab"][data-state="active"]')
+      ?.scrollIntoView({ inline: "center", block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [tab]);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   // [R64-A] the five big tables read their rows through server-tab hooks:
   // each starts on the overview payload's slice (the first paint) and moves
@@ -884,7 +893,7 @@ export function AdminDashboard() {
   // statusFilter (and the reports tab's reportFilter) are now the hooks'
   // search/status state — the search inputs and the FilterPills stay
   // byte-identical, their setters just route to the server params now.
-  const usersTab = useAdminServerTab<AdminUserRow>("users", data?.users, flatCursorOf);
+  const usersTab = useAdminServerTab<AdminUserRow>("users", data?.users, flatCursorOf, 200);
   const {
     query: userQuery,
     setQuery: setUserQuery,
@@ -894,18 +903,19 @@ export function AdminDashboard() {
   const experiencesTab = useAdminServerTab<AdminExperienceRow>(
     "experiences",
     data?.experiences,
-    tierCursorOf
+    tierCursorOf,
+    200
   );
-  const reportsTab = useAdminServerTab<AdminReportRow>("reports", data?.reports, tierCursorOf);
+  const reportsTab = useAdminServerTab<AdminReportRow>("reports", data?.reports, tierCursorOf, 100);
   const {
     query: reportQuery,
     setQuery: setReportQuery,
     status: reportFilter,
     setStatus: setReportFilter,
   } = reportsTab;
-  const payoutsTab = useAdminServerTab<AdminPayoutRow>("payouts", data?.payouts, tierCursorOf);
+  const payoutsTab = useAdminServerTab<AdminPayoutRow>("payouts", data?.payouts, tierCursorOf, 100);
   const { query: payoutQuery, setQuery: setPayoutQuery } = payoutsTab;
-  const bookingsTab = useAdminServerTab<AdminBookingRow>("bookings", data?.bookings, flatCursorOf);
+  const bookingsTab = useAdminServerTab<AdminBookingRow>("bookings", data?.bookings, flatCursorOf, 80);
   const { query: bookingQuery, setQuery: setBookingQuery } = bookingsTab;
   // [R64-A] post-action server-tab refresh registry (the latest-ref pattern,
   // sanctioned by the relaxed purity rules): re-assigned on every render so
@@ -938,7 +948,7 @@ export function AdminDashboard() {
   // [R61/2-b] the moderation queue's status lens over the same reports array
   // [R61 polish/R63] moderation "Open-first" default lens — the actionable
   // queue greets the admin, not the settled tail
-  const [moderationFilter, setModerationFilter] = useState<ReportFilter>("OPEN");
+  const [moderationPick, setModerationPick] = useState<ReportFilter | null>(null);
   const [suspendTarget, setSuspendTarget] = useState<{
     user: AdminUserRow;
     action: "suspend" | "activate";
@@ -1495,6 +1505,10 @@ export function AdminDashboard() {
       DISMISSED: contentReports.filter((r) => r.status === "DISMISSED").length,
     } as Record<ReportFilter, number>;
   }, [contentReports]);
+  // default "Open", or "All" when nothing is open but history exists; an
+  // admin's own pick always wins
+  const moderationFilter: ReportFilter =
+    moderationPick ?? (moderationCounts.OPEN === 0 && moderationCounts.ALL > 0 ? "ALL" : "OPEN");
   const filteredModeration = useMemo(
     () =>
       moderationFilter === "ALL"
@@ -1543,15 +1557,15 @@ export function AdminDashboard() {
 
   const kpis = useMemo<KpiDef[]>(() => {
     if (!stats) return [];
-    const signups = stats.signupsByMonth;
-    const monthly = stats.bookingsByMonth;
+    // no vs-last-month chips: only monthly totals exist and the newest bucket
+    // is the in-progress month, so any delta would compare partial vs full
     return [
       {
         label: "Total users",
         value: fmtInt(stats.users),
         icon: Users2,
         iconCls: "bg-flame/10 text-flame-deep",
-        trend: pctDelta(signups.at(-1)?.count ?? 0, signups.at(-2)?.count ?? 0),
+        trend: null,
         sub: `${fmtInt(stats.hosts)} hosts · ${fmtInt(stats.businesses)} businesses`,
       },
       {
@@ -1559,7 +1573,7 @@ export function AdminDashboard() {
         value: fmtInt(stats.bookings),
         icon: CalendarCheck,
         iconCls: "bg-success/12 text-success-strong",
-        trend: pctDelta(monthly.at(-1)?.bookings ?? 0, monthly.at(-2)?.bookings ?? 0),
+        trend: null,
         sub: "all-time, excl. cancellations",
       },
       {
@@ -1567,7 +1581,7 @@ export function AdminDashboard() {
         value: formatUsd(stats.gmv),
         icon: Banknote,
         iconCls: "bg-warning/12 text-warning-strong",
-        trend: pctDelta(monthly.at(-1)?.gmv ?? 0, monthly.at(-2)?.gmv ?? 0),
+        trend: null,
         // [R45-D4] fees + refunds folded into the GMV card as sub-lines —
         // two full tiles for non-actionable lifetime reads were trophies,
         // and the strip is 6 tiles (4 metrics + 2 jump CTAs) now
@@ -1718,7 +1732,10 @@ export function AdminDashboard() {
 
       {/* ===== tabs ===== */}
       <Tabs value={tab} onValueChange={setTab} className="mt-6">
-        <div className="overflow-x-auto no-scrollbar pb-1">
+        <div
+          ref={tabStripRef}
+          className="overflow-x-auto no-scrollbar pb-1 max-sm:pe-8 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
+        >
           <TabsList className="h-auto w-fit rounded-full p-1">
             <TabsTrigger value="overview" className="rounded-full px-4 py-2 text-sm font-semibold">
               Overview
@@ -1738,7 +1755,7 @@ export function AdminDashboard() {
             <TabsTrigger value="reports" className="rounded-full px-4 py-2 text-sm font-semibold">
               Reports
               {openReports.length > 0 && (
-                <CountBadge count={openReports.length} className="ms-1 h-5 min-w-5 bg-volt px-1.5 text-volt-ink" />
+                <CountBadge count={openReports.length} className="ms-1 h-5 min-w-5 px-1.5" />
               )}
             </TabsTrigger>
             {/* [R61/2-b] community-content moderation queue (POST/REVIEW reports
@@ -1756,7 +1773,7 @@ export function AdminDashboard() {
             <TabsTrigger value="payouts" className="rounded-full px-4 py-2 text-sm font-semibold">
               Payouts
               {pendingPayouts.length > 0 && (
-                <CountBadge count={pendingPayouts.length} className="ms-1 h-5 min-w-5 bg-warning/15 px-1.5 text-warning-strong" />
+                <CountBadge count={pendingPayouts.length} className="ms-1 h-5 min-w-5 px-1.5" />
               )}
             </TabsTrigger>
           </TabsList>
@@ -1786,7 +1803,7 @@ export function AdminDashboard() {
               {/* charts */}
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="rounded-2xl border border-border bg-card p-5">
-                  <h3 className="font-display text-base font-bold">Signups</h3>
+                  <h2 className="font-display text-base font-bold">Signups</h2>
                   <p className="text-xs text-muted-foreground">New accounts per month</p>
                   <div className="mt-4 h-60">
                     <figure className="h-full">
@@ -1836,7 +1853,7 @@ export function AdminDashboard() {
                 <div className="rounded-2xl border border-border bg-card p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="font-display text-base font-bold">Bookings &amp; GMV</h3>
+                      <h2 className="font-display text-base font-bold">Bookings &amp; GMV</h2>
                       <p className="text-xs text-muted-foreground">Monthly volume and value</p>
                     </div>
                     <div className="flex items-center gap-3 text-[11px] font-semibold text-muted-foreground">
@@ -1891,7 +1908,9 @@ export function AdminDashboard() {
                               width={44}
                               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                               tickFormatter={(v: number) =>
-                                v >= 1000 ? `$${Math.round(v / 1000)}k` : `$${Math.round(v)}`
+                                v >= 1000
+                                  ? `$${(v / 1000).toFixed(v < 10000 ? 1 : 0).replace(/\.0$/, "")}k`
+                                  : `$${Math.round(v)}`
                               }
                             />
                             <RTooltip
@@ -1927,7 +1946,7 @@ export function AdminDashboard() {
               <div className="rounded-2xl border border-border bg-card p-5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-display text-base font-bold">Recent bookings</h3>
+                    <h2 className="font-display text-base font-bold">Recent bookings</h2>
                     {/* [R64-A] the count moved out of the subtitle (Load more
                         grows the list past any fixed "15") — the chip carries
                         the live count; the subtitle stays descriptive */}
@@ -1956,16 +1975,16 @@ export function AdminDashboard() {
                     aria-controls="admin-bookings-table"
                   />
                 </div>
-                <div id="admin-bookings-table" className="mt-4 max-h-96 overflow-auto vybe-scroll rounded-xl border border-border hidden md:block">
+                <div id="admin-bookings-table" className="mt-4 overflow-x-auto vybe-scroll rounded-xl border border-border hidden md:block">
                   {visibleBookings.length > 0 ? (
-                    <Table className="min-w-[720px]">
+                    <Table className="min-w-[520px] lg:min-w-[720px]">
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
                           <TableHead className="pl-4">Code</TableHead>
                           <TableHead>Guest</TableHead>
                           <TableHead>Experience</TableHead>
-                          <TableHead>Starts</TableHead>
-                          <TableHead className="text-right">Guests</TableHead>
+                          <TableHead className="hidden lg:table-cell">Starts</TableHead>
+                          <TableHead className="hidden text-right lg:table-cell">Guests</TableHead>
                           <TableHead className="text-right">Amount</TableHead>
                           <TableHead className="pr-4 text-right">Status</TableHead>
                         </TableRow>
@@ -1978,10 +1997,10 @@ export function AdminDashboard() {
                             </TableCell>
                             <TableCell className="font-medium">{b.guestName}</TableCell>
                             <TableCell className="max-w-56 truncate">{b.experienceTitle}</TableCell>
-                            <TableCell className="text-muted-foreground">
+                            <TableCell className="hidden text-muted-foreground lg:table-cell">
                               {fmtDateTime(b.startAt)}
                             </TableCell>
-                            <TableCell className="text-right">{b.guests}</TableCell>
+                            <TableCell className="hidden text-right lg:table-cell">{b.guests}</TableCell>
                             <TableCell className="text-right font-display font-bold">
                               {formatUsd(b.totalAmount)}
                             </TableCell>
@@ -2006,17 +2025,10 @@ export function AdminDashboard() {
                 </div>
                 {/* mobile: stacked cards instead of sideways scroll (F1-7) */}
                 <div className="mt-4 space-y-2 md:hidden">
-                  {/* [R5-C-7/R64-A] disclose the mobile 15-slice (new here — the
-                      card silently truncated before); counts the loaded source
-                      (server page or payload slice) */}
-                  {bookingsTab.rows.length > 15 && (
-                    <p className="px-1 text-xs text-muted-foreground">
-                      Showing first 15 of {fmtInt(bookingsTab.rows.length)}. Open the bookings table
-                      on a wider screen to review the rest.
-                    </p>
-                  )}
+                  {/* Load more below reveals the rest: the 15-row first paint
+                      widens to the server page once it runs */}
                   {bookingsTab.rows.length > 0 ? (
-                    bookingsTab.rows.slice(0, 15).map((b) => <MobileBookingCard key={b.id} booking={b} />)
+                    visibleBookings.map((b) => <MobileBookingCard key={b.id} booking={b} />)
                   ) : (
                     <EmptyState
                       icon={CalendarCheck}
@@ -2216,7 +2228,10 @@ export function AdminDashboard() {
                 <TabErrorBanner message={experiencesTab.error} onRetry={experiencesTab.retry} />
               )}
               {experiencesTab.loading && <TabFetchingRow label="Searching listings…" />}
-              {experiencesTab.nextCursor && (
+              {experiencesTab.nextCursor &&
+                (pendingExps.length > 0 ||
+                  (showArchived && archivedExps.length > 0) ||
+                  (showLive && liveExps.length > 0)) && (
                 <TabLoadMore
                   label="Load more listings"
                   loading={experiencesTab.loading}
@@ -2363,7 +2378,7 @@ export function AdminDashboard() {
                   )
                 )}
 
-                <div id="admin-users-table" className="mt-4 max-h-96 overflow-auto vybe-scroll rounded-xl border border-border hidden md:block">
+                <div id="admin-users-table" className="mt-4 overflow-x-auto vybe-scroll rounded-xl border border-border hidden md:block">
                   {filteredUsers.length === 0 ? (
                     /* [R61/2-b] shared EmptyState (bits) for the filtered-to-zero
                        case — one presentation across every admin table; inside
@@ -2376,15 +2391,15 @@ export function AdminDashboard() {
                       className="rounded-xl border-none p-8 sm:p-10"
                     />
                   ) : (
-                    <Table className="min-w-[760px]">
+                    <Table className="min-w-[560px] lg:min-w-[760px]">
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
                           <TableHead className="pl-4">User</TableHead>
                           <TableHead>Role</TableHead>
                           <TableHead>Status</TableHead>
-                          <TableHead>Rating</TableHead>
+                          <TableHead className="hidden lg:table-cell">Rating</TableHead>
                           <TableHead className="text-right">Bookings</TableHead>
-                          <TableHead>Joined</TableHead>
+                          <TableHead className="hidden lg:table-cell">Joined</TableHead>
                           <TableHead className="pr-4 text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -2427,7 +2442,7 @@ export function AdminDashboard() {
                             <TableCell>
                               <StatusBadge status={u.status} />
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="hidden lg:table-cell">
                               {u.rating > 0 ? (
                                 <RatingStars rating={u.rating} size={12} />
                               ) : (
@@ -2437,7 +2452,7 @@ export function AdminDashboard() {
                             <TableCell className="text-right text-sm font-semibold">
                               {fmtInt(u.bookingCount)}
                             </TableCell>
-                            <TableCell className="text-xs text-muted-foreground">
+                            <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
                               {formatDateShort(u.createdAt)}
                             </TableCell>
                             <TableCell className="pr-4 text-right">
@@ -2749,7 +2764,7 @@ export function AdminDashboard() {
                   />
                 </div>
               ) : (
-                <div id="admin-reports-grid" className="mt-4 grid max-h-96 gap-3 overflow-y-auto vybe-scroll pr-1 lg:grid-cols-2">
+                <div id="admin-reports-grid" className="mt-4 grid gap-3 lg:grid-cols-2">
                   {filteredReports.map((r) => {
                     // [F21] navigate to the reported target when its surface
                     // exists: EXPERIENCE/REVIEW -> experience view, POST ->
@@ -2857,7 +2872,7 @@ export function AdminDashboard() {
                         label={filterLabel(value)}
                         count={moderationCounts[value]}
                         selected={moderationFilter === value}
-                        onClick={() => setModerationFilter(value)}
+                        onClick={() => setModerationPick(value)}
                       />
                     ))}
                   </div>
@@ -2891,14 +2906,14 @@ export function AdminDashboard() {
                   />
                 ) : (
                   <>
-                    <div className="mt-4 max-h-96 overflow-auto vybe-scroll rounded-xl border border-border hidden md:block">
-                      <Table className="min-w-[880px]">
+                    <div className="mt-4 overflow-x-auto vybe-scroll rounded-xl border border-border hidden md:block">
+                      <Table className="min-w-[640px] lg:min-w-[880px]">
                         <TableHeader>
                           <TableRow className="hover:bg-transparent">
                             <TableHead className="pl-4">Reported content</TableHead>
                             <TableHead>Reason</TableHead>
-                            <TableHead>Reporter</TableHead>
-                            <TableHead>Filed</TableHead>
+                            <TableHead className="hidden lg:table-cell">Reporter</TableHead>
+                            <TableHead className="hidden lg:table-cell">Filed</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead className="pr-4 text-right">Actions</TableHead>
                           </TableRow>
@@ -2968,7 +2983,7 @@ export function AdminDashboard() {
                                     <ReasonIcon size={12} aria-hidden /> {reason.label}
                                   </span>
                                 </TableCell>
-                                <TableCell>
+                                <TableCell className="hidden lg:table-cell">
                                   <div className="flex items-center gap-2">
                                     <Avatar
                                       name={r.reporter.name}
@@ -2978,7 +2993,7 @@ export function AdminDashboard() {
                                     <span className="text-sm font-medium">{r.reporter.name}</span>
                                   </div>
                                 </TableCell>
-                                <TableCell className="text-xs text-muted-foreground">
+                                <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
                                   {relativeTime(r.createdAt)}
                                 </TableCell>
                                 <TableCell>
@@ -3267,26 +3282,25 @@ export function AdminDashboard() {
                     </p>
                   )
                 )}
-                <div id="admin-payouts-table" className="mt-4 max-h-96 overflow-auto vybe-scroll rounded-xl border border-border hidden md:block">
+                <div id="admin-payouts-table" className="mt-4 overflow-x-auto vybe-scroll rounded-xl border border-border hidden md:block">
                   {payoutsTab.rows.length > 0 ? (
                     /* [A3-M5/R63] min-widths widened one slot for the
                        Destination column (the R60-C note-column rhythm) */
-                    <Table className={anyPayoutNote ? "min-w-[840px]" : "min-w-[720px]"}>
+                    <Table className={anyPayoutNote ? "min-w-[600px] lg:min-w-[840px]" : "min-w-[480px] lg:min-w-[720px]"}>
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
                           <TableHead className="pl-4">Host</TableHead>
                           <TableHead>Method</TableHead>
                           {/* [A3-M5/R63] destination column — the overview's
                               stamped label, muted em dash on legacy nulls */}
-                          <TableHead>Destination</TableHead>
+                          <TableHead className="hidden lg:table-cell">Destination</TableHead>
                           <TableHead className="text-right">Amount</TableHead>
                           <TableHead>Status</TableHead>
-                          <TableHead>Requested</TableHead>
+                          <TableHead className="hidden lg:table-cell">Requested</TableHead>
+                          {/* [R60-C] Note column appears only when some row carries
+                              one; every row then renders a cell so Actions stays last */}
+                          {anyPayoutNote && <TableHead className="hidden lg:table-cell">Note</TableHead>}
                           <TableHead className="pr-4 text-right">Actions</TableHead>
-                          {/* [R60-C] trailing Note column appears only when some
-                              row carries one — note-less rows render no cell,
-                              and the last position keeps every row aligned */}
-                          {anyPayoutNote && <TableHead className="pe-4">Note</TableHead>}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -3298,11 +3312,11 @@ export function AdminDashboard() {
                                 <span className="text-sm font-semibold">{p.hostName}</span>
                               </div>
                             </TableCell>
-                            <TableCell className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              {p.method.replace(/_/g, " ")}
+                            <TableCell className="text-xs font-semibold text-muted-foreground">
+                              {p.method.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}
                             </TableCell>
                             <TableCell
-                              className="max-w-44 truncate text-xs text-muted-foreground"
+                              className="hidden max-w-44 truncate text-xs text-muted-foreground lg:table-cell"
                               title={p.destinationLabel ?? undefined}
                             >
                               {p.destinationLabel ?? (
@@ -3318,9 +3332,24 @@ export function AdminDashboard() {
                             <TableCell>
                               <StatusBadge status={p.status} />
                             </TableCell>
-                            <TableCell className="text-xs text-muted-foreground">
+                            <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
                               {relativeTime(p.createdAt)}
                             </TableCell>
+                            {/* [R60-C] quiet rejection note — truncated with the
+                                full text on the title attr; muted dash when null */}
+                            {anyPayoutNote && (
+                              <TableCell
+                                className="hidden max-w-48 truncate text-xs text-muted-foreground lg:table-cell"
+                                title={p.note ?? undefined}
+                              >
+                                {p.note ?? (
+                                  <>
+                                    <span aria-hidden="true">&mdash;</span>
+                                    <span className="sr-only">No note</span>
+                                  </>
+                                )}
+                              </TableCell>
+                            )}
                             <TableCell className="pr-4 text-right">
                               {p.status === "PENDING" ? (
                                 <div className="flex justify-end gap-2">
@@ -3354,16 +3383,6 @@ export function AdminDashboard() {
                                 <span className="text-xs text-muted-foreground"><span aria-hidden="true">&mdash;</span><span className="sr-only">No actions available</span></span>
                               )}
                             </TableCell>
-                            {/* [R60-C] quiet rejection note — truncated with the
-                                full text on the title attr; no cell when null */}
-                            {p.note ? (
-                              <TableCell
-                                className="pe-4 max-w-48 truncate text-xs text-muted-foreground"
-                                title={p.note}
-                              >
-                                {p.note}
-                              </TableCell>
-                            ) : null}
                           </TableRow>
                         ))}
                       </TableBody>
@@ -3384,14 +3403,8 @@ export function AdminDashboard() {
                 <div className="mt-4 space-y-2 md:hidden">
                   {payoutsTab.rows.length > 0 ? (
                     <>
-                      {/* [R5-C-7] disclose the mobile cap instead of silently truncating
-                          ([R64-A] counts the loaded source — server page or payload slice) */}
-                      {payoutsTab.rows.length > 15 && (
-                        <p className="px-1 text-xs text-muted-foreground">
-                          Showing first 15 of {fmtInt(payoutsTab.rows.length)}. Open the payouts table on a wider screen to review the rest.
-                        </p>
-                      )}
-                      {payoutsTab.rows.slice(0, 15).map((p) => (
+                      {/* Load more below reveals the rest: 15-row first paint, full server page after */}
+                      {(payoutsTab.serverMode ? payoutsTab.rows : payoutsTab.rows.slice(0, 15)).map((p) => (
                       <div key={p.id} className="rounded-2xl border border-border bg-card p-4">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2.5">
@@ -3401,8 +3414,8 @@ export function AdminDashboard() {
                           <StatusBadge status={p.status} />
                         </div>
                         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-                          <span className="font-semibold uppercase tracking-wide text-muted-foreground">
-                            {p.method.replace(/_/g, " ")}
+                          <span className="font-semibold text-muted-foreground">
+                            {p.method.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}
                           </span>
                           <span className="text-muted-foreground">{relativeTime(p.createdAt)}</span>
                           <span className="font-display text-sm font-bold">{formatUsd(p.amount)}</span>

@@ -628,9 +628,9 @@ export function HostDashboard({ initialCreate = false }: { initialCreate?: boole
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, delay: 0.05 }}
-        className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+        className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
-        <div className="col-span-2 rounded-2xl bg-flame-gradient p-5 text-white sm:col-span-1">
+        <div className="col-span-2 rounded-2xl bg-flame-gradient p-5 text-white">
           <div className="flex items-center gap-2 text-white">
             <Wallet size={16} />
             <span className="text-xs font-semibold uppercase tracking-wide">Available to withdraw</span>
@@ -654,7 +654,7 @@ export function HostDashboard({ initialCreate = false }: { initialCreate?: boole
           label="Avg rating"
           value={stats.avgRating > 0 ? stats.avgRating.toFixed(1) : "New"}
           star
-          sub={`${stats.reviewCount} reviews`}
+          sub={`${stats.reviewCount} ${stats.reviewCount === 1 ? "review" : "reviews"}`}
         />
         <StatCard
           label="Occupancy"
@@ -794,7 +794,7 @@ export function HostDashboard({ initialCreate = false }: { initialCreate?: boole
               />
             ) : (
               <>
-                <div className="max-h-[620px] space-y-3 overflow-y-auto vybe-scroll pr-1">
+                <div className="space-y-3">
                   {sortedBookings.map((b) => (
                     <BookingRow
                       key={b.id}
@@ -1060,9 +1060,11 @@ function BookingRow({
       </div>
       <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:justify-center sm:gap-1">
         <p className="font-display text-lg font-bold">{formatUsd(booking.totalAmount)}</p>
-        <div className="flex items-center gap-2 sm:max-w-[9rem]">
-          <Avatar name={booking.guest.name} color={booking.guest.avatarColor} size={22} />
-          <span className="truncate text-xs text-muted-foreground">{booking.guest.name}</span>
+        <div className="flex flex-wrap items-center gap-2 sm:max-w-[22rem] sm:justify-end">
+          <div className="flex min-w-0 max-w-[10rem] items-center gap-2 sm:max-w-[14rem]">
+            <Avatar name={booking.guest.name} color={booking.guest.avatarColor} size={22} />
+            <span className="min-w-0 truncate text-xs text-muted-foreground">{booking.guest.name}</span>
+          </div>
           <Button
             variant="outline"
             size="icon"
@@ -1079,24 +1081,24 @@ function BookingRow({
           </Button>
           {cancelable && (
             <Button
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11 shrink-0 rounded-full text-destructive hover:text-destructive"
+              variant="outline"
+              className="h-11 w-11 shrink-0 rounded-full px-0 text-destructive hover:text-destructive sm:w-auto sm:px-4"
               onClick={onCancel}
               aria-label={`Cancel booking ${booking.code} (full refund to the guest)`}
             >
               <XCircle size={15} />
+              <span className="hidden sm:inline">Cancel</span>
             </Button>
           )}
           {completable && (
             <Button
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11 shrink-0 rounded-full text-[var(--success-strong)] hover:text-[var(--success-strong)]"
+              variant="outline"
+              className="h-11 w-11 shrink-0 rounded-full px-0 text-[var(--success-strong)] hover:text-[var(--success-strong)] sm:w-auto sm:px-4"
               onClick={onComplete}
               aria-label={`Mark booking ${booking.code} as completed (check-in or no-show)`}
             >
               <Check size={15} />
+              <span className="hidden sm:inline">Complete</span>
             </Button>
           )}
         </div>
@@ -1261,7 +1263,7 @@ function ListingCard({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
           <CategoryChip categoryKey={listing.category} />
           <RatingStars rating={listing.rating} />
-          <span>{listing.reviewCount} reviews</span>
+          <span>{listing.reviewCount} {listing.reviewCount === 1 ? "review" : "reviews"}</span>
           <span>{listing.bookingCount} bookings</span>
           <span className="inline-flex items-center gap-1">
             <Eye size={12} /> {listing.viewCount}
@@ -1676,8 +1678,10 @@ function AddDatesPanel({
 // value the API accepts.
 const IMAGE_HTTPS_RE = /^https:\/\/\S+/i;
 const IMAGE_UPLOAD_RE = /^\/api\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// First-party seeded photos shipped in public/img/experiences (same as the API).
+const IMAGE_SEED_RE = /^\/img\/experiences\/[a-z0-9][a-z0-9-]*\.jpg$/;
 function isValidImageUrl(u: string): boolean {
-  return IMAGE_HTTPS_RE.test(u) || IMAGE_UPLOAD_RE.test(u);
+  return IMAGE_HTTPS_RE.test(u) || IMAGE_UPLOAD_RE.test(u) || IMAGE_SEED_RE.test(u);
 }
 
 function EditListingDialog({
@@ -2400,7 +2404,7 @@ function EarningsTab({
                 className={cn(
                   "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   method === m.value
-                    ? "border-transparent bg-flame-gradient text-white"
+                    ? "border-flame bg-accent/40 text-flame-deep"
                     : "border-border text-muted-foreground hover:bg-accent/60"
                 )}
               >
@@ -2427,7 +2431,7 @@ function EarningsTab({
             value={destination}
             onChange={(e) => setDestination(e.target.value)}
             maxLength={60}
-            placeholder="SA03 8000 0000 6080 1016 7519"
+            placeholder="IBAN or PayPal email"
             className="mt-1.5 min-h-11 rounded-xl"
           />
           {payoutDefaults.destinationLabel && (
@@ -2526,7 +2530,7 @@ function EarningsTab({
                           captured) */}
                       <TableCell className="text-muted-foreground">
                         {payoutMethodLabel(p.method || "BANK_TRANSFER")}
-                        <span className="block text-xs">{p.destinationLabel ?? "—"}</span>
+                        {p.destinationLabel && <span className="block text-xs">{p.destinationLabel}</span>}
                       </TableCell>
                       <TableCell>
                         <StatusBadge status={p.status} />
@@ -2552,7 +2556,7 @@ function EarningsTab({
                     <span className="text-xs text-muted-foreground">
                       {/* [A2-M4/R63] masked destination beside the method;
                           "—" when the row predates destinations */}
-                      {payoutMethodLabel(p.method || "BANK_TRANSFER")} · {p.destinationLabel ?? "—"}
+                      {payoutMethodLabel(p.method || "BANK_TRANSFER")}{p.destinationLabel ? ` · ${p.destinationLabel}` : ""}
                     </span>
                   </div>
                 </div>
@@ -2952,6 +2956,8 @@ function CreateWizard({
   onClose: () => void;
 }) {
   const [step, setStep] = useState(0);
+  // first-open errors stay muted helper text until the step is interacted with
+  const [touched, setTouched] = useState<Record<number, boolean>>({});
   const [form, setForm] = useState<WizardForm>(() => blankForm(defaultCity));
   const [submitting, setSubmitting] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
@@ -3194,7 +3200,13 @@ function CreateWizard({
     draftNoticeRef.current?.focus();
   };
 
-  const set = useCallback((p: Partial<WizardForm>) => setForm((f) => ({ ...f, ...p })), []);
+  const set = useCallback(
+    (p: Partial<WizardForm>) => {
+      setForm((f) => ({ ...f, ...p }));
+      setTouched((t) => (t[step] ? t : { ...t, [step]: true }));
+    },
+    [step]
+  );
   const errors = useMemo(() => validateAll(form), [form]);
   const stepOk = errors[step].length === 0;
   const allOk = errors.every((arr) => arr.length === 0);
@@ -3349,7 +3361,6 @@ function CreateWizard({
     set({
       slots: [...form.slots, ...fresh].sort((a, b) => a.startAt.localeCompare(b.startAt)),
     });
-    toast.success(`${fresh.length} date${fresh.length === 1 ? "" : "s"} added to the schedule`);
   };
 
   const submit = async () => {
@@ -3495,7 +3506,7 @@ function CreateWizard({
 
         {/* step body */}
         <div className="min-h-0 flex-1 overflow-y-auto vybe-scroll px-5 py-5 sm:px-6">
-          {step === 0 && <StepBasics form={form} set={set} />}
+          {step === 0 && <StepBasics form={form} set={set} touched={!!touched[0]} />}
           {/* [R61/⑧-pricing-step-2] Pricing (price + party size + duration) is
               step 2 — moved in from the old Story (guests/duration) and
               Schedule (price) steps */}
@@ -3504,6 +3515,7 @@ function CreateWizard({
           {step === 3 && (
             <StepPhotos
               form={form}
+              touched={!!touched[3]}
               sessionUrls={customUrls}
               customUrl={customUrl}
               setCustomUrl={setCustomUrl}
@@ -3683,9 +3695,11 @@ function Field({
 function StepBasics({
   form,
   set,
+  touched,
 }: {
   form: WizardForm;
   set: (p: Partial<WizardForm>) => void;
+  touched: boolean;
 }) {
   return (
     <div className="space-y-5">
@@ -3758,7 +3772,7 @@ function StepBasics({
           })}
         </div>
         {!form.category && (
-          <p className="mt-2 text-xs text-destructive">Pick a category to continue</p>
+          <p className={cn("mt-2 text-xs", touched ? "text-destructive" : "text-muted-foreground")}>Pick a category to continue</p>
         )}
       </div>
 
@@ -3777,7 +3791,7 @@ function StepBasics({
               ))}
             </SelectContent>
           </Select>
-          {!form.city && <p className="mt-2 text-xs text-destructive">Pick a city to continue</p>}
+          {!form.city && <p className={cn("mt-2 text-xs", touched ? "text-destructive" : "text-muted-foreground")}>Pick a city to continue</p>}
         </div>
         <Field
           label="Meeting point (optional)"
@@ -4051,6 +4065,7 @@ function StepPricing({
 
 function StepPhotos({
   form,
+  touched,
   sessionUrls,
   customUrl,
   setCustomUrl,
@@ -4061,6 +4076,7 @@ function StepPhotos({
   removeImage,
 }: {
   form: WizardForm;
+  touched: boolean;
   sessionUrls: string[];
   customUrl: string;
   setCustomUrl: (v: string) => void;
@@ -4098,7 +4114,7 @@ function StepPhotos({
         <span
           className={cn(
             "rounded-full px-2.5 py-1 text-xs font-bold",
-            form.images.length === 0 ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"
+            form.images.length === 0 && touched ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"
           )}
         >
           {form.images.length}/8 selected
@@ -4150,7 +4166,7 @@ function StepPhotos({
       <div>
         <Label>Your lineup</Label>
         {form.images.length === 0 ? (
-          <p className="mt-2 text-xs text-destructive">
+          <p className={cn("mt-2 text-xs", touched ? "text-destructive" : "text-muted-foreground")}>
             Add at least one photo to continue
           </p>
         ) : (
@@ -4334,6 +4350,7 @@ function StepReview({ form }: { form: WizardForm }) {
         <div className="p-5">
           <h3 className="font-display text-xl font-bold">{form.title || "Untitled experience"}</h3>
           <p className="mt-1 text-sm text-muted-foreground">{form.tagline}</p>
+          <p className="mt-2 line-clamp-3 text-sm">{form.description}</p>
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <MapPin size={12} /> {form.city}
@@ -4424,7 +4441,7 @@ function StepReview({ form }: { form: WizardForm }) {
               </p>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Guests pay {formatUsd(price)} per person, and you keep {formatUsd(keep)} after the {SERVICE_FEE_PCT}%
+              Guests see {formatPrice(price)} per person, and you keep {formatUsd(keep)} after the {SERVICE_FEE_PCT}%
               service fee.
             </p>
           </div>

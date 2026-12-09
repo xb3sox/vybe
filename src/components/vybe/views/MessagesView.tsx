@@ -120,6 +120,7 @@ export function MessagesView({ conversationId }: { conversationId?: string }) {
   const [peerTyping, setPeerTyping] = useState(false);
   const [connected, setConnected] = useState(false);
   const [socketFailed, setSocketFailed] = useState(false); // all reconnect attempts exhausted (A4-1)
+  const [stalled, setStalled] = useState(false); // no socket for ~8s: say live updates are paused
   const [partnerLastReadAt, setPartnerLastReadAt] = useState<string | null>(null); // for "Seen" receipts (A4-15)
   // [R60-A] older-history pagination: hasOlder gates the affordance,
   // oldestCursor is the `before` cursor of the next older page, loading and
@@ -302,6 +303,13 @@ export function MessagesView({ conversationId }: { conversationId?: string }) {
       /* transient: the socket is back — the next broadcast or poll fallback re-syncs */
     }
   }, [user]);
+
+  // socket.io retries on its own; this only swaps the copy after ~8s offline
+  useEffect(() => {
+    if (connected) { setStalled(false); return; }
+    const t = setTimeout(() => setStalled(true), 8000);
+    return () => clearTimeout(t);
+  }, [connected]);
 
   // socket lifecycle: connect ONCE per mount, join rooms as activeId changes (D-x)
   useEffect(() => {
@@ -898,7 +906,7 @@ export function MessagesView({ conversationId }: { conversationId?: string }) {
                 "Real-time connected" caption competed with the H1; degraded
                 states keep their label + Retry */}
             {connected && <span className="sr-only">Connected</span>}
-            {!connected && (socketFailed ? "Chat offline" : "Connecting…")}
+            {!connected && (socketFailed ? "Chat offline" : stalled ? "Live updates paused · messages still send" : "Connecting…")}
             {!connected && socketFailed && (
               <button
                 type="button"
@@ -1270,7 +1278,7 @@ const ConversationRow = memo(function ConversationRow({
         onClick={() => onSelect(convo.id)}
         aria-current={activeId === convo.id ? "true" : undefined}
         className={cn(
-          "flex w-full items-center gap-3 px-4 py-3.5 text-start transition hover:bg-muted/60",
+          "flex w-full items-center gap-3 ps-4 pe-14 py-3.5 lg:pe-4 text-start transition hover:bg-muted/60",
           activeId === convo.id && "bg-accent/50"
         )}
       >

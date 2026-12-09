@@ -263,7 +263,12 @@ function BookingFlow({
         if (presetSlotId && !s.some((x) => x.id === presetSlotId)) setSlotSwapped(true);
         setSlotId((cur) => (cur && s.some((x) => x.id === cur) ? cur : s[0]?.id ?? null));
         // respect the host's minimum group size (A4-6)
-        setGuests((g) => Math.max(data.minGuests || 1, g));
+        const party = Math.max(data.minGuests || 1, presetGuests || 1);
+        setGuests(party);
+        // widget already chose slot + party: this fresh availability fetch is the
+        // goToPayment re-check (same guards), so skip the redundant step 1
+        const fresh = presetSlotId ? s.find((x) => x.id === presetSlotId) : undefined;
+        if (fresh && fresh.spotsLeft >= party) setStep("payment");
       } catch (e) {
         if (cancelled) return;
         // Round-4 [C-F12]: inline error state (retried via `attempt`), no toast-and-close
@@ -273,7 +278,7 @@ function BookingFlow({
     return () => {
       cancelled = true;
     };
-  }, [expId, attempt, close, presetSlotId]);
+  }, [expId, attempt, close, presetSlotId, presetGuests]);
 
   const selectedSlot = useMemo(() => slots.find((s) => s.id === slotId) || null, [slots, slotId]);
 
@@ -847,7 +852,7 @@ function BookingFlow({
                       inputMode="numeric"
                       value={card.number}
                       onChange={(e) => { setCard({ ...card, number: formatCardNumber(e.target.value) }); setFieldErrors({}); }}
-                      placeholder="4242 4242 4242 4242"
+                      placeholder="Card number"
                       className="h-12 rounded-xl ps-10 font-mono tracking-wider"
                       autoComplete="cc-number"
                       aria-invalid={fieldInvalid.number}
@@ -866,7 +871,7 @@ function BookingFlow({
                     id="cc-name"
                     value={card.name}
                     onChange={(e) => { setCard({ ...card, name: e.target.value }); setFieldErrors({}); }}
-                    placeholder="Alex Rivera"
+                    placeholder="Name on card"
                     className="h-12 rounded-xl"
                     autoComplete="cc-name"
                     aria-invalid={fieldInvalid.name}

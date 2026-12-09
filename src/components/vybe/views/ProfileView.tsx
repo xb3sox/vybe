@@ -737,7 +737,7 @@ export function ProfileView() {
                 {form.languages.map((lang) => (
                   <span
                     key={lang}
-                    className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent ps-4 pe-3 text-sm font-semibold text-accent-foreground"
                   >
                     {lang}
                     <button
@@ -760,10 +760,7 @@ export function ProfileView() {
                   key={lang}
                   type="button"
                   onClick={() => toggleLanguage(lang)}
-                  /* [R36/QA3-6] 28px-tall chips can't grow to 44 without visibly
-                     inflating the row, so a ::before hit area supplies the
-                     vertical 44px target (bits.tsx pattern) instead */
-                  className="relative rounded-full border border-input bg-card px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition hover:border-primary/50 hover:text-foreground before:absolute before:-inset-y-2 before:rounded-full before:content-['']"
+                  className="inline-flex min-h-11 items-center rounded-full border border-input bg-card px-4 text-sm font-semibold text-muted-foreground transition hover:border-primary/50 hover:text-foreground"
                 >
                   + {lang}
                 </button>
@@ -830,7 +827,7 @@ export function ProfileView() {
                       // actual color); [W4/R52] motion-reduce guard per the R49
                       // card-family pattern. Focus-visible stays the browser
                       // default outline — keyboard affordance untouched.
-                      "relative h-9 w-9 rounded-full border border-transparent transition-colors duration-200 hover:border-foreground/40 motion-reduce:transition-none before:absolute before:-inset-2 before:rounded-full before:content-['']",
+                      "relative h-9 w-9 rounded-full border border-border transition-colors duration-200 hover:border-foreground/40 motion-reduce:transition-none before:absolute before:-inset-2 before:rounded-full before:content-['']",
                       form.avatarColor === c &&
                         "ring-2 ring-foreground ring-offset-2 ring-offset-background"
                     )}
@@ -1104,24 +1101,22 @@ export function ProfileView() {
         </section>
       )}
 
-      {/* danger zone */}
-      <section className="mt-6 rounded-2xl border border-destructive/30 bg-card p-5">
-        <h2 className="font-display text-lg font-bold text-destructive">Danger zone</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
+        <p className="text-sm text-muted-foreground">
           Sign out of VYBE on this device. Your trips, communities and listings stay safe.
         </p>
-        <Button
-          variant="ghost"
-          className="mt-3 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={signOut}
-          disabled={signingOut}
-        >
+        <Button variant="outline" className="rounded-full" onClick={signOut} disabled={signingOut}>
           <LogOut size={15} aria-hidden />
           {signingOut ? "Signing out…" : "Sign out"}
         </Button>
+      </section>
+
+      {/* danger zone */}
+      <section className="mt-6 rounded-2xl border border-destructive/30 bg-card p-5">
+        <h2 className="font-display text-lg font-bold text-destructive">Danger zone</h2>
 
         {/* [R62-E] account deletion — the Privacy Policy's promised flow */}
-        <div className="mt-5 border-t border-border pt-5">
+        <div className="mt-4">
           <h3 className="font-display text-sm font-bold">Delete account</h3>
           <p className="mt-1 text-sm text-muted-foreground">
             Permanently removes your personal data from VYBE within 30 days. Trips and reviews

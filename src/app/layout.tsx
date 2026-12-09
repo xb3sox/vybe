@@ -148,7 +148,7 @@ export default async function RootLayout({
             dangerouslySetInnerHTML={{ __html: organizationJsonLd() }}
           />
         ) : null}
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} nonce={nonce}>
           {/* skip link rendered inside VybeApp (client) so it can manage focus */}
           {children}
           {/* Task 3-b: all Toaster config lives in ui/sonner.tsx (bottom-right,

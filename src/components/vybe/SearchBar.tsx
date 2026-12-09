@@ -16,7 +16,7 @@ import { DatePickerField } from "./DatePickerField";
  * free-text input. The three fields are a local DRAFT — they only commit to
  * the store's search filters on submit, so editing never live-filters the
  * grid below before the guest has finished thinking. Fields stack on mobile,
- * join into one bar on lg. `query` (ex-What) is owned by the desktop palette —
+ * join into one bar from md. `query` (ex-What) is owned by the desktop palette —
  * a hero submit merge-commits city/date/guests and never touches it.
  */
 export function SearchBar({ topCities }: { topCities?: { city: string; count: number }[] }) {
@@ -77,14 +77,14 @@ export function SearchBar({ topCities }: { topCities?: { city: string; count: nu
       role="search"
       aria-label="Search experiences"
     >
-      <div className="flex flex-col gap-1 lg:flex-row lg:items-stretch">
+      <div className="flex flex-col gap-1 md:flex-row md:items-stretch">
         <div className="min-w-0 flex-1 px-3 py-2">
           <span className="mb-0.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
             Where
           </span>
           <LocationSelector value={city} onChange={setCity} topCities={topCities} />
         </div>
-        <div className="min-w-0 px-3 py-2 lg:w-[190px] lg:border-s lg:border-border/70 lg:ps-4">
+        <div className="min-w-0 px-3 py-2 md:w-[190px] md:border-s md:border-border/70 md:ps-4">
           <span className="mb-0.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
             When
           </span>
@@ -94,7 +94,7 @@ export function SearchBar({ topCities }: { topCities?: { city: string; count: nu
             Inline stepper, 0 = "Any"; caps mirror real listing party sizes.
             Steppers share the sibling fields' hit-area convention: 44×44 on
             mobile (min-h-11), compact on lg with the full 44px width target. */}
-        <div className="min-w-0 flex-1 px-3 py-2 lg:w-[210px] lg:border-s lg:border-border/70 lg:ps-4">
+        <div className="min-w-0 flex-1 px-3 py-2 md:w-[210px] md:border-s md:border-border/70 md:ps-4">
           <span className="mb-0.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
             Who
           </span>
@@ -105,12 +105,12 @@ export function SearchBar({ topCities }: { topCities?: { city: string; count: nu
               aria-label="Remove guest"
               disabled={guests <= 0}
               onClick={() => setGuests(guests - 1)}
-              className="h-8 min-h-11 lg:min-h-8 w-11 shrink-0 rounded-full px-0 text-muted-foreground"
+              className="h-8 min-h-11 md:min-h-8 w-11 shrink-0 rounded-full px-0 text-muted-foreground"
             >
               <Minus size={16} aria-hidden />
             </Button>
             <span
-              className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-sm font-semibold text-foreground"
+              className="flex min-w-0 items-center justify-center md:flex-1 gap-1.5 text-sm font-semibold text-foreground"
               aria-live="polite"
             >
               <Users size={15} className="shrink-0 text-primary" aria-hidden />
@@ -124,17 +124,17 @@ export function SearchBar({ topCities }: { topCities?: { city: string; count: nu
               aria-label="Add guest"
               disabled={guests >= 12}
               onClick={() => setGuests(guests + 1)}
-              className="h-8 min-h-11 lg:min-h-8 w-11 shrink-0 rounded-full px-0 text-muted-foreground"
+              className="h-8 min-h-11 md:min-h-8 w-11 shrink-0 rounded-full px-0 text-muted-foreground"
             >
               <Plus size={16} aria-hidden />
             </Button>
           </div>
         </div>
-        <div className="flex items-center px-1 pb-1 lg:py-1 lg:pb-0 lg:ps-2">
+        <div className="flex items-center px-1 pb-1 md:py-1 md:pb-0 md:ps-2">
           <Button
             type="submit"
             variant="flame"
-            className="h-11 w-full gap-2 rounded-xl px-6 font-bold lg:w-auto lg:rounded-full"
+            className="h-11 w-full gap-2 rounded-xl px-6 font-bold md:w-auto md:rounded-full"
           >
             <Search size={16} aria-hidden /> Search
           </Button>
