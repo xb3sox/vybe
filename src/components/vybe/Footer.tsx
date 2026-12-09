@@ -92,7 +92,7 @@ export function Footer() {
   return (
     <footer className={cn("mt-auto border-t border-border/70 bg-card lg:pb-0", hasBookingBar ? "pb-40" : "pb-16")}>
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-sm">
             <Logo size="sm" onClick={() => navigate({ name: "discover" })} />
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -100,7 +100,7 @@ export function Footer() {
               meet your people, and see your city from a new angle.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-8 text-sm sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-8 text-sm md:grid-cols-4">
             <div>
               <h3 className="font-display font-bold">Explore</h3>
               <ul className="mt-3 flex flex-col gap-2 text-muted-foreground">

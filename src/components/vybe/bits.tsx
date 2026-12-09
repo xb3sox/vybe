@@ -52,7 +52,7 @@ const STATUS_TONES: Record<string, string> = {
   CONFIRMED: "success",
   PAID: "success",
   ACTIVE: "success",
-  OPEN: "success",
+  OPEN: "warning",
   RESOLVED: "success",
   REJECTED: "destructive",
   FAILED: "destructive",
@@ -60,7 +60,7 @@ const STATUS_TONES: Record<string, string> = {
   PAUSED: "muted",
   CANCELLED: "muted",
   DISMISSED: "muted",
-  COMPLETED: "accent",
+  COMPLETED: "muted",
 };
 
 const TONE_CLASSES: Record<string, string> = {

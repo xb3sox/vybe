@@ -706,7 +706,7 @@ export function ExperienceView({ id }: { id: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <CategoryChip categoryKey={exp.category} />
             {exp.featured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background">
+              <span className="inline-flex items-center gap-1 rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background dark:bg-secondary dark:text-foreground">
                 <Zap size={11} aria-hidden /> Trending now
               </span>
             )}

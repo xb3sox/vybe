@@ -827,7 +827,7 @@ export function ProfileView() {
                       // actual color); [W4/R52] motion-reduce guard per the R49
                       // card-family pattern. Focus-visible stays the browser
                       // default outline — keyboard affordance untouched.
-                      "relative h-9 w-9 rounded-full border border-transparent transition-colors duration-200 hover:border-foreground/40 motion-reduce:transition-none before:absolute before:-inset-2 before:rounded-full before:content-['']",
+                      "relative h-9 w-9 rounded-full border border-border transition-colors duration-200 hover:border-foreground/40 motion-reduce:transition-none before:absolute before:-inset-2 before:rounded-full before:content-['']",
                       form.avatarColor === c &&
                         "ring-2 ring-foreground ring-offset-2 ring-offset-background"
                     )}
