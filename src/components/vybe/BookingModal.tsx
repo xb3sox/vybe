@@ -847,7 +847,7 @@ function BookingFlow({
                       inputMode="numeric"
                       value={card.number}
                       onChange={(e) => { setCard({ ...card, number: formatCardNumber(e.target.value) }); setFieldErrors({}); }}
-                      placeholder="4242 4242 4242 4242"
+                      placeholder="Card number"
                       className="h-12 rounded-xl ps-10 font-mono tracking-wider"
                       autoComplete="cc-number"
                       aria-invalid={fieldInvalid.number}
@@ -866,7 +866,7 @@ function BookingFlow({
                     id="cc-name"
                     value={card.name}
                     onChange={(e) => { setCard({ ...card, name: e.target.value }); setFieldErrors({}); }}
-                    placeholder="Alex Rivera"
+                    placeholder="Name on card"
                     className="h-12 rounded-xl"
                     autoComplete="cc-name"
                     aria-invalid={fieldInvalid.name}

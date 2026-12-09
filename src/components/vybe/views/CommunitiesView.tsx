@@ -68,7 +68,6 @@ import { Avatar } from "../Brand";
 import {
   adjacentRadioIndex,
   categoryColorVar,
-  categoryTextColorVar,
   CommunityGlyph,
   EmptyState,
   formatPrice,
@@ -1455,7 +1454,7 @@ function CommunityCard({
         <div className="flex items-start gap-3">
           <CommunityTile icon={community.icon} tint={tint} />
           <div className="min-w-0 flex-1">
-            <h3 className="truncate font-display font-bold">{community.name}</h3>
+            <h2 className="truncate font-display font-bold">{community.name}</h2>
             <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-muted-foreground">
               {community.description}
             </p>
@@ -1478,13 +1477,7 @@ function CommunityCard({
             {community.tags.slice(0, 3).map((t) => (
               <span
                 key={t}
-                className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
-                /* [R36/QA1-3] token-driven chip: base tint background + the
-                   -strong text variant restores AA at 11px (and lifts in dark) */
-                style={{
-                  background: `color-mix(in srgb, ${tint} 8%, transparent)`,
-                  color: categoryTextColorVar(tileCat),
-                }}
+                className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
               >
                 {t}
               </span>

@@ -721,7 +721,7 @@ const KpiCard = memo(function KpiCard({
           <Icon size={17} />
         </span>
         {kpi.cta && (
-          <span className="inline-flex items-center gap-0.5 text-xs font-bold text-flame">
+          <span className="inline-flex items-center gap-0.5 text-xs font-bold text-flame-deep">
             {kpi.cta}
             <ArrowRight size={12} />
           </span>
@@ -1786,7 +1786,7 @@ export function AdminDashboard() {
               {/* charts */}
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="rounded-2xl border border-border bg-card p-5">
-                  <h3 className="font-display text-base font-bold">Signups</h3>
+                  <h2 className="font-display text-base font-bold">Signups</h2>
                   <p className="text-xs text-muted-foreground">New accounts per month</p>
                   <div className="mt-4 h-60">
                     <figure className="h-full">
@@ -1836,7 +1836,7 @@ export function AdminDashboard() {
                 <div className="rounded-2xl border border-border bg-card p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="font-display text-base font-bold">Bookings &amp; GMV</h3>
+                      <h2 className="font-display text-base font-bold">Bookings &amp; GMV</h2>
                       <p className="text-xs text-muted-foreground">Monthly volume and value</p>
                     </div>
                     <div className="flex items-center gap-3 text-[11px] font-semibold text-muted-foreground">
@@ -1927,7 +1927,7 @@ export function AdminDashboard() {
               <div className="rounded-2xl border border-border bg-card p-5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-display text-base font-bold">Recent bookings</h3>
+                    <h2 className="font-display text-base font-bold">Recent bookings</h2>
                     {/* [R64-A] the count moved out of the subtitle (Load more
                         grows the list past any fixed "15") — the chip carries
                         the live count; the subtitle stays descriptive */}

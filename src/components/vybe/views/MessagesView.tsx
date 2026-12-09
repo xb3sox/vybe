@@ -1270,7 +1270,7 @@ const ConversationRow = memo(function ConversationRow({
         onClick={() => onSelect(convo.id)}
         aria-current={activeId === convo.id ? "true" : undefined}
         className={cn(
-          "flex w-full items-center gap-3 px-4 py-3.5 text-start transition hover:bg-muted/60",
+          "flex w-full items-center gap-3 ps-4 pe-14 py-3.5 lg:pe-4 text-start transition hover:bg-muted/60",
           activeId === convo.id && "bg-accent/50"
         )}
       >

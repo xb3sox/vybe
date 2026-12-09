@@ -273,9 +273,10 @@ export function TripsView() {
 
   const filtered = useMemo(() => {
     if (!bookings) return [];
-    if (tab === "upcoming") return bookings.filter(isUpcoming);
+    const byStart = (a: BookingDTO, b: BookingDTO) => slotStartOf(a).getTime() - slotStartOf(b).getTime();
+    if (tab === "upcoming") return bookings.filter(isUpcoming).sort(byStart);
     // CONFIRMED bookings whose slot already ended count as past (D-x)
-    if (tab === "completed") return bookings.filter((b) => b.status === "COMPLETED" || bookingEnded(b));
+    if (tab === "completed") return bookings.filter((b) => b.status === "COMPLETED" || bookingEnded(b)).sort((a, b) => byStart(b, a));
     return bookings.filter((b) => b.status === "CANCELLED");
   }, [bookings, tab, isUpcoming]);
 

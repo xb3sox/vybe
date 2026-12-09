@@ -805,7 +805,7 @@ export function ExperienceView({ id }: { id: string }) {
                 {/* [R36/QA1-2] honest fallback: coordinates + map are public
                     right below — the old "shared after booking" claim was false */}
                 <p className="font-semibold">{exp.meetingPoint || "Meeting point & map below"}</p>
-                <p className="text-sm text-muted-foreground">{exp.city}, {exp.country} · coordinates {exp.lat.toFixed(3)}, {exp.lng.toFixed(3)}</p>
+                <p className="text-sm text-muted-foreground">{exp.city}, {exp.country}</p>
               </div>
             </div>
             <div className="mt-3 h-44 overflow-hidden rounded-2xl vybe-map-grid relative border border-border" aria-hidden>
@@ -918,7 +918,6 @@ export function ExperienceView({ id }: { id: string }) {
                 <div className="mt-4 flex flex-col gap-6 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center">
                   <div className="text-center sm:min-w-[110px]">
                     <p className="font-display text-5xl font-bold">{exp.rating.toFixed(1)}</p>
-                    <div className="mt-1 flex justify-center"><RatingStars rating={exp.rating} size={16} /></div>
                     <p className="mt-1 text-xs text-muted-foreground">{exp.reviewCount} {exp.reviewCount === 1 ? "review" : "reviews"}</p>
                   </div>
                   <div className="flex-1 space-y-1.5">
@@ -1070,8 +1069,8 @@ export function ExperienceView({ id }: { id: string }) {
               slotsId="slot-picker"
               guestsHint={
                 <p className="mt-1.5 text-[11px] text-muted-foreground">
-                  {guests} {guests === 1 ? "guest" : "guests"} · max {slotGuestCap}
-                  {selectedSlot && selectedSlot.spotsLeft < exp.maxGuests ? ` (${selectedSlot.spotsLeft} left on this date)` : ""}
+                  {guests} {guests === 1 ? "guest" : "guests"}
+                  {selectedSlot ? ` · ${selectedSlot.spotsLeft} ${selectedSlot.spotsLeft === 1 ? "spot" : "spots"} left on this date` : ` · max ${slotGuestCap}`}
                 </p>
               }
               slotsHeading={
