@@ -250,7 +250,8 @@ const createSchema = z.object({
         .refine(
           (v) =>
             /^https:\/\/\S+/i.test(v) ||
-            /^\/api\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v),
+            /^\/api\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ||
+            /^\/img\/experiences\/[a-z0-9][a-z0-9-]*\.jpg$/.test(v), // first-party seeded photos in public/img/experiences
           "Image must be an https URL or a VYBE upload"
         )
     )

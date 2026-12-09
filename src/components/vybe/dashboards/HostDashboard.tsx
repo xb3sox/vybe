@@ -1678,8 +1678,10 @@ function AddDatesPanel({
 // value the API accepts.
 const IMAGE_HTTPS_RE = /^https:\/\/\S+/i;
 const IMAGE_UPLOAD_RE = /^\/api\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// First-party seeded photos shipped in public/img/experiences (same as the API).
+const IMAGE_SEED_RE = /^\/img\/experiences\/[a-z0-9][a-z0-9-]*\.jpg$/;
 function isValidImageUrl(u: string): boolean {
-  return IMAGE_HTTPS_RE.test(u) || IMAGE_UPLOAD_RE.test(u);
+  return IMAGE_HTTPS_RE.test(u) || IMAGE_UPLOAD_RE.test(u) || IMAGE_SEED_RE.test(u);
 }
 
 function EditListingDialog({
