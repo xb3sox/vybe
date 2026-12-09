@@ -17,10 +17,11 @@ import { EmptyState, RatingStars, VybeImage, formatDuration, formatPrice, scroll
 import { CATEGORY_LABELS } from "@/lib/constants";
 import { HeroSection } from "../marketing/HeroSection";
 import { HostSection } from "../marketing/HostFees";
-import { BrowseAllAction, RowSection } from "../marketing/RailSection";
+import { BrowseAllAction, Rail, RowSection } from "../marketing/RailSection";
 import { FaqSection, ReviewsSection, ReviewsSkeleton, type SocialProofReview } from "../marketing/SocialProof";
 import { SectionHead } from "../marketing/primitives";
 import { useVybe } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import { apiRaw, get } from "@/lib/api";
 import { getRecentlyViewed, type RecentlyViewedEntry } from "@/lib/recently-viewed";
 import type { ExperienceDTO } from "@/lib/types";
@@ -92,6 +93,9 @@ export function DiscoverView() {
   // the header is unexpectedly absent, in which case the old A4-7 heuristic
   // still gates the button
   const [totalResults, setTotalResults] = useState<number | null>(null);
+  // below sm the default browse state shows 6 cards behind "Show more"; any
+  // search/filter shows every result
+  const [showAllMobile, setShowAllMobile] = useState(false);
   const seqRef = useRef(0); // guards against stale search responses overwriting fresh ones
 
   // R15 rails, each independent of the store filters (no shared seq / race):
@@ -331,6 +335,12 @@ export function DiscoverView() {
 
   const openExp = useCallback((id: string) => navigate({ name: "experience", id }), [navigate]);
 
+  const filtered = Boolean(
+    search.query || search.city || search.category || search.date || search.maxDuration ||
+    search.maxPrice < 500 || search.minRating > 0 || search.guests > 0
+  );
+  const collapseMobile = !filtered && !showAllMobile;
+
   const browseToday = useCallback(() => {
     setSearch({ date: toISODate(new Date()) });
     scrollToId("explore");
@@ -401,15 +411,16 @@ export function DiscoverView() {
                 />
               )
               : results && results.length > 0
-                ? results.map((exp, _i, all) => (
-                    <ExperienceCard
-                      key={exp.id}
-                      exp={exp}
-                      hideBadge={all.every((e) => cardBadge(e))}
-                      favorited={favorites.includes(exp.id)}
-                      onOpen={openExp}
-                      onToggleFavorite={toggleFav}
-                    />
+                ? results.map((exp, i, all) => (
+                    <div key={exp.id} className={collapseMobile && i >= 6 ? "hidden sm:block" : undefined}>
+                      <ExperienceCard
+                        exp={exp}
+                        hideBadge={all.every((e) => cardBadge(e))}
+                        favorited={favorites.includes(exp.id)}
+                        onOpen={openExp}
+                        onToggleFavorite={toggleFav}
+                      />
+                    </div>
                   ))
                 : (
                   <EmptyState
@@ -438,13 +449,20 @@ export function DiscoverView() {
         {results && !loadingResults && !loadingMore && !resultsError && (
           totalResults !== null ? results.length < totalResults : lastPageSize >= PAGE_LIMIT
         ) && (
-          <div className="mt-8 flex justify-center">
+          <div className={cn("mt-8 flex justify-center", collapseMobile && results.length > 6 && "hidden sm:flex")}>
             <Button
               variant="outline"
               className="rounded-full px-6"
               onClick={() => void loadResults(page + 1, true)}
             >
               Load more experiences
+            </Button>
+          </div>
+        )}
+        {collapseMobile && results && results.length > 6 && !loadingResults && !resultsError && (
+          <div className="mt-8 flex justify-center sm:hidden">
+            <Button variant="outline" className="rounded-full px-6" onClick={() => setShowAllMobile(true)}>
+              Show more experiences
             </Button>
           </div>
         )}
@@ -519,7 +537,22 @@ export function DiscoverView() {
               sub="What's on between Friday and Sunday"
               action={<BrowseAllAction onClick={browseWeekend} />}
             />
-            <div className="mt-6 grid gap-6 lg:grid-cols-3">
+            {/* below sm: the same rail as "What's happening today" */}
+            <div className="mt-5 sm:hidden">
+              <Rail label="This weekend carousel">
+                {weekend.map((exp) => (
+                  <ExperienceCard
+                    key={exp.id}
+                    exp={exp}
+                    favorited={favorites.includes(exp.id)}
+                    onOpen={openExp}
+                    onToggleFavorite={toggleFav}
+                    compact
+                  />
+                ))}
+              </Rail>
+            </div>
+            <div className="mt-6 hidden gap-6 sm:grid lg:grid-cols-3">
               {/* the ONE featured editorial card: 2x2 span, borderless */}
               <div className="lg:col-span-2 lg:row-span-2">
                 <FeaturedExperienceCard
