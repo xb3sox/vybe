@@ -809,10 +809,6 @@ export function ExperienceView({ id }: { id: string }) {
               </div>
             </div>
             <div className="mt-3 h-44 overflow-hidden rounded-2xl vybe-map-grid relative border border-border" aria-hidden>
-              <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 40" preserveAspectRatio="none">
-                <path d="M0,25 Q25,18 50,24 T100,20" fill="none" stroke="var(--border)" strokeWidth="0.8" strokeDasharray="2 1.6" />
-                <path d="M20,0 Q30,15 22,40" fill="none" stroke="var(--border)" strokeWidth="0.8" strokeDasharray="2 1.6" />
-              </svg>
               <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
                 <span className="relative grid place-items-center">
                   <span className="absolute h-6 w-6 rounded-full bg-primary opacity-40" />
@@ -942,7 +938,7 @@ export function ExperienceView({ id }: { id: string }) {
                     })()}
                   </div>
                 </div>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div className={cn("mt-5 grid gap-4", reviews.reviews.length > 1 && "sm:grid-cols-2")}>
                   {/* R44 unboxed: individual reviews are flat blocks over a
                       hairline top rule (Airbnb pattern) — avatar/name/rating row
                       and comment unchanged */}

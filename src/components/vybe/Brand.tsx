@@ -84,6 +84,11 @@ export function Avatar({
 }) {
   // [R36/QA3-4] initials ink follows the palette stop's luminance
   const ink = avatarInk(color);
+  // gradient shades toward the ink's contrast side so initials hold >=4.5:1 at both stops
+  const [from, to] =
+    ink === "#ffffff"
+      ? [`color-mix(in srgb, ${color} 85%, black)`, `color-mix(in srgb, ${color} 70%, black)`]
+      : [color, `color-mix(in srgb, ${color} 80%, white)`];
   return (
     <span
       role="img"
@@ -95,7 +100,7 @@ export function Avatar({
       style={{
         width: size,
         height: size,
-        background: `linear-gradient(135deg, ${color} 0%, color-mix(in srgb, ${color} 80%, black) 100%)`,
+        background: `linear-gradient(135deg, ${from} 0%, ${to} 100%)`,
         color: ink,
         fontSize: Math.max(11, size * 0.38),
         letterSpacing: "0.02em",
