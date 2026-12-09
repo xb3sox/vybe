@@ -9,7 +9,7 @@
 // left flame panel and right diagram render together, deliberately without
 // entrance motion).
 
-import { ArrowRight, BadgePercent, Banknote, CalendarClock, Clock, Users2 } from "lucide-react";
+import { ArrowRight, BadgePercent, Banknote, CalendarClock, Users2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HOST_SHARE_RATE, SERVICE_FEE_RATE } from "@/lib/constants";
 
@@ -49,7 +49,7 @@ export function HostSection({ onBecomeHost }: HostSectionProps) {
               Become a host <ArrowRight size={16} className="rtl:rotate-180" />
             </Button>
           </div>
-          {/* real claims only: the share rate and cancellation policy come from
+          {/* real claims only: the share rate comes from
               the pricing constants, no fabricated rating. [R23] the 88% claim
               lives ONCE here in the diagram + benefit row; the left chips carry
               different facts instead of repeating it a third time. */}
@@ -58,7 +58,7 @@ export function HostSection({ onBecomeHost }: HostSectionProps) {
               <BadgePercent size={15} aria-hidden /> Free to list
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Clock size={15} aria-hidden /> Free cancellation up to 24 hours before start
+              <CalendarClock size={15} aria-hidden /> Set your own price and dates
             </span>
           </div>
         </div>

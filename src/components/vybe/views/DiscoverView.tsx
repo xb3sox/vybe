@@ -9,7 +9,7 @@ import {
   Map as MapIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ExperienceCard, ExperienceCardSkeleton } from "../ExperienceCard";
+import { cardBadge, ExperienceCard, ExperienceCardSkeleton } from "../ExperienceCard";
 import { FeaturedExperienceCard } from "../cards";
 import { FilterBar } from "../FilterBar";
 import { toISODate } from "../DatePickerField";
@@ -401,10 +401,11 @@ export function DiscoverView() {
                 />
               )
               : results && results.length > 0
-                ? results.map((exp) => (
+                ? results.map((exp, _i, all) => (
                     <ExperienceCard
                       key={exp.id}
                       exp={exp}
+                      hideBadge={all.every((e) => cardBadge(e))}
                       favorited={favorites.includes(exp.id)}
                       onOpen={openExp}
                       onToggleFavorite={toggleFav}

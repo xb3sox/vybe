@@ -516,7 +516,7 @@ export default function CityMapSection() {
                   : "border-border text-muted-foreground hover:text-foreground"
               )}
             >
-              Any
+              No limit
             </button>
           </div>
         )}

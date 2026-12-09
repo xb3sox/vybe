@@ -49,6 +49,7 @@ export const ExperienceCard = memo(function ExperienceCard({
   onToggleFavorite,
   compact = false,
   nextSlotChip = false,
+  hideBadge = false,
 }: {
   exp: ExperienceDTO;
   favorited?: boolean;
@@ -59,9 +60,11 @@ export const ExperienceCard = memo(function ExperienceCard({
    * card's first content line (R45: moved off the photo — the image carries
    * only the heart now) */
   nextSlotChip?: boolean;
+  /** grids where every card would carry a badge: it signals nothing, so hide it */
+  hideBadge?: boolean;
 }) {
   const img = exp.images[0] || "/img/hero-fallback.jpg";
-  const badge = cardBadge(exp);
+  const badge = hideBadge ? null : cardBadge(exp);
   const spotsUrgent =
     exp.spotsLeftNext !== null && exp.spotsLeftNext !== undefined && exp.spotsLeftNext <= 3;
   // "Today · 7:30 PM" derived from nextSlotAt (falls back to the weekday when

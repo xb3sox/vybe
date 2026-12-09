@@ -401,7 +401,7 @@ function FilterFacet({
       {icon}
       <span>{valueLabel ?? name}</span>
       {badge != null && badge > 0 && (
-        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-flame-gradient px-1 text-[11px] font-bold text-white">
           {badge}
         </span>
       )}

@@ -198,7 +198,7 @@ export function ReviewsSection({
                 bento's BrandVEcho corner echo */}
             <Quote
               aria-hidden
-              className="pointer-events-none absolute -right-7 -top-7 h-44 w-44 rotate-12 text-primary/10"
+              className="pointer-events-none absolute -bottom-4 -right-4 h-28 w-28 rotate-12 text-primary/10"
             />
             <div className="relative flex flex-wrap items-center justify-between gap-3">
               <RatingStars rating={featured.rating} size={16} />

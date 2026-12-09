@@ -46,11 +46,6 @@ export const FeaturedExperienceCard = memo(function FeaturedExperienceCard({
 }) {
   const img = exp.images[0] || "/img/hero-fallback.jpg";
   const badge = cardBadge(exp);
-  const slot = exp.nextSlotAt ? new Date(exp.nextSlotAt) : null;
-  const weekday =
-    slot && !Number.isNaN(slot.getTime())
-      ? slot.toLocaleDateString("en-US", { weekday: "long" })
-      : null;
 
   return (
     <article className="group relative flex h-full flex-col text-start">
@@ -94,14 +89,6 @@ export const FeaturedExperienceCard = memo(function FeaturedExperienceCard({
         </div>
 
         <div className="flex flex-col space-y-1.5 pt-4">
-          {weekday && (
-            /* [R23] "Next {weekday}" not "This {weekday}": nextSlotAt is the
-                listing's next slot overall, which inside the "This weekend"
-                section could be a mid-week day — the old label implied it was
-                part of the weekend. R45: moved off the photo into the content
-                column as the lead quiet line. */
-            <p className="text-xs font-bold text-foreground">Next {weekday}</p>
-          )}
           <h3 className="font-display text-lg font-bold leading-snug line-clamp-2 sm:text-xl">
             {exp.title}
           </h3>
