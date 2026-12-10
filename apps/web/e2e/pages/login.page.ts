@@ -40,30 +40,14 @@ export class LoginPage {
       .click();
   }
 
-  async requestMagicLink(email: string) {
-    await this.selectTab("magicLink");
-    await this.page.locator("#magic-link-login-email").fill(email);
-    await this.page
-      .locator("#magic-link-login-form button[type='submit']")
-      .click();
-    await expect(
-      this.page.getByRole("heading", { name: "Success!" }),
-    ).toBeVisible();
-  }
-
-  async requestEmailOtp(email: string) {
-    await this.selectTab("emailOtp");
-    await this.page.locator("#email-otp-login-email").fill(email);
-    await this.page
-      .locator("#email-otp-login-form button[type='submit']")
-      .click();
-    await expect(
-      this.page.getByText(/We sent a 6-digit code to/),
-    ).toBeVisible();
-  }
-
-  async verifyEmailOtp(otp: string) {
-    const otpInput = this.page.locator('input[autocomplete="one-time-code"]');
-    await otpInput.fill(otp);
+  /** Magic link and email OTP are off: the password form alone, no method tabs. */
+  async expectPasswordOnly() {
+    await expect(this.page.locator("#password-login-form")).toBeVisible();
+    await expect(this.page.getByRole("tablist")).toHaveCount(0);
+    for (const name of [LOGIN_TABS.magicLink, LOGIN_TABS.emailOtp]) {
+      await expect(this.page.getByRole("tab", { name })).toHaveCount(0);
+    }
+    await expect(this.page.locator("#magic-link-login-form")).toHaveCount(0);
+    await expect(this.page.locator("#email-otp-login-form")).toHaveCount(0);
   }
 }
