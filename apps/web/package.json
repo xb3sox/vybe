@@ -8,7 +8,7 @@
     "clean": "git clean -xdf .cache .next .turbo node_modules",
     "dev": "dotenv -c -e ../../.env -- node scripts/next.mjs dev",
     "test:e2e": "playwright test",
-    "test:e2e:journeys": "playwright test guest-journey host-admin-listing messaging a11y keyboard dashboard.authenticated",
+    "test:e2e:journeys": "playwright test auth.sign-in guest-journey host-admin-listing messaging a11y keyboard dashboard.authenticated",
     "start": "dotenv -c -e ../../.env -- node scripts/next.mjs start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

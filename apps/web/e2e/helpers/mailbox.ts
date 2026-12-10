@@ -57,25 +57,6 @@ export const waitForEmailHtml = async (
   return full.HTML;
 };
 
-export const extractMagicLink = (html: string) => {
-  const hrefMatch = html.match(
-    /href="([^"]*\/api\/auth\/magic-link\/verify[^"]*)"/,
-  );
-  if (hrefMatch?.[1]) {
-    return hrefMatch[1].replace(/&amp;/g, "&");
-  }
-
-  const textMatch = html.match(
-    /https?:\/\/[^\s<"]+\/api\/auth\/magic-link\/verify[^\s<"]*/,
-  );
-  return textMatch?.[0] ?? null;
-};
-
-export const extractOtp = (html: string) => {
-  const match = html.match(/\b(\d{6})\b/);
-  return match?.[1] ?? null;
-};
-
 /** Polls Mailpit until the newest message to `email` yields a result from `pick`. */
 const pollMail = async <T>(
   email: string,
