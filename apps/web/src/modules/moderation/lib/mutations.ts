@@ -31,6 +31,11 @@ export const listingActions = {
       param: { id },
       json: { version },
     }),
+  setFeatured: (id: string, version: number, featured: boolean) =>
+    handle(m.listings[":id"].featured.$post)({
+      param: { id },
+      json: { version, featured },
+    }),
 };
 
 export const userActions = {

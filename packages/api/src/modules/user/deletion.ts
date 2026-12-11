@@ -239,7 +239,7 @@ const tombstone = async (tx: Tx, userId: string, now: Date) => {
   /* Listings leave the catalogue; their photos go through the upload deletion outbox. */
   await tx
     .update(experience)
-    .set({ status: ExperienceStatus.ARCHIVED })
+    .set({ status: ExperienceStatus.ARCHIVED, featured: false })
     .where(
       and(
         eq(experience.hostId, userId),

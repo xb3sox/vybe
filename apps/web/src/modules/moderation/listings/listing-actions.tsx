@@ -13,6 +13,7 @@ interface ListingActionsProps {
   readonly version: number;
   readonly status: ExperienceStatus;
   readonly suspendedByAdmin: boolean;
+  readonly featured: boolean;
   readonly title: string;
 }
 
@@ -21,17 +22,22 @@ export const ListingActions = ({
   version,
   status,
   suspendedByAdmin,
+  featured,
   title,
 }: ListingActionsProps) => {
   const { t } = useTranslation("moderation");
   const canRestore =
     status === ExperienceStatus.REJECTED ||
     (status === ExperienceStatus.PAUSED && suspendedByAdmin);
+  /* Only a live listing can be featured; unfeaturing always works. */
+  const canFeature =
+    !featured && status === ExperienceStatus.APPROVED && !suspendedByAdmin;
 
   if (
     status !== ExperienceStatus.PENDING &&
     status !== ExperienceStatus.APPROVED &&
-    !canRestore
+    !canRestore &&
+    !featured
   ) {
     return (
       <p className="type-small text-muted-foreground">
@@ -94,6 +100,28 @@ export const ListingActions = ({
           confirmLabel={t("listings.actions.restore")}
           successMessage={t("listings.toast.restored")}
           onConfirm={() => listingActions.restore(id, version)}
+        />
+      )}
+      {canFeature && (
+        <ActionDialog
+          triggerLabel={t("listings.actions.feature")}
+          triggerIcon={<Icons.Star />}
+          title={t("listings.dialogs.feature.title")}
+          description={t("listings.dialogs.feature.description", { title })}
+          confirmLabel={t("listings.actions.feature")}
+          successMessage={t("listings.toast.featured")}
+          onConfirm={() => listingActions.setFeatured(id, version, true)}
+        />
+      )}
+      {featured && (
+        <ActionDialog
+          triggerLabel={t("listings.actions.unfeature")}
+          triggerIcon={<Icons.Star />}
+          title={t("listings.dialogs.unfeature.title")}
+          description={t("listings.dialogs.unfeature.description", { title })}
+          confirmLabel={t("listings.actions.unfeature")}
+          successMessage={t("listings.toast.unfeatured")}
+          onConfirm={() => listingActions.setFeatured(id, version, false)}
         />
       )}
     </div>

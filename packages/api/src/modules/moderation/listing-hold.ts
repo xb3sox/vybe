@@ -63,6 +63,7 @@ export const holdListingFromReport = async (
       suspendedByAdmin: true,
       pausedBySuspension: false,
       rejectionNote: reason,
+      featured: false,
       version: sql`${experience.version} + 1`,
     })
     .where(
