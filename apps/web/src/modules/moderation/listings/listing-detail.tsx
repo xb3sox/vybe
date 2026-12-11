@@ -87,6 +87,9 @@ export const ListingDetail = async ({ listing }: { listing: Listing }) => {
           {listing.suspendedByAdmin && (
             <Pill tone="danger">{t("listings.detail.adminLock")}</Pill>
           )}
+          {listing.featured && (
+            <Pill tone="success">{t("listings.featuredPill")}</Pill>
+          )}
           <span className="type-caption text-muted-foreground type-numeric">
             {t("listings.detail.version", { version: listing.version })}
           </span>
@@ -104,6 +107,7 @@ export const ListingDetail = async ({ listing }: { listing: Listing }) => {
           version={listing.version}
           status={listing.status}
           suspendedByAdmin={listing.suspendedByAdmin}
+          featured={listing.featured}
           title={locale === "ar" ? listing.titleAr : listing.titleEn}
         />
       </Panel>

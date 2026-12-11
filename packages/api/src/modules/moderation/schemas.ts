@@ -39,6 +39,10 @@ export const listingReasonDecisionSchema = listingDecisionSchema.extend({
   reason,
 });
 
+export const listingFeaturedSchema = listingDecisionSchema.extend({
+  featured: z.boolean(),
+});
+
 /* --- Users ----------------------------------------------------------- */
 
 export const usersQuerySchema = pageSchema.extend({

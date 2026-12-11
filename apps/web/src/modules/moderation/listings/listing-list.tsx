@@ -12,6 +12,7 @@ import { DataTable, Td, Th, Tr } from "../components/data-table";
 import { FilterForm } from "../components/filter-form";
 import { FilterTabs } from "../components/filter-tabs";
 import { Pagination } from "../components/pagination";
+import { Pill } from "../components/pill";
 import { pick } from "../lib/format";
 import { hrefWith } from "../lib/params";
 
@@ -112,7 +113,12 @@ export const ListingList = async ({ data, status, q }: ListingListProps) => {
                   })}
                 </Td>
                 <Td>
-                  <StatusBadge ui={ui} kind="listing" status={item.status} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge ui={ui} kind="listing" status={item.status} />
+                    {item.featured && (
+                      <Pill tone="success">{t("listings.featuredPill")}</Pill>
+                    )}
+                  </div>
                 </Td>
                 <Td className="type-numeric whitespace-nowrap">
                   {formatDate(item.updatedAt, { locale })}
