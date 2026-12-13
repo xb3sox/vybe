@@ -17,6 +17,7 @@ interface SelectionInput {
 /**
  * - `selected`: the invited session is the one picked.
  * - `unavailable`: the invite points at a session that is gone or full.
+ * Both hide once the guest picks another day or time (#131).
  */
 export type InviteState = "selected" | "unavailable" | null;
 
@@ -54,13 +55,14 @@ export const resolveSelection = ({
     daySlots.find((item) => item.id === preferredId && canBook(item)) ??
     daySlots.find(canBook);
 
-  const invite: InviteState = !invitedSlotId
-    ? null
-    : !invitedOpen
-      ? "unavailable"
-      : slot?.id === invitedOpen.id
-        ? "selected"
-        : null;
+  /* Any own pick hides the note unless it lands on the invited session (#131). */
+  const hasPicked = pickedDay !== null || pickedSlotId !== null;
+  const inviteState = (): InviteState => {
+    if (!invitedSlotId) return null;
+    if (!invitedOpen) return hasPicked ? null : "unavailable";
+    return slot?.id === invitedOpen.id ? "selected" : null;
+  };
+  const invite = inviteState();
 
   return { canBook, days, day, daySlots, slot, invite };
 };
