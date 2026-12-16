@@ -1,22 +1,26 @@
-import { expect, test } from "@playwright/test";
+import { test } from "@playwright/test";
 
 import { e2eUser } from "../constants";
-import {
-  clearMailbox,
-  extractMagicLink,
-  extractOtp,
-  waitForEmailHtml,
-} from "../helpers/mailbox";
 import { DashboardPage } from "../pages/dashboard.page";
 import { LoginPage } from "../pages/login.page";
 
 test.describe.configure({ mode: "serial" });
 
 /*
- * The magic-link and email-OTP tests below exercise sign-in methods Vybe has switched off
- * (NEXT_PUBLIC_AUTH_MAGIC_LINK / _EMAIL_OTP are "false"), so the CI journeys command does not select this file.
+ * Vybe signs in with a password only (NEXT_PUBLIC_AUTH_MAGIC_LINK / _EMAIL_OTP are "false");
+ * the API refuses the magic-link and email-OTP endpoints (security-disabled-sign-in integration test).
  */
 test.describe("sign in", () => {
+  test("login page offers no magic-link or email-OTP option", async ({
+    page,
+  }) => {
+    const login = new LoginPage(page);
+
+    await login.goto();
+    await login.waitForReady();
+    await login.expectPasswordOnly();
+  });
+
   test("user can sign in with email and password", async ({ page }) => {
     const login = new LoginPage(page);
     const dashboard = new DashboardPage(page);
@@ -24,52 +28,6 @@ test.describe("sign in", () => {
     await login.goto();
     await login.waitForReady();
     await login.signIn(e2eUser.email, e2eUser.password);
-    await dashboard.waitForReady();
-  });
-
-  test("user can sign in with a magic link", async ({ page }) => {
-    const login = new LoginPage(page);
-    const dashboard = new DashboardPage(page);
-
-    await clearMailbox();
-    await login.goto();
-    await login.waitForReady();
-    await login.requestMagicLink(e2eUser.email);
-
-    await expect(async () => {
-      const html = await waitForEmailHtml(e2eUser.email, {
-        subject: "magic link",
-      });
-      expect(html).toBeTruthy();
-
-      const link = extractMagicLink(html!);
-      expect(link).toBeTruthy();
-      await page.goto(link!);
-    }).toPass();
-
-    await dashboard.waitForReady();
-  });
-
-  test("user can sign in with an email otp", async ({ page }) => {
-    const login = new LoginPage(page);
-    const dashboard = new DashboardPage(page);
-
-    await clearMailbox();
-    await login.goto();
-    await login.waitForReady();
-    await login.requestEmailOtp(e2eUser.email);
-
-    await expect(async () => {
-      const html = await waitForEmailHtml(e2eUser.email, {
-        subject: "login code",
-      });
-      expect(html).toBeTruthy();
-
-      const otp = extractOtp(html!);
-      expect(otp).toBeTruthy();
-      await login.verifyEmailOtp(otp!);
-    }).toPass();
-
     await dashboard.waitForReady();
   });
 });

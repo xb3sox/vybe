@@ -40,6 +40,22 @@ const dubaiSlotIds = async (query: string) =>
     await get<{ slots: SlotDto[] }>(`/dubai-creek-abra-tour/slots${query}`)
   ).body.slots.map((slot) => slot.id);
 
+/** A Dubai session past the slot cap (#131). */
+const dubaiSlot = (
+  id: string,
+  startsAt: number,
+  seatsLeft: number,
+  status: "OPEN" | "FULL" | "CANCELLED" = "OPEN",
+) => ({
+  id,
+  experienceId: "e_dubai",
+  startsAt: new Date(startsAt),
+  endsAt: new Date(startsAt + HOUR),
+  capacity: 8,
+  seatsLeft,
+  status,
+});
+
 describe("experience detail", () => {
   it("returns the listing in the requested language", async () => {
     const [ar, en] = await Promise.all([
@@ -190,8 +206,26 @@ describe("experience detail", () => {
     const invited = await dubaiSlotIds("?slot=s_dubai");
     expect(invited).toHaveLength(201);
     expect(invited.at(-1)).toBe("s_dubai");
-    /* Never another listing's, cancelled or out-of-window session. */
-    for (const other of ["s_near", "s_cancelled", "s_too_far", "nope"]) {
+    /* Never another listing's, past, full, cancelled or out-of-window session (#131). */
+    const late = Date.now() + 4 * 24 * HOUR;
+    await ctx.db
+      .insert(ctx.schema.availabilitySlot)
+      .values([
+        dubaiSlot("s_dubai_past", Date.now() - 2 * HOUR, 8),
+        dubaiSlot("s_dubai_full", late, 0, "FULL"),
+        dubaiSlot("s_dubai_no_seats", late + 2 * HOUR, 0),
+        dubaiSlot("s_dubai_cancelled", late + 4 * HOUR, 8, "CANCELLED"),
+      ]);
+    for (const other of [
+      "s_near",
+      "s_cancelled",
+      "s_too_far",
+      "s_dubai_past",
+      "s_dubai_full",
+      "s_dubai_no_seats",
+      "s_dubai_cancelled",
+      "nope",
+    ]) {
       expect(await dubaiSlotIds(`?slot=${other}`)).toHaveLength(200);
     }
 

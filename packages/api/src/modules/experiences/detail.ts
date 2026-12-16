@@ -82,7 +82,13 @@ export const getSlots = async (
     .limit(MAX_SLOTS);
 
   if (includeSlotId && !rows.some((row) => row.id === includeSlotId)) {
-    rows.push(...(await selectSlots(experienceId, includeSlotId).limit(1)));
+    /* Only a session that can still be booked: open, with seats (#131). */
+    const extra = await selectSlots(experienceId, includeSlotId).limit(1);
+    rows.push(
+      ...extra.filter(
+        (row) => row.status === SlotStatus.OPEN && row.seatsLeft > 0,
+      ),
+    );
   }
 
   return rows.map((row) => ({
