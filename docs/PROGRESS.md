@@ -1095,7 +1095,7 @@ hex/foreign radius/foreign easing).
 - **R60-B** (agent 81054376): VybeImage stage-2 fallback now `absolute
   inset-0 bg-muted` with the unavailability folded into the accessible name
   (RV-N1) — no more collapsed tile / infinite shimmer; ExperienceView right-
-  tile `sizes` 25vw→50vw (the DPR-1 blur); `scripts/fix-dead-images.ts` (new):
+  tile `sizes` 25vw→50vw (the DPR-1 blur); a one-off dead-image repair script (since removed):
   probed all 120 seed URLs, 21 dead → live substitutes (row-local dedupe),
   rewrote `scripts/seed-images.json` byte-format-identical, targeted UPDATE on
   db/custom.db (9 rows / 11 entries), idempotent second run verified. Seed now

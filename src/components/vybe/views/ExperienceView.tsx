@@ -1005,13 +1005,13 @@ export function ExperienceView({ id }: { id: string }) {
           {/* R44: rounded-2xl joins the one card-radius family (the booking
               panel keeps its larger price type — same grammar, bigger scale) */}
           <div className="rounded-2xl border border-border bg-card p-6">
-            <div className="flex items-baseline justify-between">
-              <p className="font-display text-3xl font-bold">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <p className="font-display text-3xl font-bold whitespace-nowrap">
                 {formatPrice(exp.price)}
                 <span className="text-base font-medium text-muted-foreground"> / person</span>
               </p>
               {slots[0] && (
-                <span className="text-xs font-semibold text-muted-foreground">
+                <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
                   Next: {new Date(slots[0].startAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                 </span>
               )}

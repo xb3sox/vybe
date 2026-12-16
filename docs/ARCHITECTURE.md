@@ -152,8 +152,9 @@ services:
 
 - **Payment processor** (e.g. Stripe API keys) — payments are a **simulated in-app ledger**
   today; no real money moves.
-- **First-party image storage** (S3 / Cloudflare R2) — images are currently sourced from a
-  CDN (`z-cdn.chatglm.cn`); you need your own bucket + upload pipeline.
+- **First-party image storage** (S3 / Cloudflare R2) — experience photos are self-hosted
+  under `public/img/experiences/` (listed in `scripts/seed-images.json`); host uploads live in `db/uploads/`. You need
+  your own bucket + upload pipeline.
 - **SMTP / email provider** — notifications and email verification need a real mail service.
 - **Error tracking** (e.g. Sentry DSN) — no production telemetry is wired up.
 - **Optional: map tiles** — if the VibeMap feature is upgraded beyond its current static
