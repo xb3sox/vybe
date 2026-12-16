@@ -247,6 +247,13 @@
   &:hover {
     background-image: linear-gradient(135deg, #c43c0d 0%, #a82606 100%);
   }
+  /* G34: in dark a half-faded gradient reads as an enabled button; show it as disabled. */
+  &:is(.dark *):disabled {
+    background-image: none;
+    background-color: var(--muted);
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
 }
 
 /* R29: the .text-flame-gradient headline utility was removed with its only

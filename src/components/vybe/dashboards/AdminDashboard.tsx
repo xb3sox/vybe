@@ -1178,6 +1178,71 @@ export function AdminDashboard() {
   const userAction = (u: AdminUserRow, action: "promote_host" | "demote_host", msg: string) =>
     doAction(`user:${u.id}:${action}`, `/api/admin/users/${u.id}`, { action }, msg);
 
+  // shared row-actions kebab: desktop table + mobile cards (G18)
+  const renderUserMenu = (u: AdminUserRow) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9 rounded-full"
+              aria-label={`Actions for ${u.name}`}
+            >
+              <MoreVertical size={15} />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="rounded-xl">
+            {/* [R61/2-b] labeled path to the same
+                #/profile/<id> deep-link as the identity
+                cell above */}
+            <DropdownMenuItem
+              onClick={() => navigate({ name: "profile", id: u.id })}
+            >
+              <Eye size={14} /> View profile
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {u.status === "SUSPENDED" ? (
+              <DropdownMenuItem
+                onClick={() =>
+                  setSuspendTarget({ user: u, action: "activate" })
+                }
+              >
+                <ShieldCheck size={14} /> Activate account
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                onClick={() =>
+                  setSuspendTarget({ user: u, action: "suspend" })
+                }
+                className="text-destructive focus:text-destructive"
+              >
+                <ShieldOff size={14} /> Suspend account
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            {u.isHost ? (
+              <DropdownMenuItem
+                onClick={() => setDemoteTarget(u)}
+              >
+                <UserMinus size={14} /> Remove host
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                onClick={() =>
+                  void userAction(
+                    u,
+                    "promote_host",
+                    `${u.name} is now a host`
+                  )
+                }
+              >
+                <UserPlus size={14} /> Promote to host
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+  );
+
   const confirmUserStatus = async () => {
     if (!suspendTarget) return;
     const { user: u, action } = suspendTarget;
@@ -1736,7 +1801,7 @@ export function AdminDashboard() {
           ref={tabStripRef}
           className="overflow-x-auto no-scrollbar pb-1 max-sm:pe-8 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
         >
-          <TabsList className="h-auto w-fit rounded-full p-1">
+          <TabsList className="h-auto w-fit rounded-full p-1 dark:*:data-[state=active]:border-border dark:*:data-[state=active]:bg-card">
             <TabsTrigger value="overview" className="rounded-full px-4 py-2 text-sm font-semibold">
               Overview
             </TabsTrigger>
@@ -2398,7 +2463,7 @@ export function AdminDashboard() {
                           <TableHead>Role</TableHead>
                           <TableHead>Status</TableHead>
                           <TableHead className="hidden lg:table-cell">Rating</TableHead>
-                          <TableHead className="text-right">Bookings</TableHead>
+                          <TableHead className="text-right">Trips booked</TableHead>
                           <TableHead className="hidden lg:table-cell">Joined</TableHead>
                           <TableHead className="pr-4 text-right">Actions</TableHead>
                         </TableRow>
@@ -2474,67 +2539,7 @@ export function AdminDashboard() {
                                   <TooltipContent>Admin account</TooltipContent>
                                 </UITooltip>
                               ) : (
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-9 w-9 rounded-full"
-                                      aria-label={`Actions for ${u.name}`}
-                                    >
-                                      <MoreVertical size={15} />
-                                    </Button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end" className="rounded-xl">
-                                    {/* [R61/2-b] labeled path to the same
-                                        #/profile/<id> deep-link as the identity
-                                        cell above */}
-                                    <DropdownMenuItem
-                                      onClick={() => navigate({ name: "profile", id: u.id })}
-                                    >
-                                      <Eye size={14} /> View profile
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    {u.status === "SUSPENDED" ? (
-                                      <DropdownMenuItem
-                                        onClick={() =>
-                                          setSuspendTarget({ user: u, action: "activate" })
-                                        }
-                                      >
-                                        <ShieldCheck size={14} /> Activate account
-                                      </DropdownMenuItem>
-                                    ) : (
-                                      <DropdownMenuItem
-                                        onClick={() =>
-                                          setSuspendTarget({ user: u, action: "suspend" })
-                                        }
-                                        className="text-destructive focus:text-destructive"
-                                      >
-                                        <ShieldOff size={14} /> Suspend account
-                                      </DropdownMenuItem>
-                                    )}
-                                    <DropdownMenuSeparator />
-                                    {u.isHost ? (
-                                      <DropdownMenuItem
-                                        onClick={() => setDemoteTarget(u)}
-                                      >
-                                        <UserMinus size={14} /> Remove host
-                                      </DropdownMenuItem>
-                                    ) : (
-                                      <DropdownMenuItem
-                                        onClick={() =>
-                                          void userAction(
-                                            u,
-                                            "promote_host",
-                                            `${u.name} is now a host`
-                                          )
-                                        }
-                                      >
-                                        <UserPlus size={14} /> Promote to host
-                                      </DropdownMenuItem>
-                                    )}
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
+                                renderUserMenu(u)
                               )}
                             </TableCell>
                           </TableRow>
@@ -2582,6 +2587,7 @@ export function AdminDashboard() {
                             </div>
                           </button>
                           <StatusBadge status={u.status} />
+                          {u.role !== "ADMIN" && renderUserMenu(u)}
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                           <IdentityBadge role={u.role} />
@@ -2596,55 +2602,9 @@ export function AdminDashboard() {
                             <span className="text-xs text-muted-foreground">No ratings yet</span>
                           )}
                           <span className="text-xs text-muted-foreground">
-                            &middot; {fmtInt(u.bookingCount)} bookings &middot; joined {formatDateShort(u.createdAt)}
+                            &middot; {fmtInt(u.bookingCount)} trips booked &middot; joined {formatDateShort(u.createdAt)}
                           </span>
                         </div>
-                        {u.role !== "ADMIN" && (
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            {u.status === "SUSPENDED" ? (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={busyKey !== null}
-                                onClick={() => setSuspendTarget({ user: u, action: "activate" })}
-                                className="rounded-full font-bold"
-                              >
-                                <ShieldCheck size={13} /> Activate
-                              </Button>
-                            ) : (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={busyKey !== null}
-                                onClick={() => setSuspendTarget({ user: u, action: "suspend" })}
-                                className="rounded-full text-destructive hover:text-destructive"
-                              >
-                                <ShieldOff size={13} /> Suspend
-                              </Button>
-                            )}
-                            {u.isHost ? (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={busyKey !== null}
-                                onClick={() => setDemoteTarget(u)}
-                                className="rounded-full"
-                              >
-                                <UserMinus size={13} /> Remove host
-                              </Button>
-                            ) : (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={busyKey !== null}
-                                onClick={() => void userAction(u, "promote_host", `${u.name} is now a host`)}
-                                className="rounded-full"
-                              >
-                                <UserPlus size={13} /> Promote
-                              </Button>
-                            )}
-                          </div>
-                        )}
                       </div>
                       ))}
                     </>
@@ -2696,39 +2656,45 @@ export function AdminDashboard() {
                   grammar is byte-preserved; the container takes the
                   moderation-tab responsive header shape to seat the input
                   (pills left, search right) */}
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div
-                  className="flex flex-wrap items-center gap-2"
-                  role="group"
-                  aria-label="Filter reports by status"
-                >
-                  {(["ALL", "OPEN", "RESOLVED", "DISMISSED"] as const).map((value) => (
-                    <FilterPill
-                      key={value}
-                      label={filterLabel(value)}
-                      count={reportCounts[value]}
-                      selected={reportFilter === value}
-                      onClick={() => setReportFilter(value)}
+              <div className="rounded-2xl border border-border bg-card p-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="font-display text-lg font-bold">Reports</h2>
+                    <p className="text-sm text-muted-foreground">Community reports land here for triage.</p>
+                  </div>
+                  {/* [R64-A] server-backed queue search — reason, details,
+                      target id, resolver name; hits rows the old client-side
+                      filter could never see beyond the take:100 cap */}
+                  <div className="relative w-full sm:w-72">
+                    <Search
+                      size={15}
+                      className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                     />
-                  ))}
+                    <Input
+                      value={reportQuery}
+                      onChange={(e) => setReportQuery(e.target.value)}
+                      placeholder="Search reason, details, target…"
+                      className="h-11 rounded-full ps-10"
+                      aria-label="Search reports"
+                      aria-controls="admin-reports-grid"
+                    />
+                  </div>
                 </div>
-                {/* [R64-A] server-backed queue search — reason, details,
-                    target id, resolver name; hits rows the old client-side
-                    filter could never see beyond the take:100 cap */}
-                <div className="relative w-full sm:w-72">
-                  <Search
-                    size={15}
-                    className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-                  />
-                  <Input
-                    value={reportQuery}
-                    onChange={(e) => setReportQuery(e.target.value)}
-                    placeholder="Search reason, details, target…"
-                    className="h-11 rounded-full ps-10"
-                    aria-label="Search reports"
-                    aria-controls="admin-reports-grid"
-                  />
-                </div>
+                  <div
+                    className="mt-4 flex flex-wrap items-center gap-2"
+                    role="group"
+                    aria-label="Filter reports by status"
+                  >
+                    {(["ALL", "OPEN", "RESOLVED", "DISMISSED"] as const).map((value) => (
+                      <FilterPill
+                        key={value}
+                        label={filterLabel(value)}
+                        count={reportCounts[value]}
+                        selected={reportFilter === value}
+                        onClick={() => setReportFilter(value)}
+                      />
+                    ))}
+                  </div>
               </div>
 
               {/* [R60-C] cap honesty: reports are capped at take:100 while the
@@ -2863,20 +2829,21 @@ export function AdminDashboard() {
                       Flagged posts, reviews, and communities in one queue — triage, then act.
                     </p>
                   </div>
-                  {/* [R61/2-b] status lens — the same aria-pressed FilterPill
-                      grammar as the Reports tab, counting the content subset */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    {(["ALL", "OPEN", "RESOLVED", "DISMISSED"] as const).map((value) => (
-                      <FilterPill
-                        key={value}
-                        label={filterLabel(value)}
-                        count={moderationCounts[value]}
-                        selected={moderationFilter === value}
-                        onClick={() => setModerationPick(value)}
-                      />
-                    ))}
-                  </div>
                 </div>
+                {/* [R61/2-b] status lens — the same aria-pressed FilterPill
+                    grammar as the Reports tab, counting the content subset */}
+                <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filter moderation reports by status">
+                  {(["ALL", "OPEN", "RESOLVED", "DISMISSED"] as const).map((value) => (
+                    <FilterPill
+                      key={value}
+                      label={filterLabel(value)}
+                      count={moderationCounts[value]}
+                      selected={moderationFilter === value}
+                      onClick={() => setModerationPick(value)}
+                    />
+                  ))}
+                </div>
+
 
                 {/* [R60-C lineage] cap honesty mirror: this queue re-lenses the
                     SAME take:100 reports array the Reports tab renders as cards

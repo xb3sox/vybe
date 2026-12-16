@@ -329,7 +329,7 @@ export function TripsView() {
       />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as "upcoming" | "completed" | "cancelled")} className="mt-5">
-        <TabsList className="rounded-full p-1">
+        <TabsList className="rounded-full p-1 dark:*:data-[state=active]:border-border dark:*:data-[state=active]:bg-card">
           <TabsTrigger value="upcoming" className="rounded-full min-h-9 px-4 py-2 text-[13px]">Upcoming {counts.upcoming > 0 && `(${counts.upcoming})`}</TabsTrigger>
           <TabsTrigger value="completed" className="rounded-full min-h-9 px-4 py-2 text-[13px]">Completed {counts.completed > 0 && `(${counts.completed})`}</TabsTrigger>
           <TabsTrigger value="cancelled" className="rounded-full min-h-9 px-4 py-2 text-[13px]">Cancelled {counts.cancelled > 0 && `(${counts.cancelled})`}</TabsTrigger>
