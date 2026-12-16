@@ -365,7 +365,7 @@ export function VybeApp() {
             </motion.div>
           </AnimatePresence>
         </main>
-        <Footer />
+        {view.name !== "messages" && <Footer />}
         <MobileTabBar />
         <AuthModal />
         <BookingModal />

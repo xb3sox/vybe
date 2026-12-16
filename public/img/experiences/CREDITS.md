@@ -133,8 +133,8 @@ Manifest group numbers refer to scripts/seed-images.json.
 
 ## Group 19: Sunset Catamaran Social (Dubai)
 
-- catamaran-1.jpg: Boris Izmaylov, https://unsplash.com/photos/vGBdDvIAkUA
-- catamaran-2.jpg: Sara Rostenne, https://unsplash.com/photos/TEiqQF3e3Fk
+- catamaran-1.jpg: Meg von Haartman, https://unsplash.com/photos/ZYPskCiwpzE
+- catamaran-2.jpg: Wendi Wells, https://unsplash.com/photos/3cfm0YCIv3A
 - catamaran-3.jpg: Edward Ang, https://unsplash.com/photos/GSey1JeQoek
 - catamaran-4.jpg: Niklas Roth, https://unsplash.com/photos/5Mk-3jUHXRM
 

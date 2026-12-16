@@ -765,7 +765,7 @@ export function HostDashboard({ initialCreate = false }: { initialCreate?: boole
         <Tabs value={tab} onValueChange={(v) => setTab(v as "bookings" | "listings" | "earnings")} className="mt-8">
           {/* [R57/R50-N2] 36px hit targets — Trips parity (admin is 44px;
               the shared-tab recipe note stays in ROADMAP) */}
-          <TabsList className="h-auto w-full justify-start overflow-x-auto rounded-full p-1 sm:w-fit">
+          <TabsList className="h-auto w-full justify-start overflow-x-auto rounded-full p-1 sm:w-fit dark:*:data-[state=active]:border-border dark:*:data-[state=active]:bg-card">
             <TabsTrigger value="bookings" className="rounded-full min-h-9 px-4 py-2 sm:px-5">
               {/* [R62-B] exact aggregate, not the loaded slice: the route caps
                   the list at take:150 while stats.totalBookings counts all — the
@@ -1314,7 +1314,7 @@ function ListingCard({
           <Button
             variant={addOpen ? "secondary" : "outline"}
             size="sm"
-            className="rounded-full"
+            className="hidden rounded-full sm:inline-flex"
             onClick={() => setAddOpen((o) => !o)}
             aria-expanded={addOpen}
           >
@@ -1329,7 +1329,7 @@ function ListingCard({
           >
             <Pencil size={14} /> Edit
           </Button>
-          <Button variant="ghost" size="sm" className="rounded-full" onClick={onView}>
+          <Button variant="outline" size="sm" className="hidden rounded-full sm:inline-flex" onClick={onView}>
             <Eye size={14} /> View
           </Button>
           {/* [R62-B] card actions menu — destructive Delete listing lives one
@@ -1346,6 +1346,13 @@ function ListingCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="rounded-xl">
+              {/* G31: secondary actions fold into the menu on mobile */}
+              <DropdownMenuItem className="sm:hidden" onClick={() => setAddOpen((o) => !o)}>
+                <CalendarPlus size={14} /> {addOpen ? "Hide dates" : "Add dates"}
+              </DropdownMenuItem>
+              <DropdownMenuItem className="sm:hidden" onClick={onView}>
+                <Eye size={14} /> View
+              </DropdownMenuItem>
               <DropdownMenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
                 <Trash2 size={14} /> Delete listing
               </DropdownMenuItem>
@@ -2345,10 +2352,10 @@ function EarningsTab({
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl bg-flame-gradient p-5 text-white">
-          <p className="text-xs font-semibold uppercase tracking-wide text-white">Available balance</p>
-          <p className="mt-2 font-display text-3xl font-bold">{formatUsd(balance)}</p>
-          <p className="mt-1 text-xs text-white">Request a payout and VYBE processes it once approved.</p>
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <p className="font-display text-2xl font-bold">{formatUsd(balance)}</p>
+          <p className="mt-1 text-xs font-medium text-muted-foreground">Available balance</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">request a payout below once approved</p>
         </div>
         <div className="rounded-2xl border border-border bg-card p-5">
           <p className="font-display text-2xl font-bold">{formatUsd(stats.pendingPayout)}</p>
@@ -3434,7 +3441,7 @@ function CreateWizard({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !submitting && onClose()}>
       <DialogContent
-        className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-3xl"
+        className="top-[4dvh] flex h-[92dvh] max-h-[92dvh] translate-y-0 flex-col gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-3xl"
         // [W3-rest/R52] R48-c pattern: replace Radix's no-trigger no-op (focus
         // lands on <body>) with the captured opener; composeEventHandlers skips
         // Radix's own handler once we preventDefault
