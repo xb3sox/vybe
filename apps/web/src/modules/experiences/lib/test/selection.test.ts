@@ -83,6 +83,42 @@ describe("resolveSelection: invite link preselects the slot (#81)", () => {
     },
   );
 
+  it.each([
+    ["another day", { pickedDay: "2026-12-12" }],
+    ["another time", { pickedSlotId: "a" }],
+  ])(
+    "clears the unavailable note once the guest picks %s (#131)",
+    (_, pick) => {
+      const result = resolveSelection({
+        ...base,
+        invitedSlotId: "full",
+        ...pick,
+      });
+
+      expect(result.invite).toBeNull();
+    },
+  );
+
+  it("clears the selected note once the guest picks another session (#131)", () => {
+    const invited = resolveSelection({ ...base, invitedSlotId: "c" });
+    expect(invited.invite).toBe("selected");
+
+    const otherDay = resolveSelection({
+      ...base,
+      invitedSlotId: "c",
+      pickedDay: "2026-12-10",
+    });
+    expect(otherDay.invite).toBeNull();
+
+    const otherTime = resolveSelection({
+      ...base,
+      invitedSlotId: "c",
+      pickedDay: "2026-12-12",
+      pickedSlotId: "b",
+    });
+    expect(otherTime.invite).toBeNull();
+  });
+
   it("treats a session without enough seats for the group minimum as full", () => {
     const result = resolveSelection({
       ...base,
