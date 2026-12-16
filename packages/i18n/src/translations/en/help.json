@@ -161,7 +161,7 @@
         },
         "hostCheck": {
           "q": "Does Vybe verify hosts?",
-          "a": "Every host has a confirmed email and every listing is reviewed by our team. We do not verify national IDs or licences yet."
+          "a": "Every host has a confirmed email and every listing is reviewed by our team. Hosts with the \"Verified host\" badge went further: we checked their ID and spoke with them by phone. We do not check licences."
         },
         "insurance": {
           "q": "Am I insured during an experience?",

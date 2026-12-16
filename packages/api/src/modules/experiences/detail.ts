@@ -21,6 +21,7 @@ import {
   toCard,
 } from "./queries";
 import { REVIEWS_PAGE_SIZE } from "./schema";
+import { isVerifiedHost } from "./verified-host";
 
 import type {
   ExperienceCardDto,
@@ -187,6 +188,7 @@ const getPublicHost = async (hostId: string): Promise<PublicHostDto | null> => {
         bio: user.bio,
         city: user.city,
         createdAt: user.createdAt,
+        isVerified: isVerifiedHost(user.id),
       })
       .from(user)
       .where(eq(user.id, hostId))
@@ -208,6 +210,7 @@ const getPublicHost = async (hostId: string): Promise<PublicHostDto | null> => {
     city: host.city,
     memberSince: host.createdAt.toISOString(),
     listingCount: listings[0]?.total ?? 0,
+    isVerified: host.isVerified,
   };
 };
 

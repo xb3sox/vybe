@@ -9,7 +9,8 @@ import { CtaBand, StaticHero } from "../components/parts";
 import { getFacts } from "../lib/facts";
 
 const TODAY = [
-  { key: "accounts", icon: Icons.BadgeCheck },
+  { key: "verifiedHost", icon: Icons.BadgeCheck },
+  { key: "accounts", icon: Icons.ShieldUser },
   { key: "listings", icon: Icons.Eye },
   { key: "payments", icon: Icons.CreditCard },
   { key: "prices", icon: Icons.Wallet },

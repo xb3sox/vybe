@@ -293,10 +293,23 @@ describe("no self-service path", () => {
       .sort();
 
     expect(writers).toEqual([
+      /* Read-only: the public badge (#121). Pinned below to never write. */
+      "experiences/verified-host.ts",
       "moderation/host-verification.ts",
       "moderation/router.ts",
       "moderation/users.ts",
       "user/deletion.ts",
     ]);
+  });
+
+  it("the public badge reader only reads the mark", () => {
+    const source = readFileSync(
+      join(modules, "experiences/verified-host.ts"),
+      "utf8",
+    );
+
+    expect(source).toMatch(/exists \(select 1 from/);
+    expect(source).not.toMatch(/\.(insert|update|delete)\(|\binsert into\b/i);
+    expect(source).not.toMatch(/verifiedAt|verifiedById/);
   });
 });

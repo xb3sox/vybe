@@ -130,6 +130,7 @@ describe("no PII leaves the API", () => {
       "city",
       "id",
       "image",
+      "isVerified",
       "listingCount",
       "memberSince",
       "name",

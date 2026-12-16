@@ -29,6 +29,8 @@ interface ExperienceCardProps extends Omit<
   readonly badge?: React.ReactNode;
   /** Control over the photo corner (wishlist heart). Rendered outside the link. */
   readonly action?: React.ReactNode;
+  /** A short trust line under the city ("Verified host"). */
+  readonly trust?: React.ReactNode;
   readonly headingLevel?: "h2" | "h3" | "h4";
 }
 
@@ -49,6 +51,7 @@ export const ExperienceCard = ({
   seed,
   badge,
   action,
+  trust,
   headingLevel: Heading = "h3",
   className,
   ...props
@@ -88,6 +91,7 @@ export const ExperienceCard = ({
           />
         </div>
         <p className="type-small text-muted-foreground">{city}</p>
+        {trust}
         <PriceTag ui={ui} halalas={priceHalalas} currency={currency} />
       </div>
     </TurboLink>

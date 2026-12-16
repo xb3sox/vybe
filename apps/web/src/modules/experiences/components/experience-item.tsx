@@ -7,6 +7,7 @@ import { ExperienceCard } from "~/modules/common/components/experience-card";
 import { SaveButton } from "~/modules/wishlist/save-button";
 
 import { getExperienceImageUrl, localePath } from "../lib/links";
+import { VerifiedHostBadge } from "./verified-host-badge";
 
 import type { ExperienceCardDto } from "@workspace/api/lib/experiences";
 import type { TFunction } from "@workspace/i18n";
@@ -78,6 +79,7 @@ export const ExperienceItem = ({
       action={
         <SaveButton experienceId={experience.id} title={experience.title} />
       }
+      trust={experience.host.isVerified && <VerifiedHostBadge t={t} />}
     />
   );
 };

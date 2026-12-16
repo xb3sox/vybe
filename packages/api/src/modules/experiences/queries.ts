@@ -22,6 +22,7 @@ import { HttpException } from "@workspace/shared/utils";
 import { getCityLabel } from "./cities";
 import { ExperienceSort, SLOT_WINDOW_DAYS } from "./schema";
 import { buildSearchClause } from "./search";
+import { isVerifiedHost } from "./verified-host";
 
 import type {
   ExperienceCardDto,
@@ -115,6 +116,7 @@ export const cardColumns = {
   reviewCount: experience.reviewCount,
   images: experience.images,
   nextSlotAt,
+  hostIsVerified: isVerifiedHost(experience.hostId),
 };
 
 /** The database, or a transaction on it. */
@@ -144,6 +146,7 @@ export const toCard = (row: CardRow, locale: string): ExperienceCardDto => ({
   image: row.images[0] ?? null,
   nextSlotAt: row.nextSlotAt,
   timezone: row.timezone,
+  host: { isVerified: row.hostIsVerified },
 });
 
 const recommended = [

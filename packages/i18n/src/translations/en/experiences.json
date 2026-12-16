@@ -1,4 +1,8 @@
 {
+  "verifiedHost": {
+    "label": "Verified host",
+    "hint": "We checked this host's ID and spoke with them by phone."
+  },
   "index": {
     "title": "Explore experiences",
     "description": "Browse experiences by city, category and date.",

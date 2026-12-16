@@ -14,6 +14,7 @@ import { RatingStars } from "~/modules/common/components/rating-stars";
 import { getUi } from "~/modules/common/components/ui.server";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { ExperienceItem } from "~/modules/experiences/components/experience-item";
+import { VerifiedHostBadge } from "~/modules/experiences/components/verified-host-badge";
 
 import { ProfileAvatar } from "./profile-avatar";
 import { ReportButton } from "./report/report-button";
@@ -76,6 +77,9 @@ export const ProfileView = async ({
                 })}
               </span>
             </p>
+            {profile.isVerified && (
+              <VerifiedHostBadge t={tExperiences} withHint />
+            )}
             {profile.rating.count > 0 && (
               <p className="type-small text-foreground">
                 <RatingStars

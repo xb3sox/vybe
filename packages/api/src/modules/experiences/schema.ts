@@ -166,6 +166,8 @@ export interface ExperienceCardDto {
   /** Start of the next bookable slot, if any. */
   nextSlotAt: string | null;
   timezone: string;
+  /** Only the public trust mark (#121). The detail widens this to the full host. */
+  host: { isVerified: boolean };
 }
 
 export interface ExperienceListDto {
@@ -201,6 +203,8 @@ export interface PublicHostDto {
   city: string | null;
   memberSince: string;
   listingCount: number;
+  /** An admin checked this host's ID and called them (#121). No date, no admin. */
+  isVerified: boolean;
 }
 
 export interface ReviewDto {
