@@ -60,6 +60,8 @@ export const setListingPaused = async (
         status: input.paused
           ? ExperienceStatus.PAUSED
           : ExperienceStatus.APPROVED,
+        /* A paused listing leaves the featured set; resuming does not re-feature it. */
+        featured: input.paused ? false : undefined,
         version: current.version + 1,
       })
       .where(eq(experience.id, id))

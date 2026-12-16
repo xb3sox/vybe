@@ -214,10 +214,10 @@ describe("listing wizard", () => {
       ).status,
     ).toBe(409);
 
-    /* Admin approves (admin slice). */
+    /* Admin approves and features it (admin slice). */
     await t.db
       .update(t.schema.experience)
-      .set({ status: "APPROVED", publishedAt: new Date() })
+      .set({ status: "APPROVED", publishedAt: new Date(), featured: true })
       .where(t.orm.eq(t.schema.experience.id, draft.id));
 
     /* An incomplete edit of a live listing is refused outright… */
@@ -234,6 +234,12 @@ describe("listing wizard", () => {
     expect(edited.status).toBe(200);
     const again = await json<{ status: string; version: number }>(edited);
     expect(again.status).toBe("PENDING");
+    /* Edited content leaves the featured set: a later approval does not re-feature it (#129). */
+    const [stored] = await t.db
+      .select({ featured: t.schema.experience.featured })
+      .from(t.schema.experience)
+      .where(t.orm.eq(t.schema.experience.id, draft.id));
+    expect(stored?.featured).toBe(false);
 
     /* Rejected → edit freely → resubmit. */
     await t.db

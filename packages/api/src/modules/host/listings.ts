@@ -243,7 +243,9 @@ export const updateListing = async (
         timezone: nextZone,
         ...(images ? { images } : {}),
         /* Edited content is reviewed again before guests can see it. */
-        ...(isAutosave ? {} : { status: ExperienceStatus.PENDING }),
+        ...(isAutosave
+          ? {}
+          : { status: ExperienceStatus.PENDING, featured: false }),
         version: current.version + 1,
       })
       .where(eq(experience.id, id))

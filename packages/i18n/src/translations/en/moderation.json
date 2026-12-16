@@ -39,7 +39,8 @@
     "providerUnavailable": "The payment provider is not responding. Try again in a minute.",
     "providerMismatch": "This payment was made with another provider. Check it in that provider's dashboard.",
     "emailMaybeDelivered": "This email may already have been delivered (the provider did not clearly refuse it). It cannot be sent again from here.",
-    "notAHost": "Only an active host can be marked as verified. Check their role and status."
+    "notAHost": "Only an active host can be marked as verified. Check their role and status.",
+    "notApproved": "Only an approved listing can be featured."
   },
   "labels": {
     "role": {
@@ -131,7 +132,9 @@
       "reject": "Reject",
       "suspend": "Suspend",
       "restore": "Restore",
-      "none": "No decision is available for this status."
+      "none": "No decision is available for this status.",
+      "feature": "Feature",
+      "unfeature": "Unfeature"
     },
     "dialogs": {
       "approve": {
@@ -150,13 +153,23 @@
         "title": "Restore this listing?",
         "description": "“{{title}}” goes live again and the host is notified.",
         "descriptionRejected": "“{{title}}” goes back to the review queue and the host is notified."
+      },
+      "feature": {
+        "title": "Feature this listing?",
+        "description": "“{{title}}” will show on the home page and first in the default sort."
+      },
+      "unfeature": {
+        "title": "Unfeature this listing?",
+        "description": "“{{title}}” will leave the home page and the featured list."
       }
     },
     "toast": {
       "approved": "Listing approved. The host was notified.",
       "rejected": "Listing rejected. The host was notified.",
       "suspended": "Listing suspended. The host was notified.",
-      "restored": "Listing restored. The host was notified."
+      "restored": "Listing restored. The host was notified.",
+      "featured": "Listing featured.",
+      "unfeatured": "Listing unfeatured."
     },
     "detail": {
       "pageTitle": "Listing",
@@ -192,7 +205,8 @@
       "highlights": "Highlights",
       "included": "What is included",
       "toBring": "What to bring"
-    }
+    },
+    "featuredPill": "Featured"
   },
   "users": {
     "title": "Users",

@@ -67,6 +67,7 @@ export const getListings = async ({
         currency: experience.currency,
         status: experience.status,
         suspendedByAdmin: experience.suspendedByAdmin,
+        featured: experience.featured,
         version: experience.version,
         createdAt: experience.createdAt,
         updatedAt: experience.updatedAt,
@@ -232,6 +233,8 @@ const decide = async (
       /* Every decision ends a suspension pause: an admin hold now owns the listing. */
       pausedBySuspension: false,
       rejectionNote: next.rejectionNote,
+      /* Only a live listing stays featured: suspend and reject clear it (restore does not re-feature). */
+      featured: next.to === ExperienceStatus.APPROVED ? undefined : false,
       publishedAt:
         next.to === ExperienceStatus.APPROVED
           ? sql`coalesce(${experience.publishedAt}, now())`

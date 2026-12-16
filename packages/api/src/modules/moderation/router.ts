@@ -14,6 +14,7 @@ import { getActor } from "./audit";
 import { getAuditLog } from "./audit-log";
 import { getContent, moderateContent } from "./content";
 import { setHostVerification } from "./host-verification";
+import { setListingFeatured } from "./listing-featured";
 import {
   decideListing,
   getListing,
@@ -41,6 +42,7 @@ import {
   ContentKind,
   hostVerificationSchema,
   listingDecisionSchema,
+  listingFeaturedSchema,
   listingReasonDecisionSchema,
   listingsQuerySchema,
   payoutsQuerySchema,
@@ -132,6 +134,19 @@ export const moderationRouter = new Hono<ModerationEnv>()
           id: c.req.param("id"),
           decision: ListingDecision.RESTORE,
           version: c.req.valid("json").version,
+          actor: getActor(c),
+        }),
+      ),
+  )
+  /* Feature / unfeature: approved listings only, version-checked, audited. */
+  .post(
+    "/listings/:id/featured",
+    validate("json", listingFeaturedSchema),
+    async (c) =>
+      c.json(
+        await setListingFeatured({
+          id: c.req.param("id"),
+          ...c.req.valid("json"),
           actor: getActor(c),
         }),
       ),
