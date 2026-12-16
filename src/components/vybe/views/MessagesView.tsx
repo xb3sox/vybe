@@ -935,7 +935,13 @@ export function MessagesView({ conversationId }: { conversationId?: string }) {
           the bar's top edge — the below-lg base now reserves the bar (56px +
           4px clearance) on top of the lg+ math; min-h follows so small phones
           still floor at 520px and scroll. */}
-      <div className="mt-4 grid h-[calc(100dvh-17.25rem)] min-h-[min(520px,calc(100dvh-320px))] gap-4 lg:h-[calc(100dvh-13.5rem)] lg:min-h-[min(520px,calc(100dvh-260px))] lg:grid-cols-[340px_1fr]">
+      <div
+        className={cn(
+          "mt-4 grid gap-4 lg:h-[calc(100dvh-13.5rem)] lg:min-h-[min(520px,calc(100dvh-260px))] lg:grid-cols-[340px_1fr]",
+          // [G33] below lg the inbox (no open thread) sizes to its content; an open thread keeps the fixed height
+          activeId && "h-[calc(100dvh-17.25rem)] min-h-[min(520px,calc(100dvh-320px))]",
+        )}
+      >
         {/* conversation list */}
         <div className={cn("rounded-2xl border border-border bg-card overflow-hidden flex flex-col", activeId && "hidden lg:flex")}>
           <div className="vybe-scroll flex-1 overflow-y-auto">

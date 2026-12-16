@@ -505,7 +505,7 @@ export function ExperienceView({ id }: { id: string }) {
         {/* R44: mirrors the sm+ gallery's new 340px height + 2xl radius (the
             old h-80/3xl skeleton shifted on swap) */}
         <div className="vybe-skeleton h-[340px] rounded-2xl" />
-        <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_380px]">
+        <div className="mt-6 grid gap-8 md:grid-cols-[1fr_320px] lg:grid-cols-[1fr_380px]">
           <div className="space-y-4">
             <div className="vybe-skeleton h-8 w-3/4 rounded" />
             <div className="vybe-skeleton h-4 w-1/2 rounded" />
@@ -743,7 +743,7 @@ export function ExperienceView({ id }: { id: string }) {
         </div>
       )}
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_380px]">
+      <div className="mt-6 grid gap-8 md:grid-cols-[1fr_320px] lg:grid-cols-[1fr_380px] lg:gap-10">
         {/* ------- left column ------- */}
         <div className="min-w-0 space-y-10">
           {/* description */}
@@ -1001,7 +1001,7 @@ export function ExperienceView({ id }: { id: string }) {
         </div>
 
         {/* ------- booking sidebar ------- */}
-        <aside className="lg:sticky lg:top-24 h-fit">
+        <aside className="md:sticky md:top-24 h-fit">
           {/* R44: rounded-2xl joins the one card-radius family (the booking
               panel keeps its larger price type — same grammar, bigger scale) */}
           <div className="rounded-2xl border border-border bg-card p-6">
@@ -1183,7 +1183,7 @@ export function ExperienceView({ id }: { id: string }) {
       ) : similar.length > 0 && (
         <section className="mt-16">
           <h2 className="font-display text-2xl font-bold">More {exp.category === "food" ? "delicious" : "vibey"} experiences</h2>
-          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {similar.map((s) => (
               <ExperienceCard
                 key={s.id}
@@ -1283,7 +1283,7 @@ export function ExperienceView({ id }: { id: string }) {
           [B-19/R42] hidden on paused listings — no booking affordance */}
       {!bookingOpen && !isOwnListing && !paused && (
         <div
-          className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-border bg-background/92 backdrop-blur-lg lg:hidden"
+          className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-border bg-background/92 backdrop-blur-lg md:hidden"
         >
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5 sm:px-6">
             <div className="min-w-0 flex-1">
