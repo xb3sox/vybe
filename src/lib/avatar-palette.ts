@@ -7,7 +7,7 @@ export const AVATAR_COLORS: readonly string[] = [
   "#B45ADF",
   "#E84AA0",
   "#8A6BE0",
-  "#191411",
+  "#7A6252",
 ] as const;
 
 // [R36/QA3-4] readable initials on every stop: fixed white text failed AA on
@@ -15,7 +15,7 @@ export const AVATAR_COLORS: readonly string[] = [
 // luminance (WCAG relative luminance, threshold 0.2). Verified against the
 // palette: the six mid/light stops (FF5A30/F59E0B/2FA97D/B45ADF/E84AA0/8A6BE0)
 // land on ink at 4.58-8.51:1; the two dark stops (E53417 at 4.34:1 — the best
-// either ink reaches there — and 191411 at 18.27:1) land on white.
+// either ink reaches there — and 7A6252 at ~5.5:1 (3.4:1 vs the dark page, 4.6:1 vs the light page)) land on white.
 export function avatarInk(bgHex: string): string {
   const m = /^#([0-9a-f]{6})$/i.exec(bgHex.trim());
   if (!m) return "#ffffff";

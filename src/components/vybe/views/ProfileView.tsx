@@ -51,7 +51,7 @@ import {
   scrollToId,
   SignInPrompt,
   StatusBadge,
-  VybeImage,
+  MediaFrame,
   formatPrice,
   AVATAR_COLORS,
 } from "../bits";
@@ -534,18 +534,19 @@ export function ProfileView() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       {/* become-host deep-link banner */}
       {isBecomeHostNav && !user.isHost && (
-        <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-volt p-5 text-volt-ink sm:flex-row sm:items-center">
-          <Ticket size={22} aria-hidden className="shrink-0" />
+        <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center">
+          <Ticket size={20} aria-hidden className="shrink-0 text-flame-deep" />
           <div className="flex-1">
             <h2 className="font-display text-lg font-bold">So, you want to host?</h2>
-            <p className="mt-0.5 text-sm opacity-80">
+            <p className="mt-0.5 text-sm text-muted-foreground">
               Hosts keep {Math.round(HOST_SHARE_RATE * 100)}% of every booking and set their own
               schedule. Setup takes two minutes.
             </p>
           </div>
           <Button
             onClick={scrollToHost}
-            className="shrink-0 rounded-full bg-ink font-bold text-background hover:bg-ink/90"
+            variant="flame"
+            className="shrink-0 rounded-full font-bold"
           >
             Jump to host setup
           </Button>
@@ -555,7 +556,7 @@ export function ProfileView() {
       {/* header card */}
       <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <Avatar name={user.name} color={user.avatarColor} size={84} ring />
+          <Avatar name={user.name} color={user.avatarColor} size={56} />
           <div className="min-w-0 flex-1">
             <PageHeader title={user.name} subtitle={user.email} />
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -624,7 +625,7 @@ export function ProfileView() {
           <div className="flex items-center gap-2">
             {dirty && (
               <>
-                <span className="rounded-full bg-volt px-2.5 py-1 text-[11px] font-bold text-volt-ink">
+                <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-bold text-foreground">
                   Unsaved changes
                 </span>
                 <Button variant="ghost" size="sm" className="rounded-full" onClick={discard}>
@@ -748,7 +749,7 @@ export function ProfileView() {
                          + 14px each side) without touching the chip's look */
                       className="relative rounded-full p-0.5 transition hover:bg-foreground/10 before:absolute before:-inset-3.5 before:rounded-full before:content-['']"
                     >
-                      <X size={12} aria-hidden />
+                      <X size={14} aria-hidden />
                     </button>
                   </span>
                 ))}
@@ -796,7 +797,7 @@ export function ProfileView() {
           <div className="space-y-2">
             <Label>Avatar color</Label>
             <div className="flex items-center gap-4">
-              <Avatar name={form.name || user.name} color={form.avatarColor} size={40} />
+              <Avatar name={form.name || user.name} color={form.avatarColor} size={36} />
               <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label="Avatar color">
                 {AVATAR_COLORS.map((c, i) => (
                   <button
@@ -956,15 +957,15 @@ export function ProfileView() {
                 className="rounded-full"
                 onClick={() => navigate({ name: "host" })}
               >
-                <LayoutDashboard size={15} aria-hidden />
+                <LayoutDashboard size={14} aria-hidden />
                 Open host dashboard
               </Button>
               <Button
-                variant="volt"
+                variant="flame"
                 className="rounded-full"
                 onClick={() => navigate({ name: "host-create" })}
               >
-                <Plus size={15} aria-hidden />
+                <Plus size={14} aria-hidden />
                 Create an experience
               </Button>
             </div>
@@ -1022,13 +1023,14 @@ export function ProfileView() {
                     className="flex w-full items-center gap-3 rounded-2xl border border-border bg-background p-3 text-start transition hover:border-primary/50"
                     aria-label={`Open listing ${e.title}`}
                   >
-                    <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted">
-                      <VybeImage
-                        src={e.images[0] || "/img/hero-fallback.jpg"}
-                        alt={e.title}
-                        sizes="64px"
-                      />
-                    </span>
+                    <MediaFrame
+                      src={e.images[0] || "/img/hero-fallback.jpg"}
+                      alt={e.title}
+                      ratio="square"
+                      rounded="rounded-xl"
+                      sizes="64px"
+                      className="w-16 shrink-0"
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-display text-sm font-bold">
                         {e.title}
@@ -1085,7 +1087,7 @@ export function ProfileView() {
               },
             ].map((b) => (
               <li key={b.text} className="flex items-center gap-2.5 text-sm">
-                <b.icon size={15} className="shrink-0 text-primary" aria-hidden />
+                <b.icon size={14} className="shrink-0 text-primary" aria-hidden />
                 {b.text}
               </li>
             ))}
@@ -1106,7 +1108,7 @@ export function ProfileView() {
           Sign out of VYBE on this device. Your trips, communities and listings stay safe.
         </p>
         <Button variant="outline" className="rounded-full" onClick={signOut} disabled={signingOut}>
-          <LogOut size={15} aria-hidden />
+          <LogOut size={14} aria-hidden />
           {signingOut ? "Signing out…" : "Sign out"}
         </Button>
       </section>
@@ -1127,7 +1129,7 @@ export function ProfileView() {
             className="mt-3 text-destructive hover:bg-destructive/10 hover:text-destructive"
             onClick={openDeleteDialog}
           >
-            <Trash2 size={15} aria-hidden />
+            <Trash2 size={14} aria-hidden />
             Delete account
           </Button>
         </div>
@@ -1346,7 +1348,7 @@ function OtherProfileView({ otherUserId }: { otherUserId: string }) {
       {/* header card: mirrors the self-mode header (avatar size 84 with ring) */}
       <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <Avatar name={u.name} color={u.avatarColor} size={84} ring />
+          <Avatar name={u.name} color={u.avatarColor} size={56} />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{u.name}</h1>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1379,7 +1381,7 @@ function OtherProfileView({ otherUserId }: { otherUserId: string }) {
               disabled={sending}
               aria-label={`Message ${u.name}`}
             >
-              <MessageCircle size={15} aria-hidden />
+              <MessageCircle size={14} aria-hidden />
               {sending ? "Starting…" : `Message ${firstName}`}
             </Button>
           </div>

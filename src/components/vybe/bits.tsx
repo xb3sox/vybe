@@ -89,7 +89,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
 }
 
 const IDENTITY_CLASSES: Record<string, string> = {
-  HOST: "bg-volt text-volt-ink",
+  HOST: "bg-muted text-foreground",
   // [R25] text-biz on its 15% tint was 3.35:1 at 11px — text-biz-strong is the
   // AA-passing light-mode shade (dark mode maps the strong token to the lifted base)
   BUSINESS: "bg-biz/15 text-biz-strong",
@@ -189,6 +189,52 @@ export function EmptyState({
 }
 
 // ---------- resilience primitives (E-9 / F-5) ----------
+
+const MEDIA_RATIO = {
+  card: "aspect-card",
+  hero: "aspect-hero",
+  square: "aspect-square",
+} as const;
+
+/** The ONE photo frame: aspect-card (4/3) | aspect-hero (3/2) | aspect-square.
+ * Fills its box with VybeImage (object-cover). `scrim` adds a bottom gradient for
+ * overlaid labels; extra children are positioned over the photo. */
+export function MediaFrame({
+  src,
+  alt,
+  ratio = "card",
+  rounded = "rounded-2xl",
+  scrim = false,
+  sizes,
+  priority,
+  className,
+  imageClassName,
+  children,
+}: {
+  src: string;
+  alt: string;
+  ratio?: keyof typeof MEDIA_RATIO;
+  rounded?: string;
+  scrim?: boolean;
+  sizes?: string;
+  priority?: boolean;
+  className?: string;
+  imageClassName?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className={cn("relative overflow-hidden bg-muted", MEDIA_RATIO[ratio], rounded, className)}>
+      <VybeImage src={src} alt={alt} sizes={sizes} priority={priority} className={imageClassName} />
+      {scrim && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/60 to-transparent"
+        />
+      )}
+      {children}
+    </div>
+  );
+}
 
 export function VybeImage({
   src,
@@ -389,19 +435,15 @@ export function CategoryIcon({
 }
 
 export function CategoryChip({ categoryKey, className }: { categoryKey: string; className?: string }) {
-  const color = categoryColorVar(categoryKey);
+  // category hue lives on the small icon only; the chip itself is neutral
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+        "inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-foreground",
         className
       )}
-      style={{
-        background: `color-mix(in srgb, ${color} 10%, transparent)`,
-        color: categoryTextColorVar(categoryKey),
-      }}
     >
-      <CategoryIcon categoryKey={categoryKey} size={12} />
+      <CategoryIcon categoryKey={categoryKey} size={14} />
       {CATEGORY_LABELS[categoryKey] || categoryKey}
     </span>
   );
@@ -429,7 +471,7 @@ export function CategoryPill({
         // element; hit targets and aria-pressed unchanged
         "flex min-h-11 lg:min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-[13px] font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         active
-          ? "border-transparent bg-ink text-background dark:border-transparent dark:bg-flame-gradient dark:text-white"
+          ? ACTIVE_CHIP
           : "border-input bg-card text-muted-foreground hover:border-primary/60 hover:text-foreground"
       )}
       aria-pressed={active}
@@ -437,6 +479,26 @@ export function CategoryPill({
       {icon}
       {label}
     </button>
+  );
+}
+
+/** The ONE active/selected chip treatment (category pills, filter pills, Map/List
+ * segment, "No limit"): flame fill + white text, identical in light and dark.
+ * Pair with `border` + a neutral inactive style. */
+export const ACTIVE_CHIP = "border-transparent bg-flame-gradient text-white";
+
+/** The ONE volt marker in the product: the "Featured" badge. Same style on
+ * photos, rows and dashboards (volt is theme-invariant, so it reads in both). */
+export function FeaturedBadge({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center whitespace-nowrap rounded-full bg-volt px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-volt-ink",
+        className
+      )}
+    >
+      Featured
+    </span>
   );
 }
 
@@ -719,6 +781,8 @@ export function CommunityGlyph({ icon, size = 28, className }: { icon: string; s
     "\u{1F9ED}": "compass", // compass
     "\u{1F377}": "wine", // wine glass
     "\u{1F3B7}": "music", // saxophone
+    "\u{1F3B6}": "music", // musical notes (seed: Midnight Oud — was the Compass fallback)
+    "\u{1F45F}": "trail", // running shoe (seed: Run & Hike Club — was the Compass fallback)
     "\u{1F319}": "leaf", // crescent moon
     "\u{1F4F7}": "camera", // camera
     "\u{1F3FA}": "shapes", // amphora (crafts)

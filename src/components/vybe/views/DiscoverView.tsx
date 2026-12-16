@@ -3,23 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
-import {
-  Search, Clock,
-  CalendarDays,
-  Map as MapIcon,
-} from "lucide-react";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cardBadge, ExperienceCard, ExperienceCardSkeleton } from "../ExperienceCard";
-import { FeaturedExperienceCard } from "../cards";
 import { FilterBar } from "../FilterBar";
 import { toISODate } from "../DatePickerField";
-import { EmptyState, RatingStars, VybeImage, formatDuration, formatPrice, scrollToId } from "../bits";
+import { EmptyState, MediaFrame, RatingStars, formatDuration, formatPrice, scrollToId } from "../bits";
 import { CATEGORY_LABELS } from "@/lib/constants";
 import { HeroSection } from "../marketing/HeroSection";
 import { HostSection } from "../marketing/HostFees";
-import { BrowseAllAction, Rail, RowSection } from "../marketing/RailSection";
+import { BrowseAllAction, RailSection } from "../marketing/RailSection";
+import { WeekendSection, WeekendSkeleton } from "../marketing/WeekendSection";
 import { FaqSection, ReviewsSection, ReviewsSkeleton, type SocialProofReview } from "../marketing/SocialProof";
-import { SectionHead } from "../marketing/primitives";
+import { PageSection, SectionHead } from "../marketing/primitives";
 import { useVybe } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { apiRaw, get } from "@/lib/api";
@@ -356,40 +352,32 @@ export function DiscoverView() {
   }, [setSearch]);
 
   return (
-    <div>
-      {/* ============ HERO (marketing/HeroSection: Airbnb home-hero — headline,
-          one line of copy, search; no collage/stats/link row since R45) ============ */}
+    // Sunlit Market pass: hero -> results grid -> recently viewed -> today rail
+    // -> weekend bento -> city map -> reviews -> FAQ -> host. Every section
+    // after the hero is a PageSection (one 64/96px top gap, no bottom pad);
+    // the page closes the last one with the same gap before the footer.
+    <div className="pb-16 lg:pb-24">
       <HeroSection meta={meta} />
 
       {/* ============ SEARCH RESULTS (results-first for conversion) ============ */}
-      {/* [R24] one always-visible chip row (FilterBar) carries category pills +
-          facet chips + the sort select ([P1-c] moved in from this header — the
-          FilterBar is the ONE filter/sort surface); the hidden toggle panel and
-          the duplicate category tile section above the grid were removed — every
-          filter and sort is one tap away and always glanceable, Airbnb /
-          GetYourGuide style. R45: big-white-space
-          rhythm — the section opens with air above and below, the grid runs
-          24px gutters, and no count line sits over the results (Airbnb renders
-          a bare heading over its grids; "Load more" carries continuation). */}
-      <section id="explore" className="mx-auto max-w-7xl px-4 pb-24 pt-10 sm:px-6">
-        {/* R44: one H2 scale on the landing (text-2xl, no responsive bump) —
-            matches the SectionHead baseline. The sort Select that used to sit
-            at this heading's side now closes the FilterBar row below it. */}
-        <h2 className="font-display text-2xl font-bold tracking-tight">
-          {search.query
-            ? `Results for “${search.query}”`
-            : search.category
-              ? CATEGORY_LABELS[search.category] ?? "All experiences"
-              : SORT_TITLES[search.sort] ?? "All experiences"}
-        </h2>
+      {/* FilterBar is the ONE filter/sort surface. Pages are 12 cards (the
+          LCM of the 2/3/4-column breakpoints), so an unfiltered browse never
+          strands a partial row while "Load more" remains. */}
+      <PageSection id="explore" className="pt-14 sm:pt-16 lg:pt-20">
+        <SectionHead
+          title={
+            search.query
+              ? `Results for “${search.query}”`
+              : search.category
+                ? CATEGORY_LABELS[search.category] ?? "All experiences"
+                : SORT_TITLES[search.sort] ?? "All experiences"
+          }
+        />
 
-        {/* [R24/P1-c] filter chip row: category pills + facet chips + sort,
-            always visible — the ONE filter/sort surface */}
         <FilterBar />
 
-        {/* grid (R45: 24px gutters — Airbnb's desktop grid rhythm) */}
         <div
-          className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+          className="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
           aria-busy={loadingResults || undefined}
           aria-label={loadingResults ? "Loading experiences" : undefined}
         >
@@ -397,8 +385,6 @@ export function DiscoverView() {
             ? Array.from({ length: 8 }).map((_, i) => <ExperienceCardSkeleton key={i} />)
             : resultsError
               ? (
-                // fetch failure (retry block replaces the “no vibes match” empty state, D-8)
-                // [R36/QA1-6] shared EmptyState retry variant (was a bespoke card)
                 <EmptyState
                   variant="retry"
                   title="Couldn't load experiences"
@@ -441,18 +427,20 @@ export function DiscoverView() {
                 )}
         </div>
 
-        {/* pagination: [R62-A/4] gated on the honest X-Total-Count — more rows
-            exist beyond what's rendered (results.length < total). The old
-            last-page-size heuristic (A4-7) only remains as the fallback when
-            the header is unexpectedly absent; an exact-multiple total no
-            longer renders a ghost button. */}
+        {loadingMore && (
+          <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => <ExperienceCardSkeleton key={i} />)}
+          </div>
+        )}
+        {/* pagination: [R62-A/4] gated on the honest X-Total-Count */}
         {results && !loadingResults && !loadingMore && !resultsError && (
           totalResults !== null ? results.length < totalResults : lastPageSize >= PAGE_LIMIT
         ) && (
-          <div className={cn("mt-8 flex justify-center", collapseMobile && results.length > 6 && "hidden sm:flex")}>
+          <div className={cn("mt-10 flex justify-center", collapseMobile && results.length > 6 && "hidden sm:flex")}>
             <Button
               variant="outline"
-              className="rounded-full px-6"
+              size="lg"
+              className="h-11 rounded-full px-7 font-semibold"
               onClick={() => void loadResults(page + 1, true)}
             >
               Load more experiences
@@ -460,58 +448,38 @@ export function DiscoverView() {
           </div>
         )}
         {collapseMobile && results && results.length > 6 && !loadingResults && !resultsError && (
-          <div className="mt-8 flex justify-center sm:hidden">
-            <Button variant="outline" className="rounded-full px-6" onClick={() => setShowAllMobile(true)}>
+          <div className="mt-10 flex justify-center sm:hidden">
+            <Button variant="outline" size="lg" className="h-11 rounded-full px-7 font-semibold" onClick={() => setShowAllMobile(true)}>
               Show more experiences
             </Button>
           </div>
         )}
-        {loadingMore && (
-          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => <ExperienceCardSkeleton key={i} />)}
-          </div>
-        )}
-      </section>
+      </PageSection>
 
       {/* ============ RECENTLY VIEWED (B-14: localStorage, client-only) ============ */}
-      {/* [B-14/R53] renders nothing until the mount effect has read localStorage
-          (recent starts empty — no SSR/hydration content) and hides honestly
-          when the list is empty. Quiet per R45: a native horizontal scroller in
-          the rail slide rhythm (260px cards) with no carousel affordances; the
-          one hover is the card family's 200ms image dim (see RecentlyViewedCard). */}
       {recent.length > 0 && (
-        <section className="pt-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <SectionHead title="Recently viewed" sub="Pick up where you left off" />
-            {/* [B1/R53-reviewer] no touch-pan-y — a native scroller must keep its
-                horizontal pan (the class is only for JS-drag surfaces; FilterBar
-                /CityMapSection/snap-strip precedents); role=group for rail a11y
-                parity (W2 — RailSection precedent). */}
-            <div
-              role="group"
-              aria-label="Recently viewed experiences"
-              className="no-scrollbar mt-5 flex gap-4 overflow-x-auto"
-            >
-              {recent.slice(0, RECENT_RAIL_CAP).map((e) => (
-                <RecentlyViewedCard key={e.id} entry={e} onOpen={openExp} />
-              ))}
-            </div>
-          </div>
-        </section>
+        <RailSection
+          title="Recently viewed"
+          subtitle="Pick up where you left off"
+          label="Recently viewed experiences"
+        >
+          {recent.slice(0, RECENT_RAIL_CAP).map((e) => (
+            <RecentlyViewedCard key={e.id} entry={e} onOpen={openExp} />
+          ))}
+        </RailSection>
       )}
 
       {/* ============ WHAT'S HAPPENING TODAY ============ */}
-      {/* skeleton while loading; loaded-but-empty AND failures hide the section
-          (the explore grid always covers content) */}
+      {/* skeleton while loading; loaded-but-empty AND failures hide the section */}
       {(today === null || today.length > 0) && (
-        <RowSection
-          title="What's happening today?"
+        <RailSection
+          title="Happening today"
           subtitle="Slots starting later today"
-          icon={Clock}
+          label="Happening today experiences"
           action={<BrowseAllAction onClick={browseToday} />}
         >
           {today === null
-            ? Array.from({ length: 6 }).map((_, i) => <ExperienceCardSkeleton key={i} />)
+            ? Array.from({ length: 4 }).map((_, i) => <ExperienceCardSkeleton key={i} />)
             : today.map((exp) => (
                 <ExperienceCard
                   key={exp.id}
@@ -519,107 +487,39 @@ export function DiscoverView() {
                   favorited={favorites.includes(exp.id)}
                   onOpen={openExp}
                   onToggleFavorite={toggleFav}
-                  compact
                   nextSlotChip
                 />
               ))}
-        </RowSection>
+        </RailSection>
       )}
 
-      {/* ============ THIS WEEKEND (editorial) ============ */}
-      {weekend !== null && weekend.length >= 2 && (
-        <section className="pt-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            {/* [R23] Browse-all applies the weekend intent (Saturday date filter) */}
-            <SectionHead
-              icon={CalendarDays}
-              title="This weekend"
-              sub="What's on between Friday and Sunday"
-              action={<BrowseAllAction onClick={browseWeekend} />}
-            />
-            {/* below sm: the same rail as "What's happening today" */}
-            <div className="mt-5 sm:hidden">
-              <Rail label="This weekend carousel">
-                {weekend.map((exp) => (
-                  <ExperienceCard
-                    key={exp.id}
-                    exp={exp}
-                    favorited={favorites.includes(exp.id)}
-                    onOpen={openExp}
-                    onToggleFavorite={toggleFav}
-                    compact
-                  />
-                ))}
-              </Rail>
-            </div>
-            <div className="mt-6 hidden gap-6 sm:grid lg:grid-cols-3">
-              {/* the ONE featured editorial card: 2x2 span, borderless */}
-              <div className="lg:col-span-2 lg:row-span-2">
-                <FeaturedExperienceCard
-                  exp={weekend[0]}
-                  favorited={favorites.includes(weekend[0].id)}
-                  onOpen={openExp}
-                  onToggleFavorite={toggleFav}
-                />
-              </div>
-              {weekend.slice(1).map((exp) => (
-                <ExperienceCard
-                  key={exp.id}
-                  exp={exp}
-                  favorited={favorites.includes(exp.id)}
-                  onOpen={openExp}
-                  onToggleFavorite={toggleFav}
-                />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-      {weekend === null && (
-        <section className="pt-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <SectionHead icon={CalendarDays} title="This weekend" sub="What's on between Friday and Sunday" />
-            <div className="mt-6 grid gap-6 lg:grid-cols-3">
-              {/* featured 2x2 skeleton in the new borderless anatomy: rounded
-                  photo block + text lines, same heights as the loaded card */}
-              <div className="lg:col-span-2 lg:row-span-2 flex flex-col">
-                <div className="vybe-skeleton aspect-[16/9] rounded-2xl" />
-                <div className="space-y-2.5 pt-4">
-                  <div className="vybe-skeleton h-5 w-2/3 rounded" />
-                  <div className="vybe-skeleton h-4 w-1/2 rounded" />
-                  <div className="vybe-skeleton h-4 w-28 rounded" />
-                </div>
-              </div>
-              {Array.from({ length: 2 }).map((_, i) => <ExperienceCardSkeleton key={i} />)}
-            </div>
-          </div>
-        </section>
+      {/* ============ THIS WEEKEND (editorial photo bento) ============ */}
+      {weekend === null ? (
+        <WeekendSkeleton />
+      ) : (
+        weekend.length >= 2 && <WeekendSection items={weekend} onOpen={openExp} onBrowse={browseWeekend} />
       )}
 
       {/* ============ EXPLORE YOUR CITY (lazy leaflet map) ============ */}
-      <section id="city-map" ref={mapRef} className="mx-auto max-w-7xl px-4 pb-24 pt-16 sm:px-6">
-        {/* [R23] proximity claim removed: the radius centers on the results'
-            mean coordinates, never on the visitor — "near you" was false. */}
-        <SectionHead icon={MapIcon} title="Explore your city" sub="Every pin is a real, bookable experience." />
+      <PageSection id="city-map" ref={mapRef}>
+        {/* [R23] no proximity claim: the radius centers on the results */}
+        <SectionHead title="Explore your city" sub="Every pin is a real, bookable experience." />
         <div className="mt-6">
           {mapNear ? <CityMapSection /> : <MapPlaceholder />}
         </div>
-      </section>
+      </PageSection>
 
-      {/* ============ SOCIAL PROOF (marketing/SocialProof: featured quote + supporting cards) ============ */}
-      {/* [R36] ReviewsSkeleton while the fetch is in flight (null), so the
-          section's footprint is reserved instead of inserting wholesale on
-          arrival; the hide-on-empty/error contract is unchanged ([]) */}
+      {/* ============ SOCIAL PROOF ============ */}
       {reviews === null ? (
         <ReviewsSkeleton />
       ) : (
         reviews.length > 0 && <ReviewsSection reviews={reviews} onOpenExperience={openExp} />
       )}
 
-      {/* ============ FAQ (marketing/SocialProof: two-column, honesty-locked copy) ============ */}
+      {/* ============ FAQ ============ */}
       <FaqSection />
 
-      {/* ============ HOST CTA (marketing/HostFees: split + fee diagram) ============ */}
+      {/* ============ HOST CTA ============ */}
       <HostSection
         onBecomeHost={() => {
           if (!requireAuth("Sign in to become a host", () => navigate({ name: "profile", id: "become-host" }))) return;
@@ -650,34 +550,31 @@ function RecentlyViewedCard({ entry, onOpen }: { entry: RecentlyViewedEntry; onO
       type="button"
       onClick={() => onOpen(entry.id)}
       aria-label={`${entry.title} · ${formatDuration(entry.durationMins)} in ${entry.city}, ${formatPrice(entry.price)} per person`}
-      className="group w-[260px] max-w-[80vw] shrink-0 cursor-pointer text-start focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
+      className="group block w-full cursor-pointer rounded-2xl text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <span className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
-        <VybeImage
-          // alt="" — decorative inside the button; the full card description
-          // rides the button's aria-label (CommunitiesView precedent)
-          src={entry.image || "/img/hero-fallback.jpg"}
-          alt=""
-          sizes="(max-width: 640px) 80vw, 260px"
-          className="transition-opacity duration-200 group-hover:opacity-90 motion-reduce:transition-none"
-        />
-      </span>
+      <MediaFrame
+        // alt="" — decorative inside the button; the description rides the aria-label
+        src={entry.image || "/img/hero-fallback.jpg"}
+        alt=""
+        ratio="card"
+        sizes="(max-width: 640px) 82vw, (max-width: 1280px) 33vw, 300px"
+        imageClassName="transition-opacity duration-200 group-hover:opacity-90 motion-reduce:transition-none"
+      />
       <span className="block space-y-1 pt-3">
-        <span className="block font-display text-[15px] font-semibold leading-snug line-clamp-1">{entry.title}</span>
-        <span className="block text-[13px] text-muted-foreground">{entry.city}, {entry.country}</span>
+        <span className="block font-display text-base font-semibold leading-snug line-clamp-1">{entry.title}</span>
+        <span className="block text-sm text-muted-foreground">{entry.city}, {entry.country}</span>
         <span className="flex items-baseline gap-1">
-          <span className="text-sm font-bold">{formatPrice(entry.price)}</span>
+          <span className="font-display text-[15px] font-bold">{formatPrice(entry.price)}</span>
           <span className="text-xs text-muted-foreground">/ person</span>
-        </span>
-        {entry.reviewCount > 0 && (
-          <span className="flex items-center gap-1">
-            <RatingStars rating={entry.rating} size={13} />
-            {/* [W2/R53-reviewer] the family's aria-label idiom (ExperienceCard) */}
-            <span className="text-xs text-muted-foreground" aria-label={`${entry.reviewCount} reviews`}>
-              ({entry.reviewCount})
+          {entry.reviewCount > 0 && (
+            <span className="ms-auto flex items-center gap-1">
+              <RatingStars rating={entry.rating} size={13} />
+              <span className="text-xs text-muted-foreground" aria-label={`${entry.reviewCount} reviews`}>
+                ({entry.reviewCount})
+              </span>
             </span>
-          </span>
-        )}
+          )}
+        </span>
       </span>
     </button>
   );

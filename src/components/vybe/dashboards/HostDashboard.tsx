@@ -110,7 +110,9 @@ import {
   CategoryChip,
   RatingStars,
   EmptyState,
+  FeaturedBadge,
   IdentityBadge,
+  MediaFrame,
   PageHeader,
   StatusBadge,
   VybeImage,
@@ -515,8 +517,8 @@ export function HostDashboard({ initialCreate = false }: { initialCreate?: boole
           transition={{ duration: 0.25 }}
           className="rounded-3xl border border-dashed border-border bg-card p-10 text-center sm:p-16"
         >
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-volt">
-            <PartyPopper size={26} className="text-volt-ink" />
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-muted">
+            <PartyPopper size={26} className="text-foreground" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-bold sm:text-3xl">
             Turn your passion into income
@@ -943,6 +945,33 @@ export function HostDashboard({ initialCreate = false }: { initialCreate?: boole
   );
 }
 
+// ---------- status chip for use on photos ----------
+
+const PHOTO_STATUS_DOT: Record<string, string> = {
+  APPROVED: "bg-success",
+  CONFIRMED: "bg-success",
+  PENDING: "bg-warning",
+  PENDING_REVIEW: "bg-warning",
+  REJECTED: "bg-destructive",
+  SUSPENDED: "bg-destructive",
+};
+
+/** Solid, theme-aware status chip for overlaying photos (a tinted badge is
+ * illegible over imagery): card surface + foreground text + coloured dot. */
+function PhotoStatus({ status, className }: { status: string; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-card/90 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-foreground",
+        className
+      )}
+    >
+      <span aria-hidden className={cn("size-1.5 rounded-full", PHOTO_STATUS_DOT[status] ?? "bg-muted-foreground")} />
+      {status.replace(/_/g, " ")}
+    </span>
+  );
+}
+
 // ---------- stat card ----------
 
 function StatCard({
@@ -1025,12 +1054,14 @@ function BookingRow({
     <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:gap-4">
       <button
         onClick={onOpen}
-        className="relative h-24 w-full shrink-0 overflow-hidden rounded-xl sm:h-20 sm:w-28"
+        className="block w-full shrink-0 sm:w-28"
         aria-label={booking.experience.title}
       >
-        <VybeImage
+        <MediaFrame
           src={booking.experience.images[0] || "/favicon.svg"}
           alt={booking.experience.title}
+          ratio="card"
+          rounded="rounded-xl"
           sizes="120px"
         />
       </button>
@@ -1151,7 +1182,7 @@ function ListingsTab({
           <Plus size={14} /> New listing
         </Button>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className={cn("grid gap-4", listings.length > 1 ? "sm:grid-cols-2 xl:grid-cols-3" : "max-w-md")}>
         {listings.map((l) => (
           <ListingCard
             key={l.id}
@@ -1220,20 +1251,17 @@ function ListingCard({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
-      <div className="relative h-40 sm:h-44">
-        <VybeImage
-          src={listing.images[0] || "/favicon.svg"}
-          alt={listing.title}
-          sizes="(max-width: 1024px) 100vw, 50vw"
-        />
+      <MediaFrame
+        src={listing.images[0] || "/favicon.svg"}
+        alt={listing.title}
+        ratio="card"
+        rounded="rounded-none"
+        sizes="(max-width: 1024px) 100vw, 50vw"
+      >
         {listing.status !== "APPROVED" && <div className="absolute inset-0 bg-background/55" />}
-        <StatusBadge status={listing.status} className="absolute left-3 top-3 z-10" />
-        {listing.featured && (
-          <span className="absolute right-3 top-3 z-10 rounded-full bg-volt px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-volt-ink">
-            Featured
-          </span>
-        )}
-      </div>
+        <PhotoStatus status={listing.status} className="absolute left-3 top-3 z-10" />
+        {listing.featured && <FeaturedBadge className="absolute right-3 top-3 z-10" />}
+      </MediaFrame>
       <div className="space-y-3 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -1593,7 +1621,7 @@ function AddDatesPanel({
                       {s.spotsLeft}/{s.spotsTotal} left
                     </span>
                     {booked && (
-                      <span className="shrink-0 rounded-full bg-volt px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-volt-ink">
+                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-foreground">
                         {s.bookings} booked
                       </span>
                     )}
@@ -3635,9 +3663,9 @@ function Celebration({ title, onDone }: { title: string; onDone: () => void }) {
         initial={{ scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 260, damping: 18 }}
-        className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-volt"
+        className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-success"
       >
-        <Check size={30} className="text-volt-ink" strokeWidth={3} />
+        <Check size={30} className="text-white" strokeWidth={3} />
       </motion.div>
       <h2 className="mt-5 font-display text-2xl font-bold">You are almost live!</h2>
       <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
@@ -4181,11 +4209,11 @@ function StepPhotos({
             {form.images.map((url, i) => (
               <div
                 key={url}
-                className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-border"
+                className="relative aspect-card w-28 shrink-0 overflow-hidden rounded-xl border border-border"
               >
                 <VybeImage src={url} alt={`Photo ${i + 1}`} sizes="120px" className="object-cover" />
                 {i === 0 && (
-                  <span className="absolute left-1 top-1 rounded-full bg-volt px-1.5 py-0.5 text-[11px] font-bold text-volt-ink">
+                  <span className="absolute left-1 top-1 rounded-full bg-card/90 px-1.5 py-0.5 text-[11px] font-bold text-foreground">
                     Cover
                   </span>
                 )}
@@ -4341,7 +4369,7 @@ function StepReview({ form }: { form: WizardForm }) {
   return (
     <div className="space-y-5">
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="relative h-44 sm:h-52">
+        <div className="relative aspect-card overflow-hidden bg-muted">
           {form.images[0] && (
             <VybeImage
               src={form.images[0]}

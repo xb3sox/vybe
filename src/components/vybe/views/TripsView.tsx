@@ -26,7 +26,7 @@ import {
   SignInPrompt,
   PageHeader,
   EmptyState,
-  VybeImage,
+  MediaFrame,
   formatMoney,
   formatUsd,
   StatusBadge,
@@ -618,9 +618,13 @@ function BookingRow({
           aria-label={booking.experience.title}
         />
         <div className="pointer-events-none relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-xl sm:w-36">
-            <VybeImage src={booking.experience.images[0] || "/img/hero-fallback.jpg"} alt={booking.experience.title} className="object-cover" sizes="150px" />
-          </div>
+          <MediaFrame
+            src={booking.experience.images[0] || "/img/hero-fallback.jpg"}
+            alt={booking.experience.title}
+            ratio="card"
+            sizes="(max-width: 640px) 100vw, 160px"
+            className="w-full shrink-0 sm:w-40"
+          />
           <div className="min-w-0 flex-1">
             {/* [R45-B2] title-first scan order; ended rows carry ONE pill,
                 not CONFIRMED+Ended stacked */}
@@ -638,9 +642,9 @@ function BookingRow({
                 total price (city, host line, card-on-file, and the redundant
                 cancelled-when label all moved out of the row) */}
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1"><CalendarDays size={12} /> {formatDateLong(slotStartOf(booking).toISOString())}</span>
+              <span className="inline-flex items-center gap-1"><CalendarDays size={14} /> {formatDateLong(slotStartOf(booking).toISOString())}</span>
               <span className="inline-flex items-center gap-1">
-                <Users size={12} /> {booking.guests} {booking.guests === 1 ? "guest" : "guests"} ·{" "}
+                <Users size={14} /> {booking.guests} {booking.guests === 1 ? "guest" : "guests"} ·{" "}
                 <span className="font-semibold text-foreground">{formatMoney(booking.totalAmount)}</span> total
               </span>
             </p>
@@ -653,7 +657,7 @@ function BookingRow({
       <div className="flex shrink-0 items-center gap-2">
         {booking.status === "CONFIRMED" && (
           <Button size="sm" variant="outline" className="rounded-full min-h-11 sm:min-h-9" onClick={onMessage}>
-            <MessageSquare size={13} className="me-1" /> Message host
+            <MessageSquare size={14} className="me-1" /> Message host
           </Button>
         )}
         {/* [R30-7] a slot-ended CONFIRMED row is review-eligible too: the
@@ -662,7 +666,7 @@ function BookingRow({
             server agreeing (see the reviews route mirror) */}
         {(booking.status === "COMPLETED" || ended) && !booking.review && (
           <Button size="sm" variant="flame" className="rounded-full min-h-11 sm:min-h-9" onClick={onReview}>
-            <Star size={13} className="me-1" /> Leave review
+            <Star size={14} className="me-1" /> Leave review
           </Button>
         )}
         <DropdownMenu>
@@ -684,7 +688,7 @@ function BookingRow({
                  die) — see receiptOpenerRef above */
               data-kebab-for={booking.id}
             >
-              <MoreVertical size={15} />
+              <MoreVertical size={14} />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="rounded-xl">

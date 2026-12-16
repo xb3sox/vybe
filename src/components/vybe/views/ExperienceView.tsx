@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar } from "../Brand";
-import { RatingStars, CategoryChip, EmptyState, VybeImage, formatPrice, formatMoney, formatDuration, formatUsd, SAR_PER_USD } from "../bits";
+import { RatingStars, CategoryChip, EmptyState, FeaturedBadge, VybeImage, formatPrice, formatMoney, formatDuration, formatUsd, SAR_PER_USD } from "../bits";
 import { ExperienceCard } from "../ExperienceCard";
 import { useVybe } from "@/lib/store";
 import { get, post } from "@/lib/api";
@@ -600,15 +600,17 @@ export function ExperienceView({ id }: { id: string }) {
               onClick={() => { if (!requireAuth("Sign in to report this experience", () => setReportOpen(true))) return; setReportOpen(true); }}
               className="rounded-full gap-1.5 text-muted-foreground"
             >
-              <Flag size={15} /> Report
+              <Flag size={14} /> Report
             </Button>
           )}
         </div>
       </div>
 
-      {/* gallery, below sm: 4/3 hero + horizontal snap strip (every photo); sm+:
-          uniform fixed-height grid, left tall + right column, zero empty cells,
-          " +N more" overlay for the overflow (I-2) */}
+      {/* gallery on the ratio system. Below sm: aspect-hero lead + aspect-card
+          snap strip (every photo). sm+: 1 photo = hero lead; 2 = two aspect-card
+          halves; 3+ = aspect-hero lead (2fr) with two stacked tiles (1fr) that
+          stretch to the lead's top and bottom edges (they land at ~3:2 too),
+          "+N more" overlay for the overflow (I-2) */}
       {photoCount > 0 && (
         <>
           {/* mobile hero + snap strip */}
@@ -617,7 +619,7 @@ export function ExperienceView({ id }: { id: string }) {
               type="button"
               onClick={() => openLightbox(0)}
               aria-label={`View photo 1 of ${photoCount}`}
-              className="group relative block aspect-[4/3] w-full overflow-hidden rounded-2xl bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
+              className="group relative block aspect-hero w-full overflow-hidden rounded-2xl bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
             >
               <VybeImage
                 src={photos[0]}
@@ -638,7 +640,7 @@ export function ExperienceView({ id }: { id: string }) {
                       type="button"
                       onClick={() => openLightbox(i)}
                       aria-label={`View photo ${i + 1} of ${photoCount}`}
-                      className="group relative h-40 w-[72%] max-w-[340px] shrink-0 snap-start overflow-hidden rounded-2xl bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                      className="group relative aspect-card w-[72%] max-w-[340px] shrink-0 snap-start overflow-hidden rounded-2xl bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                     >
                       <VybeImage
                         src={src}
@@ -654,18 +656,17 @@ export function ExperienceView({ id }: { id: string }) {
             )}
           </div>
 
-          {/* sm+: uniform grid, 1 photo = full width, 2 = two tall halves,
-              3+ = tall left + 2 stacked right ("+N more" when overflow) */}
           <div
             className={cn(
-              "hidden gap-2 overflow-hidden rounded-2xl sm:grid sm:h-[340px]",
+              "hidden gap-2 sm:grid",
               photoCount === 1 && "sm:grid-cols-1",
-              photoCount === 2 && "sm:grid-cols-2 sm:grid-rows-1",
-              photoCount >= 3 && "sm:grid-cols-2 sm:grid-rows-2"
+              photoCount === 2 && "sm:grid-cols-2",
+              photoCount >= 3 && "sm:grid-cols-[2fr_1fr] sm:grid-rows-2"
             )}
           >
             {gridPhotos.map((src, i) => {
               const isOverlayCell = hiddenPhotos > 0 && i === gridPhotos.length - 1;
+              const lead = photoCount >= 3 && i === 0;
               return (
                 <button
                   key={i}
@@ -673,15 +674,16 @@ export function ExperienceView({ id }: { id: string }) {
                   onClick={() => openLightbox(isOverlayCell ? gridPhotos.length : i)}
                   aria-label={isOverlayCell ? `Show all ${photoCount} photos` : `View photo ${i + 1} of ${photoCount}`}
                   className={cn(
-                    "group relative overflow-hidden bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring",
-                    photoCount >= 3 && i === 0 && "sm:row-span-2"
+                    "group relative min-h-0 overflow-hidden rounded-2xl bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring",
+                    photoCount === 2 ? "aspect-card" : photoCount === 1 || lead ? "aspect-hero" : "",
+                    lead && "sm:row-span-2"
                   )}
                 >
                   <VybeImage
                     src={src}
                     alt={`${exp.title}, photo ${i + 1}`}
                     priority={i === 0}
-                    sizes={i === 0 || photoCount === 2 ? "(min-width: 640px) 50vw, 100vw" : "(min-width: 640px) 50vw, 72vw"}
+                    sizes={lead || photoCount <= 2 ? "(min-width: 640px) 66vw, 100vw" : "(min-width: 640px) 33vw, 72vw"}
                     className="transition-opacity duration-200 group-hover:opacity-90 motion-reduce:transition-none"
                   />
                   <span className="absolute inset-0 bg-black/0 transition group-hover:bg-black/10" />
@@ -706,9 +708,7 @@ export function ExperienceView({ id }: { id: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <CategoryChip categoryKey={exp.category} />
             {exp.featured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background dark:bg-secondary dark:text-foreground">
-                <Zap size={11} aria-hidden /> Trending now
-              </span>
+              <FeaturedBadge />
             )}
           </div>
           <h1 className="mt-2 font-display text-3xl font-bold leading-tight sm:text-4xl">{exp.title}</h1>
@@ -718,9 +718,9 @@ export function ExperienceView({ id }: { id: string }) {
               <RatingStars rating={exp.rating} size={16} />
               <span className="font-normal text-muted-foreground">({exp.reviewCount} {exp.reviewCount === 1 ? "review" : "reviews"})</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><MapPin size={15} /> {exp.city}, {exp.country}</span>
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Clock size={15} /> {formatDuration(exp.durationMins)}</span>
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Users size={15} /> Up to {exp.maxGuests} people</span>
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><MapPin size={14} /> {exp.city}, {exp.country}</span>
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Clock size={14} /> {formatDuration(exp.durationMins)}</span>
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Users size={14} /> Up to {exp.maxGuests} people</span>
           </div>
         </div>
       </div>
@@ -735,7 +735,7 @@ export function ExperienceView({ id }: { id: string }) {
           className="mt-6 flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm"
           role="status"
         >
-          <TriangleAlert size={18} className="mt-0.5 shrink-0 text-warning-strong" aria-hidden />
+          <TriangleAlert size={20} className="mt-0.5 shrink-0 text-warning-strong" aria-hidden />
           <p className="leading-relaxed text-warning-strong">
             This listing is paused — it isn&apos;t taking new bookings right now. You can still message the
             host, and your past bookings and receipts stay in Trips.
@@ -753,8 +753,8 @@ export function ExperienceView({ id }: { id: string }) {
             {exp.highlights.length > 0 && (
               <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
                 {exp.highlights.map((h, i) => (
-                  <div key={i} className="flex items-center gap-2.5 rounded-xl bg-muted/60 px-3.5 py-2.5 text-sm font-medium">
-                    <CheckCircle2 size={15} className="shrink-0 text-primary" /> {h}
+                  <div key={i} className="flex items-center gap-2.5 rounded-2xl bg-muted/60 px-3.5 py-2.5 text-sm font-medium">
+                    <CheckCircle2 size={14} className="shrink-0 text-primary" /> {h}
                   </div>
                 ))}
               </div>
@@ -797,26 +797,15 @@ export function ExperienceView({ id }: { id: string }) {
               box chrome was the only change, the honest-fallback copy stays */}
           <section aria-label="Meeting point">
             <h2 className="font-display text-xl font-bold">Where we meet</h2>
-            <div className="mt-3 flex items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
-                <MapPin size={20} />
+            <div className="mt-3 flex items-center gap-4 rounded-2xl border border-border bg-card p-5">
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-flame-gradient text-white">
+                <MapPin size={20} aria-hidden />
               </span>
-              <div>
-                {/* [R36/QA1-2] honest fallback: coordinates + map are public
-                    right below — the old "shared after booking" claim was false */}
-                <p className="font-semibold">{exp.meetingPoint || "Meeting point & map below"}</p>
+              <div className="min-w-0">
+                {/* [R36/QA1-2] honest: only what the listing actually carries */}
+                <p className="font-semibold">{exp.meetingPoint || exp.city}</p>
                 <p className="text-sm text-muted-foreground">{exp.city}, {exp.country}</p>
               </div>
-            </div>
-            <div className="mt-3 h-44 overflow-hidden rounded-2xl vybe-map-grid relative border border-border" aria-hidden>
-              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                <span className="relative grid place-items-center">
-                  <span className="absolute h-6 w-6 rounded-full bg-primary opacity-40" />
-                  <span className="relative grid h-9 w-9 place-items-center rounded-full bg-flame-gradient text-white">
-                    <MapPin size={18} />
-                  </span>
-                </span>
-              </span>
             </div>
           </section>
 
@@ -852,7 +841,7 @@ export function ExperienceView({ id }: { id: string }) {
                     </div>
                   </div>
                   <Button variant="outline" onClick={messageHost} className="w-full shrink-0 rounded-full sm:w-auto">
-                    <MessageCircle size={15} className="me-1.5" aria-hidden /> Message
+                    <MessageCircle size={14} className="me-1.5" aria-hidden /> Message
                   </Button>
                 </div>
                 {exp.host.bio && <p className="mt-3.5 text-sm leading-relaxed text-foreground/85">{exp.host.bio}</p>}
@@ -927,7 +916,7 @@ export function ExperienceView({ id }: { id: string }) {
                       const pct = breakdownTotal ? Math.round((b.count / breakdownTotal) * 100) : 0;
                       return (
                         <div key={b.star} className="flex items-center gap-2 text-xs">
-                          <span className="inline-flex w-6 items-center font-bold">{b.star}<Star size={11} className="ms-0.5 fill-current" aria-hidden /></span>
+                          <span className="inline-flex w-6 items-center font-bold">{b.star}<Star size={14} className="ms-0.5 fill-current" aria-hidden /></span>
                           <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                             <div className="h-full rounded-full bg-flame-gradient" style={{ width: `${pct}%` }} />
                           </div>
@@ -945,7 +934,7 @@ export function ExperienceView({ id }: { id: string }) {
                   {(showAllReviews ? reviews.reviews : reviews.reviews.slice(0, 8)).map((r) => (
                     <div key={r.id} className="border-t border-border/60 pt-4">
                       <div className="flex items-center gap-3">
-                        <Avatar name={r.author.name} color={r.author.avatarColor} size={40} />
+                        <Avatar name={r.author.name} color={r.author.avatarColor} size={36} />
                         <div>
                           {/* [R14-C] reviewer name opens their public profile
                               (ReviewDTO.author carries the id — serializeHost) */}
@@ -1024,7 +1013,7 @@ export function ExperienceView({ id }: { id: string }) {
                 renders exactly as before — the availability fetch is
                 privileged, [R42-R W1]). */}
             {paused && !isOwnListing ? (
-              <div className="mt-5 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-sm text-muted-foreground">
+              <div className="mt-5 rounded-2xl border border-dashed border-border bg-muted/40 p-4 text-center text-sm text-muted-foreground">
                 This listing is paused — no new bookings right now.
                 {" "}
                 <button
@@ -1071,7 +1060,7 @@ export function ExperienceView({ id }: { id: string }) {
               }
               slotsHeading={
                 <p className="mb-2 flex items-center gap-1.5 text-sm font-bold">
-                  <CalendarDays size={15} /> Pick a date & time
+                  <CalendarDays size={14} /> Pick a date & time
                 </p>
               }
               slotsError={
@@ -1090,13 +1079,13 @@ export function ExperienceView({ id }: { id: string }) {
                 ) : undefined
               }
               slotsEmpty={
-                <div className="rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-sm text-muted-foreground">
+                <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-4 text-center text-sm text-muted-foreground">
                   No upcoming dates right now. Message the host to request one.
                 </div>
               }
               slotsFooter={
                 guests > Math.max(...slots.map((s) => s.spotsLeft)) ? (
-                  <p className="mt-2 rounded-lg bg-warning/10 px-3 py-2 text-xs font-semibold text-warning-strong">
+                  <p className="mt-2 rounded-2xl bg-warning/10 px-3 py-2 text-xs font-semibold text-warning-strong">
                     No dates can fit {guests} guests. Lower the guest count to see availability.
                   </p>
                 ) : null
@@ -1105,7 +1094,7 @@ export function ExperienceView({ id }: { id: string }) {
 
             {/* price breakdown */}
             {selectedSlot && (
-              <div className="mt-4 space-y-1.5 rounded-xl bg-muted/60 p-3.5 text-sm">
+              <div className="mt-4 space-y-1.5 rounded-2xl bg-muted/60 p-3.5 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{formatPrice(exp.price)} × {guests} {guests === 1 ? "guest" : "guests"}</span>
                   <span>{formatMoney(subtotal)}</span>
@@ -1143,7 +1132,7 @@ export function ExperienceView({ id }: { id: string }) {
               <Button
                 onClick={reserve}
                 variant="flame"
-                className="mt-5 h-12 w-full rounded-xl text-base disabled:opacity-40"
+                className="mt-5 h-12 w-full rounded-full text-base disabled:opacity-40"
               >
                 Reserve · {selectedSlot ? formatMoney(subtotal + serviceFee) : "Select a date"}
               </Button>
@@ -1255,7 +1244,7 @@ export function ExperienceView({ id }: { id: string }) {
                   onClick={() => setReportReason(v)}
                   aria-pressed={reportReason === v}
                   className={cn(
-                    "flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition",
+                    "flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-sm font-semibold transition",
                     reportReason === v ? "border-primary bg-accent text-accent-foreground" : "border-input hover:border-primary/50"
                   )}
                 >
@@ -1269,9 +1258,9 @@ export function ExperienceView({ id }: { id: string }) {
               placeholder="Anything else we should know? (optional)"
               rows={3}
               aria-label="Additional details for the report"
-              className="rounded-xl"
+              className="rounded-full"
             />
-            <Button onClick={submitReport} disabled={reportBusy} variant="flame" className="w-full rounded-xl">
+            <Button onClick={submitReport} disabled={reportBusy} variant="flame" className="w-full rounded-full">
               {reportBusy ? "Sending…" : "Submit report"}
             </Button>
           </div>

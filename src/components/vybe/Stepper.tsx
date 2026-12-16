@@ -12,9 +12,9 @@
 // - FLAME marks the current step via the AA flame family fill bg-flame-gradient
 //   (white text >=4.5:1 on both stops, E-2/D-4 — bare bg-flame with white is
 //   3.11:1 at text-xs, sub-AA, and text-flame-deep is an on-light TEXT token
-//   that inverts to a bright fill in dark mode); completed keeps the wizard's
-//   volt + volt-ink pairing; upcoming sits quiet on bg-muted.
-// - flat elevation grammar: hairline bg-volt / bg-border connectors, no
+//   that inverts to a bright fill in dark mode); completed is a flame tint
+//   (bg-flame/15 + text-flame-deep; volt is reserved for the Featured badge); upcoming sits quiet on bg-muted.
+// - flat elevation grammar: hairline bg-flame / bg-border connectors, no
 //   shadows, no borders-as-elevation.
 // - NO animation: state changes render instantly (recolor-only CSS
 //   transitions are the sanctioned R49 hover class, ≤200ms ease-out, but
@@ -62,7 +62,7 @@ function stepState(i: number, currentStep: number): StepState {
 
 // Pill chrome per state (see the token notes in the file header).
 const PILL_STATE: Record<StepState, string> = {
-  complete: "bg-volt text-volt-ink",
+  complete: "bg-flame/15 text-flame-deep",
   current: "bg-flame-gradient text-white",
   upcoming: "bg-muted text-muted-foreground",
 };
@@ -128,7 +128,7 @@ export function Stepper({
             )}
             {!isLast && (
               <span
-                className={cn("mx-2 h-px flex-1", state === "complete" ? "bg-volt" : "bg-border")}
+                className={cn("mx-2 h-px flex-1", state === "complete" ? "bg-flame" : "bg-border")}
               />
             )}
           </li>

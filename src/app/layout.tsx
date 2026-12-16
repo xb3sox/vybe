@@ -25,10 +25,16 @@ export const dynamic = "force-dynamic";
 // dependency entirely; identical CSS variables keep the design system intact.
 // Files are the latin-subset variable woff2 (covers U+0000-00FF incl. Latin-1
 // accents), downloaded verbatim from the Google Fonts v22/v20 releases.
+//
+// Display face: Bricolage Grotesque (SIL OFL 1.1, licence in
+// src/fonts/BricolageGrotesque-OFL.txt), the Fontsource latin wght+opsz
+// variable file. Headings and prices only; Inter stays the body/UI face.
+// The CSS variable keeps its historical name (--font-space-grotesk) because
+// globals.css maps it to --font-display; renaming it would touch every reader.
 const display = localFont({
-  src: "../fonts/SpaceGrotesk-Variable.woff2",
+  src: "../fonts/BricolageGrotesque-Variable.woff2",
   variable: "--font-space-grotesk",
-  weight: "300 700",
+  weight: "200 800",
   display: "swap",
 });
 

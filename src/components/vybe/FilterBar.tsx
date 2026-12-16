@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { DateChoices, dateLabel } from "./DatePickerField";
-import { CategoryIcon, CategoryPill, formatPrice } from "./bits";
+import { ACTIVE_CHIP, CategoryIcon, CategoryPill, formatPrice } from "./bits";
 import { CATEGORIES } from "@/lib/constants";
 import { useVybe, type SearchFilters } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -424,7 +424,7 @@ function FilterFacet({
       className={cn(
         "flex min-h-11 lg:min-h-9 shrink-0 items-stretch rounded-full border transition",
         active
-          ? "border-transparent bg-ink text-background dark:border-transparent dark:bg-flame-gradient dark:text-white"
+          ? ACTIVE_CHIP
           : "border-input bg-card text-muted-foreground hover:border-primary/60 hover:text-foreground",
         open && !active && "border-primary/60 text-foreground"
       )}

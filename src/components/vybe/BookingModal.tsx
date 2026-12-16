@@ -16,7 +16,7 @@ import {
   ArrowLeft, Lock, CreditCard, ShieldCheck, CalendarDays, Users, MapPin,
   CheckCircle2, PartyPopper, Ticket, Copy, XCircle, RefreshCw,
 } from "lucide-react";
-import { VybeImage } from "@/components/vybe/bits";
+import { MediaFrame } from "@/components/vybe/bits";
 import { useVybe } from "@/lib/store";
 import { get, api, post } from "@/lib/api";
 import type { BookingDTO, ExperienceDTO, SlotDTO } from "@/lib/types";
@@ -547,7 +547,7 @@ function BookingFlow({
               {step === "processing" && "Processing…"}
               {step === "success" && (
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={18} className="shrink-0 text-success-strong" aria-hidden />
+                  <CheckCircle2 size={20} className="shrink-0 text-success-strong" aria-hidden />
                   You're booked!
                 </span>
               )}
@@ -607,7 +607,7 @@ function BookingFlow({
         {!exp && loadError && (
           <div className="flex flex-col items-center px-6 py-14 text-center" role="alert">
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-destructive/10">
-              <XCircle size={24} className="text-destructive-strong" aria-hidden />
+              <XCircle size={20} className="text-destructive-strong" aria-hidden />
             </span>
             <h3 className="mt-4 font-display text-xl font-bold">Couldn&apos;t load checkout</h3>
             <p className="mx-auto mt-1.5 max-w-xs text-sm text-muted-foreground">{loadError}</p>
@@ -617,7 +617,7 @@ function BookingFlow({
                 className="rounded-full"
                 onClick={() => { setLoadError(null); setAttempt((a) => a + 1); }}
               >
-                <RefreshCw size={15} className="me-1.5" /> Retry
+                <RefreshCw size={14} className="me-1.5" /> Retry
               </Button>
               <Button variant="outline" className="rounded-full" onClick={close}>
                 Close
@@ -633,21 +633,22 @@ function BookingFlow({
                 is not rendered there to avoid duplicating the confirmation */}
             {step !== "success" && (
               <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-muted/40 p-3.5">
-                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl">
-                  <VybeImage
-                    src={exp.images[0] || "/img/hero-fallback.jpg"}
-                    alt={exp.title}
-                    sizes="64px"
-                  />
-                </div>
+                <MediaFrame
+                  src={exp.images[0] || "/img/hero-fallback.jpg"}
+                  alt={exp.title}
+                  ratio="square"
+                  rounded="rounded-xl"
+                  sizes="64px"
+                  className="w-16 shrink-0"
+                />
                 <div className="min-w-0">
                   <p className="truncate font-display text-sm font-bold">{exp.title}</p>
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <MapPin size={11} /> {exp.city} · <CalendarDays size={11} /> {formatDuration(exp.durationMins)}
+                    <MapPin size={14} /> {exp.city} · <CalendarDays size={14} /> {formatDuration(exp.durationMins)}
                   </p>
                   {exp.host && (
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Avatar name={exp.host.name} color={exp.host.avatarColor} size={16} /> Hosted by {exp.host.name}
+                      <Avatar name={exp.host.name} color={exp.host.avatarColor} size={24} /> Hosted by {exp.host.name}
                     </p>
                   )}
                 </div>
@@ -700,7 +701,7 @@ function BookingFlow({
                   stepperDisabledClassName="disabled:cursor-not-allowed disabled:opacity-40"
                   guestsHeading={
                     <Label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                      <Users size={12} className="me-1 inline" /> Guests
+                      <Users size={14} className="me-1 inline" /> Guests
                     </Label>
                   }
                   slotsHeading={
@@ -836,7 +837,7 @@ function BookingFlow({
                     <button
                       type="button"
                       onClick={() => setCard({ number: "4242 4242 4242 4242", name: user?.name || "Test User", expiry: "12/29", cvc: "424" })}
-                      className="ms-auto rounded-full bg-volt px-2.5 py-1 font-bold text-volt-ink transition hover:brightness-95"
+                      className="ms-auto rounded-full border border-border bg-background px-2.5 py-1 font-bold text-foreground transition hover:bg-muted"
                     >
                       Autofill test card
                     </button>
@@ -853,7 +854,7 @@ function BookingFlow({
                       value={card.number}
                       onChange={(e) => { setCard({ ...card, number: formatCardNumber(e.target.value) }); setFieldErrors({}); }}
                       placeholder="Card number"
-                      className="h-12 rounded-xl ps-10 font-mono tracking-wider"
+                      className="h-12 rounded-xl ps-10 tracking-wider"
                       autoComplete="cc-number"
                       aria-invalid={fieldInvalid.number}
                       aria-describedby={fieldIds("number")}
@@ -891,7 +892,7 @@ function BookingFlow({
                       value={card.expiry}
                       onChange={(e) => { setCard({ ...card, expiry: formatExpiry(e.target.value) }); setFieldErrors({}); }}
                       placeholder="MM/YY"
-                      className="h-12 rounded-xl font-mono"
+                      className="h-12 rounded-xl"
                       autoComplete="cc-exp"
                       aria-invalid={fieldInvalid.expiry}
                       aria-describedby={fieldIds("expiry")}
@@ -908,7 +909,7 @@ function BookingFlow({
                       value={card.cvc}
                       onChange={(e) => { setCard({ ...card, cvc: e.target.value.replace(/\D/g, "").slice(0, 4) }); setFieldErrors({}); }}
                       placeholder="•••"
-                      className="h-12 rounded-xl font-mono"
+                      className="h-12 rounded-xl"
                       autoComplete="cc-csc"
                       aria-invalid={fieldInvalid.cvc}
                       aria-describedby={fieldIds("cvc")}
@@ -951,7 +952,7 @@ function BookingFlow({
                 )}
 
                 <Button type="submit" variant="flame" className="h-12 w-full rounded-full">
-                  <Lock size={15} className="me-2" /> Pay {formatMoney(total)}
+                  <Lock size={14} className="me-2" /> Pay {formatMoney(total)}
                 </Button>
               </form>
             )}
@@ -961,7 +962,7 @@ function BookingFlow({
               <div className="flex flex-col items-center py-14" role="status" aria-busy="true">
                 <div className="relative">
                   <div className="h-16 w-16 animate-spin rounded-full border-4 border-muted border-t-primary" />
-                  <CreditCard size={24} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-primary" />
+                  <CreditCard size={20} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-primary" />
                 </div>
                 <p className="mt-6 font-display font-bold">Securing your spots…</p>
                 {/* explicit escape hatch: the user is never locked behind the spinner
@@ -988,8 +989,8 @@ function BookingFlow({
                     cross-sell) stays reachable from Trips and Messages — this
                     screen's only job is to close the loop. */}
                 <div className="flex flex-col items-center pt-2 text-center">
-                  <span className="grid h-20 w-20 place-items-center rounded-full bg-volt">
-                    <PartyPopper size={34} className="text-volt-ink" aria-hidden />
+                  <span className="grid size-16 place-items-center rounded-full bg-flame/15">
+                    <PartyPopper size={20} className="text-flame-deep" aria-hidden />
                   </span>
                   <h3 className="mt-4 font-display text-2xl font-bold">Booking confirmed!</h3>
                   {/* experience + the facts that matter at confirmation — 2 lines */}
@@ -1017,7 +1018,7 @@ function BookingFlow({
                     }}
                     className="mt-5 flex items-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-accent/40 px-5 py-3 font-display text-xl font-bold tracking-wider transition hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
-                    <Ticket size={18} className="text-primary" /> {booking.code} <Copy size={14} className="text-muted-foreground" />
+                    <Ticket size={20} className="text-primary" /> {booking.code} <Copy size={14} className="text-muted-foreground" />
                   </button>
                   {/* total paid — the SAR display figure, same money formatter as checkout */}
                   <p className="mt-4 text-sm text-muted-foreground">
@@ -1032,7 +1033,7 @@ function BookingFlow({
                   className="mt-6 h-12 w-full rounded-full"
                   onClick={() => { close(); navigate({ name: "trips" }); }}
                 >
-                  <CheckCircle2 size={15} className="me-1.5" /> View my trips
+                  <CheckCircle2 size={14} className="me-1.5" /> View my trips
                 </Button>
 
                 {/* at most two quiet secondary links: the existing .ics export

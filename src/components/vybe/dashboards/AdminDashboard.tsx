@@ -120,7 +120,9 @@ import {
   IdentityBadge,
   CountBadge,
   EmptyState,
-  VybeImage,
+  FeaturedBadge,
+  MediaFrame,
+  PageHeader,
   formatUsd,
   relativeTime,
   formatDateShort,
@@ -708,7 +710,7 @@ const KpiCard = memo(function KpiCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.04, ease: "easeOut" }}
       className={cn(
-        "rounded-2xl border border-border bg-card p-5",
+        "rounded-2xl border border-border bg-card p-4 sm:p-5",
         kpi.onClick && "cursor-pointer transition-colors hover:border-flame/60"
       )}
       onClick={kpi.onClick}
@@ -737,31 +739,6 @@ const KpiCard = memo(function KpiCard({
     </motion.div>
   );
 });
-
-/* [R59/D-10] the header's live prose date owns its own 30s tick — extracted
-   from the dashboard body so the interval re-renders only this atom (the
-   ~2700-line tree previously re-rendered every 30s to update one string;
-   "…" placeholder + weekday-long date stay byte-identical). */
-function LiveDateStamp() {
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    setNow(new Date());
-    const id = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(id);
-  }, []);
-  return (
-    <>
-      {now
-        ? now.toLocaleDateString("en-US", {
-            weekday: "long",
-            month: "long",
-            day: "numeric",
-          })
-        : "…"}
-      {" · "}
-    </>
-  );
-}
 
 function ChartTip({
   active,
@@ -1746,53 +1723,36 @@ export function AdminDashboard() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      {/* ===== header band =====
-          [R45-D1] the quiet PageHeader grammar (host dashboard's pattern):
-          the ink banner duplicated the KPI strip below 1:1 and signaled
-          freshness three ways — title + one merged Updated·Refresh chip now; */}
+      {/* ===== header: same PageHeader pattern as the host dashboard ===== */}
       <motion.header
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: "easeOut" }}
-        className="rounded-2xl border border-border bg-card"
       >
-        <div className="flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3.5">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-flame/10 text-flame-deep">
-              <ShieldCheck size={19} />
-            </div>
-            <div>
-              <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-                Admin console
-              </h1>
-              <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-                {/* [R59/D-10] LiveDateStamp owns the 30s tick (see its definition) */}
-                <LiveDateStamp />
-                {user.name}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {lastUpdated && (
-              <span className="text-xs font-medium text-muted-foreground">
-                {/* [R58/N1-reviewer] time-only refresh stamp — deliberate
-                    variant (no date part; the audit covers date formats) */}
-                Updated {lastUpdated.toLocaleTimeString("en-US")}
-              </span>
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => void load()}
-              disabled={loading}
-              className="rounded-full"
-              aria-label="Refresh admin data"
-            >
-              <RefreshCw size={14} className={cn(loading && "animate-spin")} />
-              <span className="hidden sm:inline">Refresh</span>
-            </Button>
-          </div>
-        </div>
+        <PageHeader
+          title="Admin console"
+          subtitle={`Moderation, payouts and platform health, signed in as ${user.name}.`}
+          actions={
+            <>
+              {lastUpdated && (
+                <span className="text-xs font-medium text-muted-foreground">
+                  {/* [R58/N1-reviewer] time-only refresh stamp */}
+                  Updated {lastUpdated.toLocaleTimeString("en-US")}
+                </span>
+              )}
+              <Button
+                variant="outline"
+                onClick={() => void load()}
+                disabled={loading}
+                className="rounded-full px-5"
+                aria-label="Refresh admin data"
+              >
+                <RefreshCw size={14} className={cn(loading && "animate-spin")} />
+                <span className="hidden sm:inline">Refresh</span>
+              </Button>
+            </>
+          }
+        />
       </motion.header>
 
       {/* ===== tabs ===== */}
@@ -4009,24 +3969,22 @@ function ApprovalCard({
       <div className="flex flex-col gap-3 sm:flex-row">
         <button
           onClick={onPreview}
-          className="relative h-36 w-full shrink-0 overflow-hidden rounded-xl sm:h-32 sm:w-40"
+          className="block w-full shrink-0 sm:w-44"
           aria-label={`Preview ${exp.title}`}
         >
-          <VybeImage
+          <MediaFrame
             src={exp.images[0] || "/favicon.svg"}
             alt={exp.title}
+            ratio="card"
+            rounded="rounded-xl"
             sizes="180px"
-            className="transition-opacity duration-200 hover:opacity-90 motion-reduce:transition-none"
+            imageClassName="transition-opacity duration-200 hover:opacity-90 motion-reduce:transition-none"
           />
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-display font-bold leading-snug">{exp.title}</h3>
-            {exp.featured && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-volt px-2 py-0.5 text-[11px] font-bold text-volt-ink">
-                <Star size={10} className="fill-current" /> Featured
-              </span>
-            )}
+            {exp.featured && <FeaturedBadge className="shrink-0" />}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
@@ -4186,11 +4144,7 @@ function LiveListingRow({
       <span className="text-xs text-muted-foreground">
         by {exp.hostName} · {exp.city} · {formatUsd(exp.price)} · {exp.upcomingSlots} upcoming
       </span>
-      {exp.featured && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-volt px-2 py-0.5 text-[11px] font-bold text-volt-ink">
-          <Star size={10} className="fill-current" /> Featured
-        </span>
-      )}
+      {exp.featured && <FeaturedBadge />}
       <div className="ml-auto flex gap-2">
         <Button
           size="sm"

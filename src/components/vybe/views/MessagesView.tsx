@@ -5,7 +5,7 @@ import { io, type Socket } from "socket.io-client";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, ArrowLeft, Ban, ChevronDown, ChevronUp, Send, MessageCircle, MapPin, Radio, RotateCcw, X } from "lucide-react";
 import { Avatar } from "../Brand";
-import { SignInPrompt, EmptyState, PageHeader, relativeTime, VybeImage } from "../bits";
+import { SignInPrompt, EmptyState, PageHeader, relativeTime, MediaFrame } from "../bits";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import {
@@ -893,7 +893,7 @@ export function MessagesView({ conversationId }: { conversationId?: string }) {
         actions={
           <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
             <Radio
-              size={13}
+              size={14}
               className={cn(
                 connected
                   ? "text-success-strong"
@@ -1092,7 +1092,7 @@ export function MessagesView({ conversationId }: { conversationId?: string }) {
                 </button>
                 {partner && (
                   <>
-                    <Avatar name={partner.name} color={partner.avatarColor} size={40} />
+                    <Avatar name={partner.name} color={partner.avatarColor} size={36} />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold">{partner.name}</p>
                       {experienceChip && (
@@ -1125,14 +1125,14 @@ export function MessagesView({ conversationId }: { conversationId?: string }) {
                           aria-label="View booked experience"
                           className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-border px-3 text-xs font-bold transition hover:border-primary sm:min-h-9"
                         >
-                          <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-lg">
-                            <VybeImage
-                              src={experienceChip.images?.[0] || "/img/hero-fallback.jpg"}
-                              alt=""
-                              className="h-7 w-7 rounded-lg"
-                              sizes="28px"
-                            />
-                          </span>
+                          <MediaFrame
+                            src={experienceChip.images?.[0] || "/img/hero-fallback.jpg"}
+                            alt=""
+                            ratio="square"
+                            rounded="rounded-lg"
+                            sizes="28px"
+                            className="w-7 shrink-0"
+                          />
                           <span className="hidden sm:inline">View experience</span>
                         </button>
                       )}
@@ -1170,7 +1170,7 @@ export function MessagesView({ conversationId }: { conversationId?: string }) {
               {blockedByMe && partner && (
                 <div role="status" className="border-t border-border bg-warning/10 px-4 py-3">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold text-warning-strong">
-                    <Ban size={15} className="shrink-0" aria-hidden="true" />
+                    <Ban size={14} className="shrink-0" aria-hidden="true" />
                     <span className="min-w-0 flex-1">You blocked {partner.name}</span>
                     <Button
                       variant="outline"
@@ -1227,7 +1227,7 @@ export function MessagesView({ conversationId }: { conversationId?: string }) {
                     className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-flame-gradient text-white transition hover:brightness-105 disabled:opacity-40"
                     aria-label="Send message"
                   >
-                    <Send size={17} className="rtl:-scale-x-100" />
+                    <Send size={16} className="rtl:-scale-x-100" />
                   </button>
                 </form>
               </div>
@@ -1289,7 +1289,7 @@ const ConversationRow = memo(function ConversationRow({
         )}
       >
         <div className="relative shrink-0">
-          <Avatar name={convo.partner.name} color={convo.partner.avatarColor} size={44} />
+          <Avatar name={convo.partner.name} color={convo.partner.avatarColor} size={36} />
           {convo.unread > 0 && (
             <span className="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-flame-gradient px-1 text-[11px] font-bold text-white">
               {convo.unread > 9 ? "9+" : convo.unread}
@@ -1304,7 +1304,7 @@ const ConversationRow = memo(function ConversationRow({
           <p className={cn("mt-0.5 truncate text-xs", convo.unread > 0 ? "font-semibold text-foreground/80" : "text-muted-foreground")}>
             {convo.experience && (
               <>
-                <MapPin size={11} className="inline align-[-1.5px]" aria-hidden />{" "}
+                <MapPin size={14} className="inline align-[-1.5px]" aria-hidden />{" "}
                 {convo.experience.title} ·{" "}
               </>
             )}

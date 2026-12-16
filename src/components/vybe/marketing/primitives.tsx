@@ -1,17 +1,17 @@
 "use client";
 
-// R20 marketing primitives: shared building blocks for the public-facing
-// landing sections composed in DiscoverView. Design decisions live in
-// docs/archive/rounds/R20.md; the honesty rules live in
-// docs/archive/rounds/R20.md (section 8 of the UX research).
+// Landing primitives shared by every Discover section (Sunlit Market pass).
 //
-// R29 motion contract: scroll-reveal entrance animations were removed —
-// section headers render statically (the audit found the per-section fade-up
-// pattern read as decorative motion noise; the only remaining motion on the
-// landing is hover/focus feedback and the view-level transition owned by
-// VybeApp's MotionConfig, which still handles reduced-motion).
+// One rhythm, one header:
+//   - PageSection: the ONE section box. Every landing section opens with the
+//     same top gap (64px mobile, 96px from lg) and carries no bottom padding,
+//     so the gap between any two sections is identical and nothing leaves dead
+//     space below it. The page closes its own last section (see DiscoverView).
+//   - SectionHead: title (display face, 28 -> 32px), optional one-line
+//     subtitle, optional action on the right ("See all", carousel arrows).
+// Type scale on Discover: H1 48 -> 64 (hero), H2 28 -> 32 (SectionHead),
+// card titles 15-18, body 16, supporting 14. No eyebrow labels.
 
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -25,37 +25,49 @@ export interface MarketingMeta {
   topCities: { city: string; count: number }[];
 }
 
-// Standard landing header: display headline + optional sub, with a right-side
-// action slot that renders on ALL viewports (fixes the old desktop-only
-// "Browse all" pattern). action stays opt-out so sections that don't need it
-// stay clean.
-// R44 (Airbnb-pattern simplification): the decorative primary-colored icon chip
-// is gone — pure-type section rhythm; the `icon` prop stays accepted so no
-// call site changes, it just no longer renders. H2 scale is one size
-// (text-2xl, no responsive bump) so every landing section reads the same.
+export function PageSection({
+  id,
+  className,
+  children,
+  ...rest
+}: {
+  id?: string;
+  className?: string;
+  children: ReactNode;
+} & Omit<React.ComponentProps<"section">, "id" | "className" | "children">) {
+  return (
+    <section id={id} className={cn("mx-auto w-full max-w-7xl scroll-mt-20 px-4 pt-16 sm:px-6 lg:pt-24", className)} {...rest}>
+      {children}
+    </section>
+  );
+}
+
 export function SectionHead({
   title,
   sub,
   action,
+  titleId,
   className,
 }: {
-  icon?: LucideIcon;
   title: ReactNode;
   sub?: ReactNode;
   action?: ReactNode;
+  /** id on the h2 itself, for aria-labelledby on the section */
+  titleId?: string;
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-end justify-between gap-x-6 gap-y-3", className)}>
+    <div className={cn("flex items-end justify-between gap-x-6 gap-y-3", className)}>
       <div className="min-w-0">
-        <h2 className="font-display text-2xl font-bold tracking-tight">
-          <span>{title}</span>
+        <h2
+          id={titleId}
+          className="font-display text-[1.75rem] font-bold leading-[1.1] tracking-[-0.02em] text-balance sm:text-[2rem]"
+        >
+          {title}
         </h2>
-        {sub ? (
-          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">{sub}</p>
-        ) : null}
+        {sub ? <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted-foreground sm:text-base">{sub}</p> : null}
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
     </div>
   );
 }

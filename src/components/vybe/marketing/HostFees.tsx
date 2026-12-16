@@ -9,7 +9,9 @@
 // left flame panel and right diagram render together, deliberately without
 // entrance motion).
 
-import { ArrowRight, BadgePercent, Banknote, CalendarClock, Users2 } from "lucide-react";
+import { ArrowRight, BadgePercent, CalendarClock, Users2 } from "lucide-react";
+import { VybeImage } from "../bits";
+import { PageSection } from "./primitives";
 import { Button } from "@/components/ui/button";
 import { HOST_SHARE_RATE, SERVICE_FEE_RATE } from "@/lib/constants";
 
@@ -22,115 +24,89 @@ const SERVICE_FEE_PCT = Math.round(SERVICE_FEE_RATE * 100); // 12
 // fee, cancellation, SAR/USD note) and the footer's pricing line; repeating
 // them in a third band was the redundancy the audit flagged.
 
+const HOST_PHOTO = "/img/experiences/pottery-4.jpg";
+
+// real product facts only (free listing, own price/dates, reviews build reputation)
+const BENEFITS = [
+  { icon: BadgePercent, title: "Free to list", body: "No listing fee; payouts from $10." },
+  { icon: CalendarClock, title: "Your price, your dates", body: "Set group size and meeting point." },
+  { icon: Users2, title: "Build your crew", body: "Reviews grow your reputation." },
+] as const;
+
 export interface HostSectionProps {
   onBecomeHost: () => void;
 }
 
 export function HostSection({ onBecomeHost }: HostSectionProps) {
   return (
-    <section id="host" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-      <div className="grid overflow-hidden rounded-3xl lg:grid-cols-2">
-        {/* LEFT: the page's deliberate color-block device. Static (no Reveal):
-            it sits beside the revealed right panel, so animating both would
-            fade the columns out of sync. */}
-        <div className="bg-flame-gradient p-8 text-white sm:p-12">
-          <p className="font-display text-xs font-bold uppercase tracking-widest text-white">Host on VYBE</p>
-          <h2 className="mt-2 font-display text-3xl font-bold sm:text-4xl">You know something the city wants to learn.</h2>
-          <p className="mt-3 text-white">
+    <PageSection id="host" aria-labelledby="host-heading">
+      <div className="grid overflow-hidden rounded-3xl border border-border bg-card md:grid-cols-2">
+        {/* photo: card ratio when stacked; from lg it fills the row the copy
+            column sets, so the two halves always share one height */}
+        <div className="relative aspect-hero md:aspect-auto">
+          <VybeImage
+            src={HOST_PHOTO}
+            alt="A host's hands shaping clay on a pottery wheel"
+            sizes="(max-width: 768px) 100vw, 624px"
+          />
+        </div>
+
+        <div className="p-6 sm:p-10 lg:p-12">
+          <h2
+            id="host-heading"
+            className="max-w-[18ch] font-display text-[1.75rem] font-bold leading-[1.1] tracking-[-0.02em] text-balance sm:text-[2rem]"
+          >
+            You know something the city wants to learn.
+          </h2>
+          <p className="mt-3 max-w-[48ch] text-base leading-relaxed text-muted-foreground">
             Host your own experience, set your price, meet new people. VYBE handles
             payments, scheduling, and the boring stuff.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button
-              size="lg"
-              className="h-11 rounded-full bg-volt font-bold text-volt-ink hover:bg-volt"
-              onClick={onBecomeHost}
-            >
-              Become a host <ArrowRight size={16} className="rtl:rotate-180" />
-            </Button>
-          </div>
-          {/* real claims only: the share rate comes from
-              the pricing constants, no fabricated rating. [R23] the 88% claim
-              lives ONCE here in the diagram + benefit row; the left chips carry
-              different facts instead of repeating it a third time. */}
-          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-white">
-            <span className="inline-flex items-center gap-1.5">
-              <BadgePercent size={15} aria-hidden /> Free to list
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarClock size={15} aria-hidden /> Set your own price and dates
-            </span>
-          </div>
-        </div>
 
-        {/* RIGHT: the fee diagram is a real data visual built from the
-            constants, plus the three host benefits. R29: renders statically —
-            the per-section scroll-reveal motion was removed as decorative
-            noise. */}
-        <div className="bg-card p-8 sm:p-12">
-          <div className="rounded-2xl border border-border bg-background p-5">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Where the money goes</p>
-            {/* a diagram, not a screenshot: role="img" + one spoken sentence so
-                screen readers get the split without reading bare div widths */}
+          {/* a diagram, not a screenshot: role="img" + one spoken sentence */}
+          <div className="mt-8 rounded-2xl border border-border bg-background p-5">
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="text-sm font-semibold">Where the money goes</p>
+              <p className="text-xs text-muted-foreground">Illustrative, per $100 booked (USD)</p>
+            </div>
             <div
               role="img"
               aria-label={`For every 100 dollars booked, the host keeps ${HOST_SHARE_PCT} dollars and VYBE charges a ${SERVICE_FEE_PCT} percent service fee.`}
             >
-              <div className="mt-3 flex h-10 overflow-hidden rounded-full">
-                <div className="bg-primary" style={{ width: `${HOST_SHARE_PCT}%` }} />
-                <div className="bg-muted" style={{ width: `${SERVICE_FEE_PCT}%` }} />
+              <div className="mt-4 flex h-3 gap-1 overflow-hidden rounded-full">
+                <div className="rounded-full bg-foreground" style={{ width: `${HOST_SHARE_PCT}%` }} />
+                <div className="rounded-full bg-muted-foreground/30" style={{ width: `${SERVICE_FEE_PCT}%` }} />
               </div>
-              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden />
-                  You keep {HOST_SHARE_PCT}%
+              <div className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm">
+                <span>
+                  <span className="font-display text-lg font-bold">{HOST_SHARE_PCT}%</span>{" "}
+                  <span className="text-muted-foreground">you keep</span>
                 </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/40" aria-hidden />
-                  Service fee {SERVICE_FEE_PCT}%
+                <span>
+                  <span className="font-display text-lg font-bold">{SERVICE_FEE_PCT}%</span>{" "}
+                  <span className="text-muted-foreground">service fee</span>
                 </span>
               </div>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">Illustrative: for every $100 booked (USD).</p>
           </div>
+
+          <ul className="mt-6 grid gap-4 sm:grid-cols-3 md:grid-cols-1 xl:grid-cols-3">
+            {BENEFITS.map(({ icon: Icon, title, body }) => (
+              <li key={title} className="flex gap-3 xl:flex-col xl:gap-2">
+                <Icon size={18} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" />
+                <span>
+                  <span className="block text-sm font-semibold">{title}</span>
+                  <span className="block text-sm text-muted-foreground">{body}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
 
-          <div className="mt-6 flex flex-col gap-4">
-            <div className="flex items-start gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
-                <Banknote size={18} aria-hidden />
-              </span>
-              <div>
-                <p className="font-semibold">Keep {HOST_SHARE_PCT}% of every booking</p>
-                <p className="text-sm text-muted-foreground">
-                  Tracked automatically in your host dashboard, withdrawable from $10 (USD).
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
-                <CalendarClock size={18} aria-hidden />
-              </span>
-              <div>
-                <p className="font-semibold">Your schedule, your price</p>
-                <p className="text-sm text-muted-foreground">
-                  Set the group size, meeting point and dates per experience.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
-                <Users2 size={18} aria-hidden />
-              </span>
-              <div>
-                <p className="font-semibold">Meet people who share your vibe</p>
-                <p className="text-sm text-muted-foreground">
-                  Hosting builds your crew and your reputation with reviews.
-                </p>
-              </div>
-            </div>
-          </div>
+          <Button variant="flame" size="lg" className="mt-8 h-12 rounded-full px-7 font-semibold" onClick={onBecomeHost}>
+            Become a host <ArrowRight size={16} className="rtl:rotate-180" aria-hidden />
+          </Button>
         </div>
       </div>
-    </section>
+    </PageSection>
   );
 }

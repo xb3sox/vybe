@@ -138,7 +138,7 @@ export function Navbar() {
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             className="h-11 w-11 rounded-full hidden lg:inline-flex"
           >
-            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+            {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
           </Button>
 
           {user && <NotificationBell />}
@@ -157,7 +157,7 @@ export function Navbar() {
                   className="grid h-11 w-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   aria-label="Account menu"
                 >
-                  <Avatar name={user.name} color={user.avatarColor} size={36} ring={true} />
+                  <Avatar name={user.name} color={user.avatarColor} size={36} />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60">
@@ -167,28 +167,28 @@ export function Navbar() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate({ name: "profile" })}>
-                  <Settings size={15} /> Profile & interests
+                  <Settings size={14} /> Profile & interests
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate({ name: "wishlist" })}>
-                  <Heart size={15} /> Wishlist {favorites.length > 0 && <span className="ms-auto text-xs text-muted-foreground">{favorites.length}</span>}
+                  <Heart size={14} /> Wishlist {favorites.length > 0 && <span className="ms-auto text-xs text-muted-foreground">{favorites.length}</span>}
                 </DropdownMenuItem>
                 {user.isHost ? (
                   <DropdownMenuItem onClick={() => navigate({ name: "host" })}>
-                    <LayoutDashboard size={15} /> {user.accountType === "BUSINESS" ? "Business dashboard" : "Host dashboard"}
+                    <LayoutDashboard size={14} /> {user.accountType === "BUSINESS" ? "Business dashboard" : "Host dashboard"}
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem onClick={() => navigate({ name: "profile", id: "become-host" })}>
-                    <Store size={15} /> Become a host
+                    <Store size={14} /> Become a host
                   </DropdownMenuItem>
                 )}
                 {user.role === "ADMIN" && (
                   <DropdownMenuItem onClick={() => navigate({ name: "admin" })}>
-                    <ShieldCheck size={15} /> Admin console
+                    <ShieldCheck size={14} /> Admin console
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
-                  <LogOut size={15} /> Sign out
+                  <LogOut size={14} /> Sign out
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -450,7 +450,7 @@ function MobileMenu() {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon" aria-label="Open menu" className="h-11 w-11 rounded-full lg:hidden">
-          <Menu size={18} />
+          <Menu size={20} />
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-72">
@@ -527,7 +527,7 @@ function MobileMenu() {
               onClick={handleLogout}
               className="w-full justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
-              <LogOut size={17} /> Sign out
+              <LogOut size={16} /> Sign out
             </Button>
           ) : (
             <>
@@ -581,7 +581,7 @@ function MenuRow({
         active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
       )}
     >
-      <Icon size={17} />
+      <Icon size={16} />
       <span className="min-w-0 flex-1 truncate text-start">{label}</span>
       {children}
     </button>
@@ -825,7 +825,7 @@ function NotificationBell() {
           className="relative grid h-11 w-11 place-items-center rounded-full transition hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-label={`Notifications${unreadNotifications ? ` (${unreadNotifications} unread)` : ""}`}
         >
-          <Bell size={18} />
+          <Bell size={20} />
           {unreadNotifications > 0 && (
             <CountBadge count={unreadNotifications} className="absolute end-1.5 top-1.5" />
           )}
@@ -846,7 +846,7 @@ function NotificationBell() {
         <div className="vybe-scroll max-h-96 overflow-y-auto">
           {items.length === 0 ? (
             <div className="px-4 py-10 text-center text-sm text-muted-foreground">
-              <Bell size={28} className="mx-auto mb-2 opacity-30" />
+              <Bell size={20} className="mx-auto mb-2 opacity-30" />
               No notifications yet. Book something fun!
             </div>
           ) : (
@@ -859,7 +859,7 @@ function NotificationBell() {
                   className={cn("flex w-full gap-3 border-b border-border/60 px-4 py-3 text-start transition hover:bg-muted/60 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:ring-offset-0", !n.read && "bg-accent/40")}
                 >
                   <span className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground" aria-hidden>
-                    <NotificationIcon size={15} />
+                    <NotificationIcon size={14} />
                   </span>
                   <div className="min-w-0">
                     <p className="text-[13px] font-semibold leading-snug">{n.title}</p>
@@ -925,7 +925,7 @@ function MobileSearchJump() {
       onClick={go}
       className="h-11 w-11 rounded-full md:hidden"
     >
-      <Search size={18} />
+      <Search size={20} />
     </Button>
   );
 }
@@ -1004,7 +1004,7 @@ export function MobileTabBar() {
           aria-current={view.name === "profile" ? "page" : undefined}
         >
           {user ? (
-            <Avatar name={user.name} color={user.avatarColor} size={20} />
+            <Avatar name={user.name} color={user.avatarColor} size={24} />
           ) : (
             <Plus size={20} />
           )}

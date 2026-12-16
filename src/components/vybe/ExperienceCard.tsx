@@ -4,7 +4,7 @@ import { memo } from "react";
 import { cn } from "@/lib/utils";
 import type { ExperienceDTO } from "@/lib/types";
 import { CATEGORY_LABELS } from "@/lib/constants";
-import { CategoryChip, FavoriteButton, RatingStars, VybeImage, formatDuration, formatPrice } from "./bits";
+import { CategoryChip, FavoriteButton, FeaturedBadge, MediaFrame, RatingStars, formatDuration, formatPrice } from "./bits";
 
 // R44 (P1-d card polish): the card follows the canonical Airbnb Experiences
 // anatomy, adapted to what the LIST DTO actually returns:
@@ -108,24 +108,22 @@ export const ExperienceCard = memo(function ExperienceCard({
 
       <div className="pointer-events-none relative z-10 flex flex-1 flex-col">
         {/* the image IS the card: rounded photo + badge pill (start) + heart (end) */}
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
-          <VybeImage
-            src={img}
-            alt={exp.title}
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="transition-opacity duration-200 group-hover:opacity-90 motion-reduce:transition-none"
-          />
-          {badge && (
-            /* R48: the R44 badge, now overlaid on the photo top-start instead
-               of leading the text column (text/logic untouched). The documented
-               theme-token photo-overlay pattern (conventions: bg-background/95
-               backdrop-blur + hairline border) keeps AA on any underlying image
-               in both themes — the near-solid backdrop, not the blur, does the
-               contrast work. Logical `start` mirrors under RTL. */
+        <MediaFrame
+          src={img}
+          alt={exp.title}
+          ratio="card"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          imageClassName="transition-opacity duration-200 group-hover:opacity-90 motion-reduce:transition-none"
+        >
+          {badge === "Featured" ? (
+            <FeaturedBadge className="absolute start-2.5 top-2.5" />
+          ) : badge ? (
+            /* "New": the theme-token photo-overlay pill (bg-background/95 +
+               hairline border keeps AA on any image in both themes). */
             <span className="absolute start-2.5 top-2.5 rounded-full border border-border/40 bg-background/95 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-foreground backdrop-blur">
               {badge}
             </span>
-          )}
+          ) : null}
           <div className="absolute end-2.5 top-2.5">
             {onToggleFavorite && (
               <FavoriteButton
@@ -135,7 +133,7 @@ export const ExperienceCard = memo(function ExperienceCard({
               />
             )}
           </div>
-        </div>
+        </MediaFrame>
 
         {/* R44 anatomy (R48: badge now on the photo): [slot time (rail only)] →
             title → category chip + duration (R49) → price → rating (only with
@@ -176,7 +174,7 @@ export const ExperienceCard = memo(function ExperienceCard({
             /* real scarcity survives as a quiet colored text line (was a
                flame badge on the photo) — dark:text-volt-ink keeps ≥AA in dark
                mode where --flame-deep flips bright */
-            <p className="text-xs font-semibold text-flame-deep dark:text-volt-ink">
+            <p className="text-xs font-semibold text-flame-deep">
               Only {exp.spotsLeftNext} spots left
             </p>
           )}
@@ -192,7 +190,7 @@ export function ExperienceCardSkeleton() {
   // skeleton → card swap (no reflow)
   return (
     <div className="flex flex-col">
-      <div className="vybe-skeleton aspect-[4/3] rounded-2xl" />
+      <div className="vybe-skeleton aspect-card rounded-2xl" />
       <div className="space-y-1 pt-3">
         <div className="vybe-skeleton h-4 w-3/4 rounded-md" />
         {/* R49: the old plain-text category line is now the chip row — the

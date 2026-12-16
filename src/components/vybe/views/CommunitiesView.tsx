@@ -74,7 +74,7 @@ import {
   InterestIcon,
   PageHeader,
   relativeTime,
-  VybeImage,
+  MediaFrame,
 } from "../bits";
 import { cn } from "@/lib/utils";
 
@@ -762,7 +762,7 @@ export function CommunitiesView() {
                     {detail.description}
                   </p>
                   <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                    <Users size={13} />
+                    <Users size={14} />
                     {detail.memberCount} {detail.memberCount === 1 ? "member" : "members"}
                   </p>
                 </div>
@@ -852,7 +852,7 @@ export function CommunitiesView() {
                     aria-label={`Report community ${detail.name}`}
                     className="relative grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring before:absolute before:-inset-1.5 before:rounded-full before:content-['']"
                   >
-                    <Flag size={15} aria-hidden />
+                    <Flag size={14} aria-hidden />
                   </button>
                 </div>
               </div>
@@ -863,7 +863,7 @@ export function CommunitiesView() {
                       key={t}
                       className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"
                     >
-                      <InterestIcon tag={t} size={13} className="inline align-[-2px] me-1" aria-hidden />
+                      <InterestIcon tag={t} size={14} className="inline align-[-2px] me-1" aria-hidden />
                       {t}
                     </span>
                   ))}
@@ -889,11 +889,9 @@ export function CommunitiesView() {
                     {attachedExp ? (
                       <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-border bg-muted/50 p-2">
                         {attachedExp.image ? (
-                          <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-muted">
-                            <VybeImage src={attachedExp.image} alt="" sizes="88px" className="object-cover" />
-                          </span>
+                          <MediaFrame src={attachedExp.image} alt="" ratio="square" rounded="rounded-xl" sizes="88px" className="w-11 shrink-0" />
                         ) : (
-                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
                             <MapPin size={16} aria-hidden />
                           </span>
                         )}
@@ -911,7 +909,7 @@ export function CommunitiesView() {
                           aria-label="Remove attached experience"
                           className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          <X size={15} aria-hidden />
+                          <X size={14} aria-hidden />
                         </button>
                       </div>
                     ) : (
@@ -926,7 +924,7 @@ export function CommunitiesView() {
                         aria-controls="attach-experience-panel"
                         className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-input px-3 py-1.5 text-xs font-semibold text-muted-foreground transition hover:border-primary/50 hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <Plus size={13} aria-hidden /> Attach an experience
+                        <Plus size={14} aria-hidden /> Attach an experience
                       </button>
                     )}
                     {expPanelOpen && !attachedExp && (
@@ -964,11 +962,9 @@ export function CommunitiesView() {
                                   className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg p-2 text-start transition hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                   {e.images[0] ? (
-                                    <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-muted">
-                                      <VybeImage src={e.images[0]} alt="" sizes="80px" className="object-cover" />
-                                    </span>
+                                    <MediaFrame src={e.images[0]} alt="" ratio="square" rounded="rounded-xl" sizes="80px" className="w-11 shrink-0" />
                                   ) : (
-                                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
+                                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
                                       <MapPin size={14} aria-hidden />
                                     </span>
                                   )}
@@ -1088,7 +1084,7 @@ export function CommunitiesView() {
                           aria-label={`View profile of ${p.author.name}`}
                           className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          <Avatar name={p.author.name} color={p.author.avatarColor} size={34} />
+                          <Avatar name={p.author.name} color={p.author.avatarColor} size={36} />
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-semibold group-hover:text-primary group-hover:underline">
                               {p.author.name}
@@ -1111,7 +1107,7 @@ export function CommunitiesView() {
                           )}
                         >
                           <Heart
-                            size={15}
+                            size={14}
                             className={liked ? "fill-heart-strong text-heart-strong" : ""}
                           />
                           {p.likes}
@@ -1123,7 +1119,7 @@ export function CommunitiesView() {
                             aria-label={`Report post by ${p.author.name}`}
                             className="relative grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring before:absolute before:-inset-1.5 before:rounded-full before:content-['']"
                           >
-                            <Flag size={15} aria-hidden />
+                            <Flag size={14} aria-hidden />
                           </button>
                         )}
                         {canDelete && (
@@ -1133,7 +1129,7 @@ export function CommunitiesView() {
                             aria-label="Delete post"
                             className="relative grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring before:absolute before:-inset-1.5 before:rounded-full before:content-['']"
                           >
-                            <Trash2 size={15} aria-hidden />
+                            <Trash2 size={14} aria-hidden />
                           </button>
                         )}
                       </div>
@@ -1148,22 +1144,20 @@ export function CommunitiesView() {
                           className="mt-3 flex w-full cursor-pointer items-stretch gap-3 overflow-hidden rounded-xl bg-muted/50 p-2 text-start transition hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {p.experience.image ? (
-                            <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-muted sm:h-[72px] sm:w-[72px]">
-                              <VybeImage src={p.experience.image} alt="" sizes="144px" className="object-cover" />
-                            </span>
+                            <MediaFrame src={p.experience.image} alt="" ratio="square" rounded="rounded-xl" sizes="144px" className="w-16 shrink-0 sm:w-[72px]" />
                           ) : (
-                            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground sm:h-[72px] sm:w-[72px]">
-                              <MapPin size={18} aria-hidden />
+                            <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground sm:size-[72px]">
+                              <MapPin size={20} aria-hidden />
                             </span>
                           )}
                           <span className="flex min-w-0 flex-1 flex-col justify-center">
                             <span className="truncate text-sm font-semibold">{p.experience.title}</span>
                             <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                              <MapPin size={11} aria-hidden /> {p.experience.city}, {p.experience.country}
+                              <MapPin size={14} aria-hidden /> {p.experience.city}, {p.experience.country}
                             </span>
                             <span className="mt-1 flex items-center gap-2 text-xs">
                               <span className="inline-flex items-center gap-0.5 font-semibold text-foreground">
-                                <Star size={11} className="fill-foreground" aria-hidden /> {p.experience.rating.toFixed(1)}
+                                <Star size={14} className="fill-foreground" aria-hidden /> {p.experience.rating.toFixed(1)}
                               </span>
                               <span className="text-muted-foreground">({p.experience.reviewCount})</span>
                               <span className="font-bold">from {formatPrice(p.experience.price)}</span>
@@ -1226,7 +1220,7 @@ export function CommunitiesView() {
                         aria-label={`View profile of ${m.name}`}
                         className="flex cursor-pointer flex-col items-center gap-1 rounded-xl p-2 transition hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <Avatar name={m.name} color={m.avatarColor} size={44} />
+                        <Avatar name={m.name} color={m.avatarColor} size={36} />
                         <span className="w-full truncate text-center text-xs font-semibold">{m.name}</span>
                         <span className="text-[10px] text-muted-foreground">Joined {joinedMonth(m.joinedAt)}</span>
                       </button>
@@ -1463,11 +1457,11 @@ function CommunityCard({
 
         <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
-            <Users size={12} />
+            <Users size={14} />
             {community.memberCount} {community.memberCount === 1 ? "member" : "members"}
           </span>
           <span className="inline-flex items-center gap-1">
-            <MessageSquare size={12} />
+            <MessageSquare size={14} />
             {community.postCount ?? 0} {community.postCount === 1 ? "post" : "posts"}
           </span>
         </p>
@@ -1492,7 +1486,7 @@ function CommunityCard({
             detail hero, guarded by its confirm dialog) */}
         {community.joined ? (
           <span className="pointer-events-none inline-flex items-center gap-1 self-start rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-            <Check size={13} aria-hidden /> Joined
+            <Check size={14} aria-hidden /> Joined
           </span>
         ) : (
           <Button
@@ -1824,7 +1818,7 @@ function CreateCommunityDialog({
                         : "border-border bg-card hover:border-primary/50"
                     )}
                   >
-                    <Icon size={22} aria-hidden />
+                    <Icon size={20} aria-hidden />
                   </button>
                 );
               })}
@@ -1852,7 +1846,7 @@ function CreateCommunityDialog({
                   )}
                   aria-pressed={tags.includes(tag)}
                 >
-                  <InterestIcon tag={tag} size={13} aria-hidden /> {tag}
+                  <InterestIcon tag={tag} size={14} aria-hidden /> {tag}
                 </button>
               ))}
             </div>

@@ -91,7 +91,7 @@ export function Footer() {
     topCities && topCities.length >= 3 ? topCities.slice(0, 6).map((c) => c.city) : CITIES.slice(0, 6);
   return (
     <footer className={cn("mt-auto border-t border-border/70 bg-card lg:pb-0", hasBookingBar ? "pb-40" : "pb-16")}>
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-sm">
             <Logo size="sm" onClick={() => navigate({ name: "discover" })} />
@@ -155,7 +155,7 @@ export function Footer() {
             </div>
           </div>
         </div>
-        <Separator className="my-6" />
+        <Separator className="my-8" />
         <div className="flex flex-col items-center justify-between gap-3 text-xs text-muted-foreground sm:flex-row">
           <p>© {year} VYBE Technologies. All vibes reserved.</p>
           {/* [R23] was an infra liveness dot ("All systems vibing" / "Degraded,

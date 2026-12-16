@@ -1,45 +1,93 @@
 "use client";
 
-// R45 (remove-all-noise pass, user mandate: "improve experience cards, remove
-// all noise, use big empty spaces"): the hero is now the canonical Airbnb
-// home-hero shape — headline, one line of subcopy, and the search bar. Gone:
-// the decorative desktop collage (browser-verified defect: its two overlapping
-// preview cards clipped each other's text and read as noise, not inspiration —
-// and the photo grid below already carries the imagery job), the platform
-// stats row, and the hero's "Become a host" link (the HostSection band at the
-// bottom of this same page, id="host", and the Navbar keep that path). The
-// search band widens to max-w-3xl so the WHAT placeholder no longer truncates
-// (browser-measured: 145px input vs a 176px placeholder at max-w-2xl).
-// SearchBar draft-commit semantics and the submit → #explore scroll are
-// untouched (see the R29/R44 header history for what earlier rounds removed).
+// Sunlit Market hero: photography carries the page. One warm, social photo
+// (a table raising glasses: "your people") fills a rounded panel; the display
+// headline sits on a bottom-weighted scrim, and the search bar overlaps the
+// panel's lower edge so it reads as part of the image and the page at once.
+// The photo is the same in both themes (it is a photo, not a surface), so the
+// headline is white-on-scrim everywhere; the search card below is token-styled
+// and follows the theme. Height is content-driven (padding), never a fixed
+// photo height. One orchestrated entrance (photo settles, copy then search
+// rise), skipped under prefers-reduced-motion.
+//
+// SearchBar draft-commit semantics and the submit -> #explore scroll are
+// untouched.
 
+import { motion, useReducedMotion } from "framer-motion";
 import { SearchBar } from "../SearchBar";
-import { MarketingMeta } from "./primitives";
+import { VybeImage } from "../bits";
+import type { MarketingMeta } from "./primitives";
 
 export interface HeroSectionProps {
   meta: MarketingMeta | null;
 }
 
-export function HeroSection({ meta }: HeroSectionProps) {
-  return (
-    <section className="relative">
-      <div className="mx-auto max-w-7xl px-4 pb-8 pt-8 sm:px-6">
-        <div className="flex flex-col justify-center">
-          <h1 className="font-display text-3xl font-bold leading-[1.08] tracking-tight sm:text-4xl">
-            Your city. Your people. <span className="text-(--flame-deep)">Tonight.</span>
-          </h1>
-          <p className="mt-2 max-w-none text-sm leading-relaxed text-muted-foreground">
-            Book small-group experiences led by locals — then keep the crew going in communities.
-          </p>
+const HERO_PHOTO = "/img/experiences/wine-tasting-4.jpg";
+const EASE = [0.22, 1, 0.36, 1] as const;
 
-          {/* the SearchBar IS the primary CTA (submit scrolls to results);
-              max-w-3xl keeps the WHAT field wide enough for its placeholder
-              while the band still reads as one quiet line */}
-          <div className="mt-4 max-w-3xl">
-            <SearchBar topCities={meta?.topCities} />
-          </div>
+export function HeroSection({ meta }: HeroSectionProps) {
+  const reduce = useReducedMotion();
+  const rise = (delay: number) =>
+    reduce
+      ? {}
+      : {
+          initial: { opacity: 0, y: 18 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.7, delay, ease: EASE },
+        };
+
+  return (
+    <section aria-labelledby="hero-heading" className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6">
+      <div className="relative isolate overflow-hidden rounded-3xl bg-ink">
+        <motion.div
+          aria-hidden
+          className="absolute inset-0 -z-10"
+          {...(reduce
+            ? {}
+            : {
+                initial: { scale: 1.06, opacity: 0.6 },
+                animate: { scale: 1, opacity: 1 },
+                transition: { duration: 1.4, ease: EASE },
+              })}
+        >
+          <VybeImage
+            src={HERO_PHOTO}
+            alt=""
+            priority
+            sizes="(max-width: 1280px) 100vw, 1248px"
+            className="object-[60%_40%]"
+          />
+          {/* legibility: a bottom-weighted scrim plus a start-side wash; the
+              headline sits where both overlap */}
+          <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/35 to-black/5" />
+          <div className="absolute inset-0 bg-linear-to-r from-black/55 via-black/15 to-transparent rtl:bg-linear-to-l" />
+        </motion.div>
+
+        <div className="px-6 pb-20 pt-32 sm:px-10 sm:pb-24 sm:pt-48 lg:px-14 lg:pb-28 lg:pt-56">
+          <motion.h1
+            id="hero-heading"
+            {...rise(0.15)}
+            className="font-display text-[3rem] font-bold leading-[1] tracking-[-0.03em] text-white sm:text-[3.5rem] lg:text-[4rem]"
+          >
+            <span className="block sm:inline">Your city.</span>{" "}
+            <span className="block sm:inline">Your people.</span>{" "}
+            <span className="block">Tonight.</span>
+          </motion.h1>
+          <motion.p
+            {...rise(0.25)}
+            className="mt-5 max-w-[34rem] text-base leading-relaxed text-white/85 sm:text-lg"
+          >
+            Book small-group experiences led by locals, then keep the crew going in communities.
+          </motion.p>
         </div>
       </div>
+
+      {/* the SearchBar IS the primary CTA; it overlaps the photo's lower edge */}
+      <motion.div {...rise(0.35)} className="relative z-10 -mt-12 px-3 sm:-mt-14 sm:px-10 lg:px-14">
+        <div className="max-w-4xl">
+          <SearchBar topCities={meta?.topCities} />
+        </div>
+      </motion.div>
     </section>
   );
 }

@@ -13,7 +13,7 @@ import { ChevronRight, LayoutGrid, List, Map as MapIcon, MapPin, RotateCw, X } f
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { CategoryIcon, CategoryPill, EmptyState, RatingStars, VybeImage, formatDuration, formatPrice } from "../bits";
+import { ACTIVE_CHIP, CategoryIcon, CategoryPill, EmptyState, MediaFrame, RatingStars, formatDuration, formatPrice } from "../bits";
 import { CATEGORIES, CITIES } from "@/lib/constants";
 import { useVybe } from "@/lib/store";
 import { get } from "@/lib/api";
@@ -61,25 +61,25 @@ const PIN_H = 40;
 const PIN_HIT = 8;
 
 /**
- * Teardrop pin as an L.DivIcon. Colors come from CSS variables so the pins
- * follow light/dark tokens; "selected" scales slightly via transform-origin at
+ * Teardrop pin as an L.DivIcon. Colors are fixed brand hexes (flame / flame-deep / volt) so
+ * the pins read identically on light and dark maps; "selected" scales slightly via transform-origin at
  * the tip so the anchor stays put. Hover-only transition is omitted under
  * prefers-reduced-motion.
  */
 function pinIcon(variant: PinVariant): ReturnType<typeof divIcon> {
   const fill =
     variant === "default"
-      ? "var(--foreground)"
+      ? "#ff5a30"
       : variant === "featured"
-        ? "var(--volt)"
-        : "var(--flame)";
+        ? "#d6f94c"
+        : "#b92c07";
   const scale = variant === "selected" ? 1.18 : 1;
   const reduced =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   return divIcon({
     className: "vybe-map-pin focus-visible:outline-2 focus-visible:outline-ring",
-    html: `<div style="width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;"><svg width="${PIN_W}" height="${PIN_H}" viewBox="0 0 30 40" aria-hidden="true" focusable="false" style="display:block;transform:scale(${scale});transform-origin:50% 100%;filter:drop-shadow(0 2px 3px rgb(25 20 11 / 0.35));${reduced ? "" : "transition:transform 150ms ease;"}"><path d="M15 0C6.7 0 0 6.7 0 15c0 11.3 15 25 15 25s15-13.7 15-25C30 6.7 23.3 0 15 0z" fill="${fill}"/><circle cx="15" cy="15" r="5.5" fill="var(--background)"/></svg></div>`,
+    html: `<div style="width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;"><svg width="${PIN_W}" height="${PIN_H}" viewBox="0 0 30 40" aria-hidden="true" focusable="false" style="display:block;transform:scale(${scale});transform-origin:50% 100%;filter:drop-shadow(0 2px 3px rgb(25 20 11 / 0.35));${reduced ? "" : "transition:transform 150ms ease;"}"><path d="M15 0C6.7 0 0 6.7 0 15c0 11.3 15 25 15 25s15-13.7 15-25C30 6.7 23.3 0 15 0z" fill="${fill}" stroke="#ffffff" stroke-width="1.5"/><circle cx="15" cy="15" r="5.5" fill="#ffffff"/></svg></div>`,
     iconSize: [PIN_W + PIN_HIT * 2, PIN_H + PIN_HIT * 2],
     iconAnchor: [PIN_W / 2 + PIN_HIT, PIN_H + PIN_HIT * 2],
   });
@@ -137,7 +137,7 @@ function ViewToggleButton({
       onClick={onClick}
       className={cn(
         "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-        active ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+        active ? ACTIVE_CHIP : "text-muted-foreground hover:text-foreground"
       )}
     >
       {icon}
@@ -176,10 +176,9 @@ function PreviewCard({
   return (
     <div className={className}>
       <div className="overflow-hidden rounded-2xl border border-border/40 bg-background/95 text-foreground backdrop-blur">
-        <div className="relative aspect-[16/10] bg-muted">
-          <VybeImage src={img} alt={exp.title} sizes="288px" />
+        <MediaFrame src={img} alt={exp.title} ratio="card" rounded="rounded-none" sizes="288px">
           {urgent && (
-            <span className="absolute bottom-2 start-2 rounded-full bg-flame-deep px-2 py-0.5 text-[11px] font-bold text-white dark:text-volt-ink">
+            <span className="absolute bottom-2 start-2 rounded-full border border-border/40 bg-background/95 px-2 py-0.5 text-[11px] font-bold text-foreground">
               Only {exp.spotsLeftNext} left
             </span>
           )}
@@ -193,7 +192,7 @@ function PreviewCard({
               <X size={16} aria-hidden />
             </button>
           )}
-        </div>
+        </MediaFrame>
         <div className="p-3">
           <h3 className="text-sm font-bold leading-snug line-clamp-1">{exp.title}</h3>
           <div className="mt-1 flex items-center justify-between gap-2 text-sm text-muted-foreground">
@@ -238,9 +237,7 @@ function ListRow({
       aria-label={`${exp.title} · ${exp.city}, from ${formatPrice(exp.price)}`}
       className="flex w-full items-center gap-3 rounded-2xl p-2 text-start transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
-      <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted">
-        <VybeImage src={img} alt="" sizes="64px" />
-      </span>
+      <MediaFrame src={img} alt="" ratio="square" rounded="rounded-xl" sizes="64px" className="w-16 shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-bold leading-snug line-clamp-1">{exp.title}</span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
@@ -512,7 +509,7 @@ export default function CityMapSection() {
               className={cn(
                 "inline-flex h-8 items-center rounded-full border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                 distanceAny
-                  ? "border-foreground bg-foreground text-background"
+                  ? ACTIVE_CHIP
                   : "border-border text-muted-foreground hover:text-foreground"
               )}
             >

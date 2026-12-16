@@ -13,12 +13,10 @@
 // R29: renders statically — the per-section scroll-reveal motion was removed
 // as decorative noise.
 
-import { MessageCircleQuestion, Quote } from "lucide-react";
-
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Avatar } from "@/components/vybe/Brand";
-import { CategoryChip, RatingStars, relativeTime, SAR_PER_USD } from "@/components/vybe/bits";
-import { SectionHead } from "@/components/vybe/marketing/primitives";
+import { RatingStars, relativeTime, SAR_PER_USD } from "@/components/vybe/bits";
+import { PageSection, SectionHead } from "@/components/vybe/marketing/primitives";
 import { HOST_SHARE_RATE, SERVICE_FEE_RATE } from "@/lib/constants";
 
 // shape /api/reviews/recent returns (moved verbatim from DiscoverView; the
@@ -107,59 +105,33 @@ function ExperienceLink({
   );
 }
 
-// [R36] loading-state twin of ReviewsSection: same section container, same
-// SectionHead, same grid skeleton (featured span-2 + 2 compact cards, flex-1
-// so the column tracks the featured height exactly like the loaded grid).
-// Before this, `reviews === null` rendered NOTHING — the whole ~450px section
-// (header + featured quote + cards) inserted on arrival and shoved FAQ/host/
-// footer down; now the swap is a same-shaped skeleton → content hand-off.
+// Reviews: one equal-column row (1, 2 or 3 columns by count), so no column
+// ever holds dead space beside a taller featured card. Each card is a flat
+// bordered quote: stars, the quote in the display face, author and the
+// reviewed experience. The skeleton is the same grid in the same shape.
+function reviewCols(n: number) {
+  return n >= 3 ? "lg:grid-cols-3" : n === 2 ? "md:grid-cols-2" : "";
+}
+
 export function ReviewsSkeleton() {
   return (
-    <section aria-busy="true" aria-label="Loading recent reviews" className="mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6">
-      <SectionHead
-        icon={Quote}
-        title={<span id="reviews-heading">Loved out there</span>}
-        sub="Recent reviews from completed bookings"
-      />
-      <div className="mt-10 grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <figure className="relative flex h-full min-h-[220px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8">
-            {/* stars row + city/category chips */}
-            <div className="relative flex items-center justify-between gap-3">
-              <span className="vybe-skeleton h-4 w-24 rounded" />
-              <span className="vybe-skeleton h-6 w-36 rounded-full" />
-            </div>
-            {/* quote: matches the text-xl/2xl blockquote's 2-3 line rhythm */}
-            <span className="relative mt-4 block h-8 w-full vybe-skeleton rounded-lg" />
-            <span className="relative mt-3 block h-8 w-11/12 vybe-skeleton rounded-lg" />
-            <figcaption className="relative mt-auto flex items-center gap-2.5 pt-6">
-              <span className="vybe-skeleton h-8 w-8 shrink-0 rounded-full" />
-              <span className="min-w-0 space-y-1.5">
-                <span className="vybe-skeleton block h-3.5 w-24 rounded" />
-                <span className="vybe-skeleton block h-3 w-32 rounded" />
-              </span>
-            </figcaption>
+    <PageSection aria-busy="true" aria-label="Loading recent reviews">
+      <SectionHead title="Loved out there" sub="Recent reviews from completed bookings" />
+      <div className={`mt-6 grid gap-4 sm:gap-6 ${reviewCols(3)}`}>
+        {[0, 1, 2].map((i) => (
+          <figure key={i} aria-hidden="true" className="flex min-h-[248px] flex-col rounded-2xl border border-border bg-card p-6">
+            <span className="vybe-skeleton h-4 w-24 rounded" />
+            <span className="mt-4 block h-5 w-full vybe-skeleton rounded" />
+            <span className="mt-2 block h-5 w-11/12 vybe-skeleton rounded" />
+            <span className="mt-2 block h-5 w-2/3 vybe-skeleton rounded" />
+            <span className="mt-auto flex items-center gap-3 pt-6">
+              <span className="vybe-skeleton h-9 w-9 shrink-0 rounded-full" />
+              <span className="vybe-skeleton h-3.5 w-36 rounded" />
+            </span>
           </figure>
-        </div>
-        <div className="flex flex-col gap-4">
-          {[0, 1].map((i) => (
-            <figure
-              key={i}
-              className="flex flex-1 flex-col rounded-2xl border border-border bg-card p-5"
-              aria-hidden="true"
-            >
-              <span className="vybe-skeleton h-4 w-20 rounded" />
-              <span className="mt-2.5 block h-3.5 w-full vybe-skeleton rounded" />
-              <span className="mt-2 block h-3.5 w-2/3 vybe-skeleton rounded" />
-              <figcaption className="mt-auto flex items-center gap-2.5 pt-4">
-                <span className="vybe-skeleton h-6 w-6 shrink-0 rounded-full" />
-                <span className="vybe-skeleton h-3 w-28 rounded" />
-              </figcaption>
-            </figure>
-          ))}
-        </div>
+        ))}
       </div>
-    </section>
+    </PageSection>
   );
 }
 
@@ -170,138 +142,72 @@ export function ReviewsSection({
   reviews: SocialProofReview[];
   onOpenExperience: (id: string) => void;
 }) {
-  // keeps the pre-move contract: nothing renders over an empty payload
-  // (the landing parent normally guarantees at least one review)
   if (reviews.length === 0) return null;
-
-  // reviews[0] is the newest booking: it earns the featured card, the rest
-  // become the compact column (destructure also keeps strict TS happy)
-  const [featured, ...rest] = reviews;
+  const shown = reviews.slice(0, 3);
 
   return (
-    <section aria-labelledby="reviews-heading" className="mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6">
-      {/* SectionHead renders the h2 without exposing an id slot, so the
-          labelled span rides inside the title: aria-labelledby still points
-          at real visible text */}
-      <SectionHead
-        icon={Quote}
-        title={<span id="reviews-heading">Loved out there</span>}
-        sub="Recent reviews from completed bookings"
-      />
-
-      <div className="mt-10 grid gap-4 lg:grid-cols-3">
-        {/* FEATURED: large quote card, never clamped; with no supporting
-            reviews it takes the full row instead of leaving a gap column */}
-        <div className={`h-full ${rest.length > 0 ? "lg:col-span-2" : "lg:col-span-3"}`}>
-          <figure className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8">
-            {/* decorative oversized quote mark, same device family as the
-                bento's BrandVEcho corner echo */}
-            <Quote
-              aria-hidden
-              className="pointer-events-none absolute -bottom-4 -right-4 h-28 w-28 rotate-12 text-primary/10"
-            />
-            <div className="relative flex flex-wrap items-center justify-between gap-3">
-              <RatingStars rating={featured.rating} size={16} />
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                  {featured.experience.city}
-                </span>
-                <CategoryChip categoryKey={featured.experience.category} />
-              </span>
+    <PageSection aria-labelledby="reviews-heading">
+      <SectionHead titleId="reviews-heading" title="Loved out there" sub="Recent reviews from completed bookings" />
+      <div className={`mt-6 grid gap-4 sm:gap-6 ${reviewCols(shown.length)}`}>
+        {shown.map((r) => (
+          <figure key={r.id} className="flex flex-col rounded-2xl border border-border bg-card p-6">
+            <div className="flex items-center justify-between gap-3">
+              <RatingStars rating={r.rating} size={15} />
+              <span className="truncate text-xs font-medium text-muted-foreground">{r.experience.city}</span>
             </div>
-            <blockquote className="relative mt-4 font-display text-xl font-bold leading-snug tracking-tight sm:text-2xl">
-              {featured.comment}
+            {/* full text on the title attribute so nothing is truly hidden */}
+            <blockquote
+              title={r.comment}
+              className="mt-4 font-display text-lg font-semibold leading-snug tracking-[-0.01em] line-clamp-5"
+            >
+              {r.comment}
             </blockquote>
-            <figcaption className="relative mt-auto flex items-center gap-2.5 pt-6">
-              <Avatar name={featured.author.name} color={featured.author.avatarColor} size={32} />
+            <figcaption className="mt-auto flex items-center gap-3 pt-6">
+              <Avatar name={r.author.name} color={r.author.avatarColor} size={36} />
               <span className="min-w-0 text-sm">
-                <span className="block truncate font-semibold">{featured.author.name}</span>
+                <span className="block truncate font-semibold">{r.author.name}</span>
                 <span className="block text-xs text-muted-foreground">
-                  on{" "}
-                  <ExperienceLink review={featured} onOpenExperience={onOpenExperience} />
+                  on <ExperienceLink review={r} onOpenExperience={onOpenExperience} />
                   {" · "}
-                  {relativeTime(featured.createdAt)}
+                  {relativeTime(r.createdAt)}
                 </span>
               </span>
             </figcaption>
           </figure>
-        </div>
-
-        {/* SUPPORTING: remaining reviews as compact cards stacked in the last
-            column (featured first on mobile, these below it) */}
-        {rest.length > 0 && (
-          <div className="flex flex-col gap-4">
-            {rest.map((r) => (
-              <figure key={r.id} className="flex flex-1 flex-col rounded-2xl border border-border bg-card p-5">
-                <RatingStars rating={r.rating} />
-                {/* compact quote: clamped, with the full text on the title
-                    attribute so no content is truly hidden */}
-                <blockquote
-                  title={r.comment}
-                  className="mt-2.5 text-sm leading-relaxed text-muted-foreground line-clamp-4"
-                >
-                  {r.comment}
-                </blockquote>
-                <figcaption className="mt-auto flex items-center gap-2.5 pt-4">
-                  <Avatar name={r.author.name} color={r.author.avatarColor} size={26} />
-                  <span className="min-w-0 text-sm">
-                    <span className="block truncate font-semibold">{r.author.name}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      on{" "}
-                      <ExperienceLink review={r} onOpenExperience={onOpenExperience} />
-                      {" · "}
-                      {relativeTime(r.createdAt)}
-                    </span>
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        )}
+        ))}
       </div>
-    </section>
+    </PageSection>
   );
 }
 
 export function FaqSection() {
   return (
     // id="faq": the footer's Help & FAQ escape hatch scrolls here (R23)
-    <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-7xl px-4 pb-24 pt-10 sm:px-6">
-      <div className="grid gap-8 lg:grid-cols-5 lg:gap-12">
-        {/* LEFT: header + one reassurance line. Every claim in the paragraph
-            restates copy that already exists in the FAQ (cancellation window,
-            fee shown at checkout, Report button); no invented support channels */}
+    <PageSection id="faq" aria-labelledby="faq-heading">
+      <div className="grid gap-8 lg:grid-cols-5 lg:gap-16">
+        {/* every claim in the paragraph restates copy that already exists in
+            the FAQ (cancellation window, fee line, Report button) */}
         <div className="lg:col-span-2">
-          <SectionHead
-            icon={MessageCircleQuestion}
-            title={<span id="faq-heading">Good to know</span>}
-            sub="The short version of fees, refunds and how bookings work."
-          />
+          <SectionHead titleId="faq-heading" title="Good to know" sub="The short version of fees, refunds and how bookings work." />
           <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
             Cancel free up to 24 hours before start, see the full total with the service fee as
             its own line before you pay, and use the Report button on any experience page if
             something feels off.
           </p>
         </div>
-
-        {/* RIGHT: one card holding all six items; items separate on the shared
-            border-border rule. Trigger rows keep the built-in chevron, hover
-            and focus styles, and clear 44px+ height via their py-4 padding */}
         <div className="lg:col-span-3">
-          <div className="rounded-2xl border border-border bg-card px-5 py-2 sm:px-6">
-            <Accordion type="single" collapsible>
-              {FAQ_ITEMS.map((f, i) => (
-                <AccordionItem key={f.q} value={`faq-${i}`}>
-                  <AccordionTrigger className="font-display text-base font-bold">{f.q}</AccordionTrigger>
-                  <AccordionContent>
-                    <p className="text-[15px] leading-relaxed text-muted-foreground">{f.a}</p>
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
+          <Accordion type="single" collapsible className="border-t border-border">
+            {FAQ_ITEMS.map((f, i) => (
+              <AccordionItem key={f.q} value={`faq-${i}`}>
+                <AccordionTrigger className="py-5 font-display text-[17px] font-semibold hover:no-underline">{f.q}</AccordionTrigger>
+                <AccordionContent>
+                  <p className="max-w-[65ch] text-[15px] leading-relaxed text-muted-foreground">{f.a}</p>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
         </div>
       </div>
-    </section>
+    </PageSection>
   );
 }

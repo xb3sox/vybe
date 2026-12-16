@@ -29,7 +29,7 @@
 import { memo } from "react";
 import type { ExperienceDTO } from "@/lib/types";
 import { CATEGORY_LABELS } from "@/lib/constants";
-import { CategoryChip, FavoriteButton, RatingStars, VybeImage, formatDuration, formatPrice } from "./bits";
+import { CategoryChip, FavoriteButton, FeaturedBadge, RatingStars, VybeImage, formatDuration, formatPrice } from "./bits";
 import { cardBadge } from "./ExperienceCard";
 
 // THE featured editorial card ("This weekend" section, lg:col-span-2 lg:row-span-2).
@@ -62,21 +62,20 @@ export const FeaturedExperienceCard = memo(function FeaturedExperienceCard({
             cover) so ragged copy can never open a hole below — same contract
             as before, now in a borderless rounded photo carrying the badge
             pill (start) + heart (end) */}
-        <div className="relative min-h-[200px] flex-1 overflow-hidden rounded-2xl bg-muted">
+        <div className="relative aspect-hero flex-1 overflow-hidden rounded-2xl bg-muted">
           <VybeImage
             src={img}
             alt={exp.title}
             sizes="(max-width: 1024px) 100vw, 66vw"
             className="absolute inset-0 h-full w-full transition-opacity duration-200 group-hover:opacity-90 motion-reduce:transition-none"
           />
-          {badge && (
-            /* R48: same translucent photo-overlay pill as ExperienceCard, scaled
-               up one step (12px type, start-3) for the 2x2 slot — text/logic
-               untouched (cardBadge) */
+          {badge === "Featured" ? (
+            <FeaturedBadge className="absolute start-3 top-3" />
+          ) : badge ? (
             <span className="absolute start-3 top-3 rounded-full border border-border/40 bg-background/95 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-foreground backdrop-blur">
               {badge}
             </span>
-          )}
+          ) : null}
           <div className="absolute end-3 top-3">
             {onToggleFavorite && (
               <FavoriteButton
