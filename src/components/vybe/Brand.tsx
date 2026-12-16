@@ -74,14 +74,14 @@ export function Avatar({
   color = "#FF5A30",
   size = 36,
   className,
-  ring,
 }: {
   name: string;
   color?: string;
   size?: number;
   className?: string;
-  ring?: boolean;
 }) {
+  // legacy near-black default (#191411) vanishes on the dark page: render the palette brown
+  if (color.toLowerCase() === "#191411") color = "#7A6252";
   // [R36/QA3-4] initials ink follows the palette stop's luminance
   const ink = avatarInk(color);
   // gradient shades toward the ink's contrast side so initials hold >=4.5:1 at both stops
@@ -94,7 +94,6 @@ export function Avatar({
       role="img"
       className={cn(
         "inline-grid place-items-center rounded-full font-display font-semibold select-none shrink-0",
-        ring && "ring-2 ring-volt ring-offset-2 ring-offset-background",
         className
       )}
       style={{

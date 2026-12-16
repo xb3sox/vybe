@@ -659,9 +659,11 @@ export function ExperienceView({ id }: { id: string }) {
           <div
             className={cn(
               "hidden gap-2 sm:grid",
-              photoCount === 1 && "sm:grid-cols-1",
-              photoCount === 2 && "sm:grid-cols-2",
-              photoCount >= 3 && "sm:grid-cols-[2fr_1fr] sm:grid-rows-2"
+              photoCount === 1 && "sm:max-w-[690px] sm:grid-cols-1",
+              photoCount === 2 && "sm:max-w-[1226px] sm:grid-cols-2",
+              // 3+: height-capped (<=460px) so the title + booking card start
+              // sooner; the lead is ~3:2 at tablet and ~1.85:1 at 1440
+              photoCount >= 3 && "sm:h-[clamp(260px,44vw,460px)] sm:grid-cols-[2fr_1fr] sm:grid-rows-2"
             )}
           >
             {gridPhotos.map((src, i) => {
@@ -675,7 +677,7 @@ export function ExperienceView({ id }: { id: string }) {
                   aria-label={isOverlayCell ? `Show all ${photoCount} photos` : `View photo ${i + 1} of ${photoCount}`}
                   className={cn(
                     "group relative min-h-0 overflow-hidden rounded-2xl bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring",
-                    photoCount === 2 ? "aspect-card" : photoCount === 1 || lead ? "aspect-hero" : "",
+                    photoCount === 2 ? "aspect-card" : photoCount === 1 ? "aspect-hero" : "",
                     lead && "sm:row-span-2"
                   )}
                 >

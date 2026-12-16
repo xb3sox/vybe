@@ -57,7 +57,7 @@ export function SectionHead({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-end justify-between gap-x-6 gap-y-3", className)}>
+    <div className={cn("flex items-center justify-between gap-x-6 gap-y-3", className)}>
       <div className="min-w-0">
         <h2
           id={titleId}

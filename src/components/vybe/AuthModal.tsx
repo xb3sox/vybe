@@ -325,12 +325,10 @@ export function AuthModal() {
           {/* R29: compact card-surface header — the old full-height flame band
               pushed the form below the fold on the register step and forced a
               low-contrast translucent close button (bg-white/20 on orange).
-              Brand stays via the logo chip; the flame accent lives in the CTA. */}
+              Brand stays via the logo; the flame accent lives in the CTA. */}
           <div className="border-b border-border px-6 pb-4 pt-5">
             <div className="flex items-center gap-2.5">
-              <span className="rounded-xl bg-flame-gradient p-1.5 text-white">
-                <Logo size="sm" />
-              </span>
+              <Logo size="sm" />
               <DialogHeader className="space-y-0 text-start">
                 <DialogTitle className="font-display text-xl font-bold">
                   {/* [R67] welcomeOpen no longer implies register mode (the step

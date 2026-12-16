@@ -63,11 +63,11 @@ export function HeroSection({ meta }: HeroSectionProps) {
           <div className="absolute inset-0 bg-linear-to-r from-black/55 via-black/15 to-transparent rtl:bg-linear-to-l" />
         </motion.div>
 
-        <div className="px-6 pb-20 pt-32 sm:px-10 sm:pb-24 sm:pt-48 lg:px-14 lg:pb-28 lg:pt-56">
+        <div className="px-6 pb-16 pt-16 sm:px-10 sm:pb-24 sm:pt-48 lg:px-14 lg:pb-28 lg:pt-56">
           <motion.h1
             id="hero-heading"
             {...rise(0.15)}
-            className="font-display text-[3rem] font-bold leading-[1] tracking-[-0.03em] text-white sm:text-[3.5rem] lg:text-[4rem]"
+            className="font-display text-[2.5rem] font-bold leading-[1] tracking-[-0.03em] text-white sm:text-[3.5rem] lg:text-[4rem]"
           >
             <span className="block sm:inline">Your city.</span>{" "}
             <span className="block sm:inline">Your people.</span>{" "}
@@ -75,7 +75,7 @@ export function HeroSection({ meta }: HeroSectionProps) {
           </motion.h1>
           <motion.p
             {...rise(0.25)}
-            className="mt-5 max-w-[34rem] text-base leading-relaxed text-white/85 sm:text-lg"
+            className="mt-3 max-w-[34rem] text-base leading-relaxed text-white/85 sm:text-lg"
           >
             Book small-group experiences led by locals, then keep the crew going in communities.
           </motion.p>

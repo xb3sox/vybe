@@ -7,8 +7,8 @@ export default function NotFound() {
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-4 py-16 sm:px-6">
       <div className="w-full max-w-md rounded-3xl border border-dashed border-border bg-card p-10 text-center">
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-volt">
-          <Compass size={24} className="text-volt-ink" aria-hidden />
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-muted">
+          <Compass size={24} className="text-foreground" aria-hidden />
         </span>
         <p className="mt-4 font-display text-sm font-bold uppercase tracking-widest text-primary">
           404

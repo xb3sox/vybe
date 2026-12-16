@@ -158,7 +158,7 @@ export const ExperienceCard = memo(function ExperienceCard({
               "/ person") in the same slot on every card surface. Flat
               per-person price in the model, so no "From" hedging (R44 §4) */}
           <div className="flex items-baseline gap-1">
-            <span className="text-sm font-bold">{formatPrice(exp.price)}</span>
+            <span className="font-display text-sm font-bold">{formatPrice(exp.price)}</span>
             <span className="text-xs text-muted-foreground">/ person</span>
           </div>
           {exp.reviewCount > 0 && (

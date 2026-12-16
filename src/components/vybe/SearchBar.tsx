@@ -73,18 +73,18 @@ export function SearchBar({ topCities }: { topCities?: { city: string; count: nu
         if (viewName !== "discover") navigate({ name: "discover" }, false);
         scrollExploreWhenReady();
       }}
-      className="rounded-2xl border border-border bg-card p-2 shadow-rest"
+      className="rounded-2xl border border-border bg-card p-2 shadow-rest dark:border-white/15"
       role="search"
       aria-label="Search experiences"
     >
-      <div className="flex flex-col gap-1 md:flex-row md:items-stretch">
-        <div className="min-w-0 flex-1 px-3 py-2">
+      <div className="grid grid-cols-2 gap-x-1 gap-y-0.5 md:flex md:flex-row md:items-stretch md:gap-1">
+        <div className="col-span-2 min-w-0 flex-1 px-3 py-1.5 md:py-2">
           <span className="mb-0.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
             Where
           </span>
           <LocationSelector value={city} onChange={setCity} topCities={topCities} />
         </div>
-        <div className="min-w-0 px-3 py-2 md:w-[190px] md:border-s md:border-border/70 md:ps-4">
+        <div className="min-w-0 px-3 py-1.5 md:w-[190px] md:border-s md:border-border/70 md:py-2 md:ps-4">
           <span className="mb-0.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
             When
           </span>
@@ -94,7 +94,7 @@ export function SearchBar({ topCities }: { topCities?: { city: string; count: nu
             Inline stepper, 0 = "Any"; caps mirror real listing party sizes.
             Steppers share the sibling fields' hit-area convention: 44×44 on
             mobile (min-h-11), compact on lg with the full 44px width target. */}
-        <div className="min-w-0 flex-1 px-3 py-2 md:w-[210px] md:border-s md:border-border/70 md:ps-4">
+        <div className="min-w-0 flex-1 border-s border-border/70 py-1.5 ps-3 pe-1 sm:px-3 sm:ps-4 md:w-[210px] md:py-2">
           <span className="mb-0.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
             Who
           </span>
@@ -105,7 +105,7 @@ export function SearchBar({ topCities }: { topCities?: { city: string; count: nu
               aria-label="Remove guest"
               disabled={guests <= 0}
               onClick={() => setGuests(guests - 1)}
-              className="h-8 min-h-11 md:min-h-8 w-11 shrink-0 rounded-full px-0 text-muted-foreground"
+              className="h-8 min-h-9 md:min-h-8 w-8 shrink-0 md:w-11 rounded-full px-0 text-muted-foreground"
             >
               <Minus size={16} aria-hidden />
             </Button>
@@ -113,7 +113,7 @@ export function SearchBar({ topCities }: { topCities?: { city: string; count: nu
               className="flex min-w-0 items-center justify-center md:flex-1 gap-1.5 text-sm font-semibold text-foreground"
               aria-live="polite"
             >
-              <Users size={15} className="shrink-0 text-primary" aria-hidden />
+              <Users size={15} className="hidden shrink-0 text-primary sm:block" aria-hidden />
               <span className="truncate">
                 {guests > 0 ? `${guests} guest${guests === 1 ? "" : "s"}` : "Any"}
               </span>
@@ -124,13 +124,13 @@ export function SearchBar({ topCities }: { topCities?: { city: string; count: nu
               aria-label="Add guest"
               disabled={guests >= 12}
               onClick={() => setGuests(guests + 1)}
-              className="h-8 min-h-11 md:min-h-8 w-11 shrink-0 rounded-full px-0 text-muted-foreground"
+              className="h-8 min-h-9 md:min-h-8 w-8 shrink-0 md:w-11 rounded-full px-0 text-muted-foreground"
             >
               <Plus size={16} aria-hidden />
             </Button>
           </div>
         </div>
-        <div className="flex items-center px-1 pb-1 md:py-1 md:pb-0 md:ps-2">
+        <div className="col-span-2 flex items-center px-1 pb-1 pt-1 md:py-1 md:pb-0 md:ps-2">
           <Button
             type="submit"
             variant="flame"
