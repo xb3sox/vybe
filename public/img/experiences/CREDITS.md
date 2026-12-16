@@ -14,14 +14,14 @@ Manifest group numbers refer to scripts/seed-images.json.
 
 ## Group 2: Throw Your Own Pottery: Clay & Chai (Dubai)
 
-- pottery-1.jpg: Taylor Heery, https://unsplash.com/photos/ZSgWcW70cTs
+- pottery-1.jpg: Tuan Nguyen, https://unsplash.com/photos/_fxvuMucGDs
 - pottery-2.jpg: Earl Wilcox, https://unsplash.com/photos/iUbsw_VOkbM
 - pottery-3.jpg: Alex Jones, https://unsplash.com/photos/Tq4YjCa2BSc
 - pottery-4.jpg: Laura Tommasina, https://unsplash.com/photos/5fO9grtkVYo
 
 ## Group 3: Sunrise Surf & Swim Club (Bali)
 
-- surf-bali-1.jpg: Matthew Stephenson, https://unsplash.com/photos/8Tm6U02ZHZQ
+- surf-bali-1.jpg: Renan Brun, https://unsplash.com/photos/wiKcechDLAg
 - surf-bali-2.jpg: Dimitar Meddling, https://unsplash.com/photos/6jPd-vZcl2M
 - surf-bali-3.jpg: Hakan Nural, https://unsplash.com/photos/DwkaHBiv1K0
 - surf-bali-4.jpg: David Gor, https://unsplash.com/photos/hhj73U-SZxk
@@ -35,7 +35,7 @@ Manifest group numbers refer to scripts/seed-images.json.
 
 ## Group 5: Dunes at Dusk: Desert Safari & BBQ (Dubai)
 
-- dunes-dusk-1.jpg: K T, https://unsplash.com/photos/0tcgMRJKDf8
+- dunes-dusk-1.jpg: Christian Weiss, https://unsplash.com/photos/I0BAGzq7ljA
 - dunes-dusk-2.jpg: Mikk Tõnissoo, https://unsplash.com/photos/PWf-Dr2qpOo
 - dunes-dusk-3.jpg: Brandon Smith, https://unsplash.com/photos/3fN13Uap0d4
 - dunes-dusk-4.jpg: Shane Wilson, https://unsplash.com/photos/88dHrVRUIuQ
@@ -49,9 +49,9 @@ Manifest group numbers refer to scripts/seed-images.json.
 
 ## Group 7: Salsa After Dark (Mexico City)
 
-- salsa-1.jpg: Christian Harb, https://unsplash.com/photos/9kqqVCgMdBA
-- salsa-2.jpg: Christian Harb, https://unsplash.com/photos/rBPky3J-OWo
-- salsa-3.jpg: E. J. Fresneda C., https://unsplash.com/photos/A9v-UBRBbOY
+- salsa-1.jpg: Ardian Lumi, https://unsplash.com/photos/6Woj_wozqmA
+- salsa-2.jpg: Preillumination SeTh, https://unsplash.com/photos/mrQ6Kmfa1jA
+- salsa-3.jpg: Kyle Hinkson, https://unsplash.com/photos/8H4Ws3MeUv8
 - salsa-4.jpg: Kyle Hinkson, https://unsplash.com/photos/0l9dwqTTu2A
 
 ## Group 8: Street Art Hunter Walk (Lisbon)
@@ -105,8 +105,8 @@ Manifest group numbers refer to scripts/seed-images.json.
 
 ## Group 15: Dawn Patrol Ridge Hike (Riyadh)
 
-- ridge-hike-1.jpg: NEOM, https://unsplash.com/photos/gOqBe7ropxM
-- ridge-hike-2.jpg: NEOM, https://unsplash.com/photos/9hWJs7iblh8
+- ridge-hike-1.jpg: Glenov Brankovic, https://unsplash.com/photos/RQaui5lgHK4
+- ridge-hike-2.jpg: Rafael Peier, https://unsplash.com/photos/xl2weJoM3Mg
 - ridge-hike-3.jpg: M K, https://unsplash.com/photos/R1gC_gJaJ14
 - ridge-hike-4.jpg: Zhifei Zhou, https://unsplash.com/photos/F2aCDaQqYDo
 
@@ -114,7 +114,7 @@ Manifest group numbers refer to scripts/seed-images.json.
 
 - gallery-1.jpg: Neon Wang, https://unsplash.com/photos/PmF9EcHvFB0
 - gallery-2.jpg: Neon Wang, https://unsplash.com/photos/60NH1NVEeC4
-- gallery-3.jpg: Vincentas Liskauskas, https://unsplash.com/photos/TPhZnl2NEws
+- gallery-3.jpg: Rui Alves, https://unsplash.com/photos/FdOqTIgy1_s
 - gallery-4.jpg: SnapSaga, https://unsplash.com/photos/ZwQ5T1JvPik
 
 ## Group 17: Souk Stories: Old Town Evening Walk (Marrakech); also Midnight Street Food Safari (1 image)
@@ -135,12 +135,12 @@ Manifest group numbers refer to scripts/seed-images.json.
 
 - catamaran-1.jpg: Meg von Haartman, https://unsplash.com/photos/ZYPskCiwpzE
 - catamaran-2.jpg: Wendi Wells, https://unsplash.com/photos/3cfm0YCIv3A
-- catamaran-3.jpg: Edward Ang, https://unsplash.com/photos/GSey1JeQoek
+- catamaran-3.jpg: Hugh Whyte, https://unsplash.com/photos/NrolPlUrw0M
 - catamaran-4.jpg: Niklas Roth, https://unsplash.com/photos/5Mk-3jUHXRM
 
 ## Group 20: Beat District: Pre-Party Mixer (Barcelona)
 
 - festival-1.jpg: Danny Howe, https://unsplash.com/photos/W9vc6T0NLps
-- festival-2.jpg: A J., https://unsplash.com/photos/FLmujG5l7uE
+- festival-2.jpg: Patrick von der Wehd, https://unsplash.com/photos/fIHz2GQIMtk
 - festival-3.jpg: Alex Bracken, https://unsplash.com/photos/RzULPgwqcuE
-- festival-4.jpg: A J., https://unsplash.com/photos/5xNhTYbNnj4
+- festival-4.jpg: Colin Lloyd, https://unsplash.com/photos/eiQqGBAMgIE
