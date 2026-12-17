@@ -2,13 +2,7 @@ import {
   getCityLabel,
   getRestrictedAudiences,
 } from "@workspace/api/lib/experiences";
-import {
-  formatDate,
-  formatDateTime,
-  formatMoney,
-  formatTime,
-} from "@workspace/i18n";
-import { FULL_REFUND_WINDOW_MS } from "@workspace/payments/pricing";
+import { formatDate, formatMoney, formatTime } from "@workspace/i18n";
 import { buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -20,6 +14,7 @@ import { PageHeader } from "~/modules/common/components/headings";
 import { ImagePlaceholder } from "~/modules/common/components/image-placeholder";
 import { TurboLink } from "~/modules/common/turbo-link";
 
+import { policySentence } from "../lib/policy";
 import { CheckoutForm } from "./checkout-form";
 
 import type { QuoteData } from "../lib/server";
@@ -67,10 +62,12 @@ export const CheckoutView = async ({
   const title = locale === "ar" ? experience.titleAr : experience.titleEn;
   /* Women/men only: confirmed by the guest, and checked again by the API (#82). */
   const restricted = getRestrictedAudiences(experience.audience);
-  const freeUntil = formatDateTime(
-    new Date(new Date(slot.startsAt).getTime() - FULL_REFUND_WINDOW_MS),
-    zone,
-  );
+  const policy = policySentence({
+    policy: experience.cancellationPolicy,
+    startsAt: slot.startsAt,
+    locale,
+    timeZone: experience.timezone,
+  });
 
   return (
     <div className="flex flex-col gap-8">
@@ -154,7 +151,7 @@ export const CheckoutView = async ({
             </li>
             <li className="flex gap-2">
               <Icons.Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {t("checkout.policy", { date: freeUntil })}
+              {t(policy.key, policy.values)}
             </li>
           </ul>
         </section>

@@ -182,6 +182,8 @@ export const cancelBooking = async (input: {
           serviceFeeHalalas: row.serviceFeeHalalas,
           startsAt: row.startsAt,
           now,
+          /* The policy snapshotted at checkout, never the listing's current one. */
+          policy: row.cancellationPolicy,
         })
       : held;
     const refund = Math.max(0, Math.min(owed, held));

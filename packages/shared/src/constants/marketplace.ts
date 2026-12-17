@@ -58,7 +58,9 @@ export type AudienceTag = Values<typeof AudienceTag>;
 export const CancellationPolicy = {
   /** Full refund 24h+ before start, half of (total - fee) inside 24h. */
   FLEXIBLE: "FLEXIBLE",
+  /** Full refund 5d+ before start, half from 5d to 24h, nothing inside 24h. */
   MODERATE: "MODERATE",
+  /** Half of (total - fee) 7d+ before start, nothing after. */
   STRICT: "STRICT",
 } as const;
 export type CancellationPolicy = Values<typeof CancellationPolicy>;

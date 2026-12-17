@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  amendChargeFor,
   amendQuoteFor,
+  amendRefundFor,
   divideRounded,
   FULL_REFUND_WINDOW_MS,
   guestRefundFor,
   quoteFor,
+  refundDeadlinesFor,
   refundTierFor,
   serviceFeeFor,
   sessionUnitPrice,
@@ -116,6 +119,114 @@ describe("guestRefundFor (refund tiers)", () => {
   });
 });
 
+describe("guestRefundFor by policy (#122)", () => {
+  const HOUR = 60 * 60 * 1000;
+  const DAY = 24 * HOUR;
+  const startsAt = new Date("2026-12-20T18:00:00+03:00");
+  const booking = { totalHalalas: 22_400, serviceFeeHalalas: 2_400, startsAt };
+  const odd = { totalHalalas: 1_121, serviceFeeHalalas: 120, startsAt };
+  const at = (msBefore: number) => new Date(startsAt.getTime() - msBefore);
+
+  const cases = [
+    ["MODERATE", 5 * DAY, 22_400, "FULL"],
+    ["MODERATE", 5 * DAY - 1, 10_000, "HALF"],
+    ["MODERATE", DAY, 10_000, "HALF"],
+    ["MODERATE", DAY - 1, 0, "NONE"],
+    ["MODERATE", 0, 0, "NONE"],
+    ["STRICT", 30 * DAY, 10_000, "HALF"],
+    ["STRICT", 7 * DAY, 10_000, "HALF"],
+    ["STRICT", 7 * DAY - 1, 0, "NONE"],
+    ["STRICT", DAY, 0, "NONE"],
+    ["STRICT", 0, 0, "NONE"],
+  ] as const;
+
+  it.each(cases)(
+    "%s at %i ms before start refunds %i (%s)",
+    (policy, msBefore, refund, tier) => {
+      const now = at(msBefore);
+      expect(guestRefundFor({ ...booking, now, policy })).toBe(refund);
+      expect(refundTierFor(startsAt, now, policy)).toBe(tier);
+    },
+  );
+
+  it("rounds an odd half up for MODERATE and STRICT", () => {
+    expect(
+      guestRefundFor({ ...odd, now: at(2 * DAY), policy: "MODERATE" }),
+    ).toBe(501);
+    expect(guestRefundFor({ ...odd, now: at(7 * DAY), policy: "STRICT" })).toBe(
+      501,
+    );
+  });
+
+  it("FLEXIBLE by name matches the default", () => {
+    for (const msBefore of [DAY, DAY - 1, 1, 0]) {
+      const now = at(msBefore);
+      expect(guestRefundFor({ ...booking, now, policy: "FLEXIBLE" })).toBe(
+        guestRefundFor({ ...booking, now }),
+      );
+    }
+  });
+
+  it("gives the deadlines each policy shows in copy", () => {
+    expect(refundDeadlinesFor(startsAt, "FLEXIBLE")).toEqual({
+      fullUntil: at(DAY),
+      halfUntil: startsAt,
+    });
+    expect(refundDeadlinesFor(startsAt, "MODERATE")).toEqual({
+      fullUntil: at(5 * DAY),
+      halfUntil: at(DAY),
+    });
+    expect(refundDeadlinesFor(startsAt, "STRICT")).toEqual({
+      fullUntil: null,
+      halfUntil: at(7 * DAY),
+    });
+  });
+});
+
+describe("amendRefundFor", () => {
+  const startsAt = new Date("2026-12-20T18:00:00+03:00");
+  const DAY = 24 * 60 * 60 * 1000;
+  const current = quoteFor(10_000, 4);
+  const next = quoteFor(10_000, 2);
+  const at = (msBefore: number) => new Date(startsAt.getTime() - msBefore);
+
+  it("FLEXIBLE refunds the whole difference, even inside 24h", () => {
+    for (const msBefore of [10 * DAY, 1]) {
+      expect(
+        amendRefundFor({
+          current,
+          next,
+          startsAt,
+          now: at(msBefore),
+          policy: "FLEXIBLE",
+        }),
+      ).toBe(22_400);
+    }
+  });
+
+  it("MODERATE / STRICT refund the dropped seats by the cancel tier", () => {
+    const refund = (policy: "MODERATE" | "STRICT", msBefore: number) =>
+      amendRefundFor({ current, next, startsAt, now: at(msBefore), policy });
+    expect(refund("MODERATE", 5 * DAY)).toBe(22_400);
+    expect(refund("MODERATE", 2 * DAY)).toBe(10_000);
+    expect(refund("MODERATE", DAY - 1)).toBe(0);
+    expect(refund("STRICT", 7 * DAY)).toBe(10_000);
+    expect(refund("STRICT", 7 * DAY - 1)).toBe(0);
+  });
+
+  it("refunds nothing when the party does not shrink", () => {
+    expect(
+      amendRefundFor({
+        current,
+        next: current,
+        startsAt,
+        now: at(10 * DAY),
+        policy: "MODERATE",
+      }),
+    ).toBe(0);
+  });
+});
+
 describe("amendQuoteFor", () => {
   it("charges the difference at the original unit price", () => {
     const current = quoteFor(10_000, 2);
@@ -128,6 +239,18 @@ describe("amendQuoteFor", () => {
     const current = quoteFor(10_000, 4);
     expect(amendQuoteFor(current, 2).deltaHalalas).toBe(22_400 - 44_800);
     expect(amendQuoteFor(current, 4).deltaHalalas).toBe(0);
+  });
+});
+
+describe("amendChargeFor", () => {
+  it("credits money still held above the current total before charging", () => {
+    /* STRICT 2 → 1 kept 22 400; 1 → 2 again owes nothing more. */
+    expect(amendChargeFor(11_200, 22_400 - 11_200)).toBe(0);
+    /* MODERATE 2 → 1 refunded 5 000: 17 400 held, 5 000 still owed. */
+    expect(amendChargeFor(11_200, 17_400 - 11_200)).toBe(5_000);
+    expect(amendChargeFor(11_200, 0)).toBe(11_200);
+    expect(amendChargeFor(11_200, -500)).toBe(11_200);
+    expect(amendChargeFor(-11_200, 5_000)).toBe(0);
   });
 });
 

@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { formatMoney, useTranslation } from "@workspace/i18n";
-import { amendQuoteFor } from "@workspace/payments/pricing";
+import {
+  amendChargeFor,
+  amendQuoteFor,
+  amendRefundFor,
+} from "@workspace/payments/pricing";
 import { Button } from "@workspace/ui-web/button";
 import {
   Modal,
@@ -24,6 +28,8 @@ import { toast } from "@workspace/ui-web/toast";
 import { bookingsMutations } from "../lib/api";
 import { GuestStepper } from "./guest-stepper";
 
+import type { CancellationPolicy } from "@workspace/shared/constants";
+
 export interface AmendDialogProps {
   readonly bookingId: string;
   readonly version: number;
@@ -33,6 +39,12 @@ export interface AmendDialogProps {
   readonly maxGuests: number;
   readonly unitPriceHalalas: number;
   readonly totalHalalas: number;
+  readonly serviceFeeHalalas: number;
+  /** Paid and still held above the current total (kept on an earlier drop). */
+  readonly creditHalalas: number;
+  readonly startsAt: string;
+  /** The booking's snapshotted policy. */
+  readonly policy: CancellationPolicy;
   readonly currency: string;
   readonly locale: string;
 }
@@ -52,6 +64,15 @@ export const AmendDialog = (props: AmendDialogProps) => {
     },
     guests,
   );
+  /* Money kept on an earlier drop pays for seats first; the server re-checks. */
+  const payHalalas = amendChargeFor(deltaHalalas, props.creditHalalas);
+  /* Dropped seats are refunded by the booking's own policy (#122). */
+  const refund = amendRefundFor({
+    current: props,
+    next: quote,
+    startsAt: new Date(props.startsAt),
+    policy: props.policy,
+  });
   const money = (halalas: number) =>
     formatMoney(halalas, { locale: props.locale, currency: props.currency });
 
@@ -123,9 +144,13 @@ export const AmendDialog = (props: AmendDialogProps) => {
             <p aria-live="polite" className="type-small text-foreground">
               {isSame
                 ? t("amend.same")
-                : deltaHalalas > 0
-                  ? t("amend.pay", { amount: money(deltaHalalas) })
-                  : t("amend.refund", { amount: money(-deltaHalalas) })}
+                : payHalalas > 0
+                  ? t("amend.pay", { amount: money(payHalalas) })
+                  : deltaHalalas > 0
+                    ? t("amend.covered")
+                    : refund > 0
+                      ? t("amend.refund", { amount: money(refund) })
+                      : t("amend.refundNone")}
             </p>
           </div>
         </ModalBody>
@@ -146,8 +171,8 @@ export const AmendDialog = (props: AmendDialogProps) => {
           >
             {amend.isPending ? (
               <Spinner className="size-4" />
-            ) : deltaHalalas > 0 ? (
-              t("amend.submitPay", { amount: money(deltaHalalas) })
+            ) : payHalalas > 0 ? (
+              t("amend.submitPay", { amount: money(payHalalas) })
             ) : (
               t("amend.submit")
             )}

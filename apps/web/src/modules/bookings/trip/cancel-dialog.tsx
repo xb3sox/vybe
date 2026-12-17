@@ -6,10 +6,11 @@ import { useState } from "react";
 
 import { formatDateTime, formatMoney, useTranslation } from "@workspace/i18n";
 import {
-  FULL_REFUND_WINDOW_MS,
   guestRefundFor,
+  refundDeadlinesFor,
   refundTierFor,
 } from "@workspace/payments/pricing";
+import { CancellationPolicy } from "@workspace/shared/constants";
 import { Button } from "@workspace/ui-web/button";
 import { Label } from "@workspace/ui-web/label";
 import {
@@ -34,6 +35,8 @@ import { bookingsMutations } from "../lib/api";
 export interface CancelDialogProps {
   readonly bookingId: string;
   readonly startsAt: string;
+  /** The booking's snapshotted policy. */
+  readonly policy: CancellationPolicy;
   readonly timezone: string;
   readonly totalHalalas: number;
   readonly serviceFeeHalalas: number;
@@ -52,7 +55,9 @@ export const CancelDialog = (props: CancelDialogProps) => {
   const [now, setNow] = useState(() => new Date());
 
   const startsAt = new Date(props.startsAt);
-  const tier = refundTierFor(startsAt, now);
+  const isFlexible = props.policy === CancellationPolicy.FLEXIBLE;
+  const hasStarted = startsAt.getTime() <= now.getTime();
+  const tier = refundTierFor(startsAt, now, props.policy);
   const refund = Math.min(
     props.heldHalalas,
     guestRefundFor({
@@ -60,14 +65,14 @@ export const CancelDialog = (props: CancelDialogProps) => {
       serviceFeeHalalas: props.serviceFeeHalalas,
       startsAt,
       now,
+      policy: props.policy,
     }),
   );
   const money = (halalas: number) =>
     formatMoney(halalas, { locale: props.locale, currency: props.currency });
-  const deadline = formatDateTime(
-    new Date(startsAt.getTime() - FULL_REFUND_WINDOW_MS),
-    { locale: props.locale, timeZone: props.timezone },
-  );
+  const { fullUntil, halfUntil } = refundDeadlinesFor(startsAt, props.policy);
+  const format = (date: Date) =>
+    formatDateTime(date, { locale: props.locale, timeZone: props.timezone });
 
   const cancel = useMutation({
     ...bookingsMutations.cancel,
@@ -116,17 +121,26 @@ export const CancelDialog = (props: CancelDialogProps) => {
           <ModalTitle>{t("cancel.title")}</ModalTitle>
           <ModalDescription>
             {tier === "FULL" && t("cancel.full", { amount: money(refund) })}
-            {tier === "HALF" && t("cancel.half", { amount: money(refund) })}
-            {tier === "NONE" && t("cancel.none")}
+            {tier === "HALF" &&
+              t(isFlexible ? "cancel.half" : "cancel.halfPolicy", {
+                amount: money(refund),
+              })}
+            {tier === "NONE" &&
+              (hasStarted ? t("cancel.none") : t("cancel.noRefund"))}
           </ModalDescription>
         </ModalHeader>
         <ModalBody className="flex flex-col gap-4">
-          {tier === "FULL" && (
+          {tier === "FULL" && fullUntil && (
             <p className="type-small text-muted-foreground">
-              {t("cancel.deadline", { date: deadline })}
+              {t("cancel.deadline", { date: format(fullUntil) })}
             </p>
           )}
-          {tier !== "NONE" && (
+          {tier === "HALF" && !isFlexible && (
+            <p className="type-small text-muted-foreground">
+              {t("cancel.halfDeadline", { date: format(halfUntil) })}
+            </p>
+          )}
+          {!hasStarted && (
             <div className="flex flex-col gap-2">
               <Label htmlFor="cancel-reason">{t("cancel.reason")}</Label>
               <Textarea
@@ -147,7 +161,7 @@ export const CancelDialog = (props: CancelDialogProps) => {
           <Button
             variant="destructive"
             className="min-h-11"
-            disabled={tier === "NONE" || cancel.isPending}
+            disabled={hasStarted || cancel.isPending}
             onClick={() => cancel.mutate({ id: props.bookingId, reason })}
           >
             {cancel.isPending ? (
